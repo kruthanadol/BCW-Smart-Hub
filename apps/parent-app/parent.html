@@ -323,6 +323,11 @@
                     </div>
 
                     <div class="flex items-center gap-1.5 shrink-0">
+                        <!-- ปุ่มเปิดเสียงแจ้งเตือน & ตัวเลขบนไอคอนหน้า Home -->
+                        <button id="btnEnableSoundAlert" type="button" onclick="enableParentSoundAndBadge()" title="เปิดเสียงแจ้งเตือนและตัวเลขบนไอคอนหน้า Home" class="w-9 h-9 md:w-auto md:px-3 md:py-2 bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white rounded-xl font-semibold transition border border-emerald-400/60 flex items-center justify-center gap-1.5 cursor-pointer text-xs">
+                            <i id="soundAlertIcon" class="fa-solid fa-volume-high text-sm"></i>
+                            <span id="soundAlertLabel" class="hidden md:inline">เปิดเสียงเตือน</span>
+                        </button>
                         <button type="button" onclick="toggleChildModal()" title="จัดการรายชื่อบุตรหลาน" class="w-9 h-9 md:w-auto md:px-3.5 md:py-2 bg-amber-900/90 hover:bg-amber-800 active:scale-95 text-amber-200 rounded-xl font-semibold transition border border-amber-500/60 flex items-center justify-center gap-1.5 cursor-pointer text-xs">
                             <i class="fa-solid fa-user-plus text-sm"></i>
                             <span class="hidden md:inline">เพิ่มบุตรหลาน</span>
@@ -457,7 +462,7 @@
             </section>
 
             <!-- แถบศูนย์แจ้งเตือนอัจฉริยะ 5 หมวดหมู่สำหรับผู้ปกครอง -->
-            <section id="section-notifications" onclick="openDrawerById('notificationDrawerBackdrop')" class="bg-gradient-to-r from-amber-100/90 via-orange-50 to-amber-100/80 border-2 border-amber-400 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer active:scale-98 transition shrink-0 shadow-xs">
+            <section id="section-notifications" onclick="handleOpenNotificationDrawer()" class="bg-gradient-to-r from-amber-100/90 via-orange-50 to-amber-100/80 border-2 border-amber-400 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer active:scale-98 transition shrink-0 shadow-xs">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="relative flex h-3 w-3 shrink-0">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
@@ -611,7 +616,7 @@
         <button id="navAlert" type="button" class="nav-item-btn" onclick="switchParentTab('alert')">
             <div class="nav-icon-box">
                 <i class="fa-solid fa-bell"></i>
-                <span id="navAlertDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-600 border border-white"></span>
+                <span id="navAlertBadge" class="hidden absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center border border-white shadow-xs">0</span>
             </div>
             <span>แจ้งเตือน</span>
         </button>
@@ -686,7 +691,10 @@
                         <p class="text-xs text-slate-600">เข้าเรียน • ขาดคาบ • สิทธิ์สอบ • ห้องพยาบาล • ประกาศ</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeDrawer('notificationDrawerBackdrop')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center cursor-pointer">✕</button>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="markAllAlertsAsRead()" class="text-xs bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2.5 py-1.5 rounded-xl font-bold cursor-pointer">อ่านทั้งหมด</button>
+                    <button type="button" onclick="closeDrawer('notificationDrawerBackdrop')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center cursor-pointer">✕</button>
+                </div>
             </div>
             <div class="p-3.5 space-y-2.5 drawer-scroll-content flex-1 text-xs sm:text-sm">
                 <div id="notificationList" class="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl text-center text-slate-700">
@@ -924,14 +932,22 @@
         if (activeBtn) activeBtn.classList.add('active');
     }
 
+    window.handleOpenNotificationDrawer = function() {
+        openDrawerById('notificationDrawerBackdrop');
+        setActiveBottomNav('navAlert');
+        // เมื่อเปิดอ่านแจ้งเตือน ให้ล้างตัวเลขบนไอคอนหน้า Home เหมือนแอป LINE
+        if (typeof window.markAllAlertsAsRead === 'function') {
+            window.markAllAlertsAsRead(true);
+        }
+    };
+
     window.switchParentTab = function(tab) {
         if (tab === 'home') {
             closeAllDrawers();
             setActiveBottomNav('navHome');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (tab === 'alert') {
-            openDrawerById('notificationDrawerBackdrop');
-            setActiveBottomNav('navAlert');
+            window.handleOpenNotificationDrawer();
         } else if (tab === 'study') {
             openDrawerById('scheduleDrawerBackdrop');
             setActiveBottomNav('navStudy');
@@ -1072,7 +1088,7 @@
 <script src="../../core/auth-manager.js?v=400"></script>
 <script src="../../core/guard-student-parent.js?v=400"></script>
 
-<!-- Data & Logic Integration -->
+<!-- Data & Logic Integration + App Badge & Sound Engine -->
 <script>
     let currentStudentId = '';
     let CURRENT_PARENT_USER = null;
@@ -1086,6 +1102,124 @@
     let CACHED_SUBJECT_STATS_MAP = new Map();
     let CACHED_CLINIC_LOGS = [];
     let CACHED_BEHAVIOR_LOGS = [];
+    let LATEST_ALERTS_LIST = [];
+    let LAST_ALERT_SIGNATURE = '';
+    let parentAudioCtx = null;
+
+    // =========================================================================
+    // 1. ระบบตัวเลขสีแดงบนไอคอนหน้า Home (Badging API) + เสียงแจ้งเตือนแบบ LINE
+    // =========================================================================
+    window.updateHomeAppBadge = async function(unreadCount) {
+        const count = Math.max(0, Number(unreadCount) || 0);
+        try {
+            if ('setAppBadge' in navigator) {
+                if (count > 0) {
+                    await navigator.setAppBadge(count);
+                } else {
+                    await navigator.clearAppBadge();
+                }
+            }
+            // ส่งคำสั่งให้ Service Worker อัปเดต Badge ด้วย
+            if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.controller.postMessage({
+                    type: 'SET_BADGE',
+                    count: count
+                });
+            }
+        } catch (err) {}
+    };
+
+    window.playLineLikeChime = function() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!parentAudioCtx) parentAudioCtx = new AudioCtx();
+            if (parentAudioCtx.state === 'suspended') parentAudioCtx.resume();
+
+            const now = parentAudioCtx.currentTime;
+            // โน้ต 2 จังหวะใสๆ คล้ายเสียงข้อความเข้า
+            [880, 1174.66].forEach((freq, idx) => {
+                const osc = parentAudioCtx.createOscillator();
+                const gain = parentAudioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+
+                gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+                gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.13 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.28);
+
+                osc.connect(gain);
+                gain.connect(parentAudioCtx.destination);
+                osc.start(now + idx * 0.13);
+                osc.stop(now + idx * 0.13 + 0.3);
+            });
+
+            if ('vibrate' in navigator) {
+                navigator.vibrate([180, 80, 180]);
+            }
+        } catch (e) {}
+    };
+
+    window.enableParentSoundAndBadge = async function() {
+        window.playLineLikeChime();
+        if ('Notification' in window && Notification.permission === 'default') {
+            try {
+                await Notification.requestPermission();
+            } catch (e) {}
+        }
+        const labelEl = document.getElementById('soundAlertLabel');
+        if (labelEl) labelEl.textContent = 'เสียงพร้อมทำงาน';
+        alert('🔔 เปิดระบบเสียงแจ้งเตือนและตัวเลขบนไอคอนหน้า Home เรียบร้อยแล้ว');
+    };
+
+    // ปลดล็อกเสียงอัตโนมัติเมื่อผู้ปกครองแตะหน้าจอครั้งแรก
+    document.addEventListener('pointerdown', () => {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx && !parentAudioCtx) {
+                parentAudioCtx = new AudioCtx();
+            }
+            if (parentAudioCtx && parentAudioCtx.state === 'suspended') {
+                parentAudioCtx.resume();
+            }
+        } catch (e) {}
+    }, { once: true });
+
+    function getReadAlertsStorageKey() {
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+        return `bcw_parent_read_alerts_${currentStudentId}_${todayStr}`;
+    }
+
+    function getReadAlertIdsSet() {
+        try {
+            const raw = localStorage.getItem(getReadAlertsStorageKey());
+            return new Set(raw ? JSON.parse(raw) : []);
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    window.markAllAlertsAsRead = function(silent = false) {
+        const readSet = getReadAlertIdsSet();
+        LATEST_ALERTS_LIST.forEach(a => readSet.add(a.id));
+        try {
+            localStorage.setItem(getReadAlertsStorageKey(), JSON.stringify(Array.from(readSet)));
+        } catch (e) {}
+
+        // ล้างตัวเลขแจ้งเตือนในแอป และบนไอคอนหน้า Home ทันที
+        const badgeEl = document.getElementById('alertCountBadge');
+        const navBadgeEl = document.getElementById('navAlertBadge');
+        if (badgeEl) badgeEl.classList.add('hidden');
+        if (navBadgeEl) navBadgeEl.classList.add('hidden');
+        window.updateHomeAppBadge(0);
+
+        if (!silent) {
+            const client = getSupabaseClientSafe();
+            if (client && currentStudentId) {
+                loadSmartParentAlerts(client, currentStudentId, false);
+            }
+        }
+    };
 
     const PERIOD_TIME_SLOTS = [
         { p: 1, start: '08:30', end: '09:20' },
@@ -1176,13 +1310,44 @@
             ]);
 
             if (currentStudentId) {
-                await loadDashboardData();
+                await loadDashboardData(false);
+                setupRealtimeParentAlerts(client);
             }
             setupEventListeners();
         } catch (err) {
             console.error('[ParentPortal] Init Error:', err);
         }
     });
+
+    // ดักจับการอัปเดตแบบ Real-time (ห้องพยาบาล / เข้าเรียน / พฤติกรรม / ประกาศ) เพื่อส่งเสียงและอัปเดตเลขบนไอคอนทันที
+    function setupRealtimeParentAlerts(client) {
+        if (!client || !client.channel) return;
+        client.channel('bcw-parent-live-alerts')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'clinic_records' }, (payload) => {
+                if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) {
+                    loadDashboardData(true);
+                }
+            })
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'attendance_logs' }, (payload) => {
+                if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) {
+                    loadDashboardData(true);
+                }
+            })
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'behavior_logs' }, (payload) => {
+                if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) {
+                    loadDashboardData(true);
+                }
+            })
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, () => {
+                loadDashboardData(true);
+            })
+            .subscribe();
+
+        // เช็กซ้ำทุก 45 วินาทีเผื่อการเชื่อมต่อหลุดชั่วคราว
+        setInterval(() => {
+            if (currentStudentId) loadDashboardData(true);
+        }, 45000);
+    }
 
     async function buildMasterLookupMaps(client) {
         if (!client) return;
@@ -1348,13 +1513,14 @@
 
     window.selectChildOption = async (id, name) => {
         currentStudentId = String(id);
+        LAST_ALERT_SIGNATURE = '';
         if (document.getElementById('childSelector')) document.getElementById('childSelector').value = currentStudentId;
 
         const modal = document.getElementById('childModal');
         if (modal && !modal.classList.contains('hidden')) modal.classList.add('hidden');
 
         await loadParentChildrenList(CURRENT_PARENT_USER);
-        await loadDashboardData();
+        await loadDashboardData(false);
     };
 
     window.promptAddAnotherChild = async (groupLinkKey, primaryStudentId) => {
@@ -1467,7 +1633,7 @@
             const leaveRecords = [];
             const subjectStatsMap = new Map();
 
-    logs.forEach(item => {
+            logs.forEach(item => {
                 const st = String(item.status || '').trim().toLowerCase();
                 let norm = '';
                 if (['present', 'ontime', 'on_time', 'normal', 'checked', '1', 'มา', 'มาเรียน', 'มาตรงเวลา', 'ตรงเวลา', 'ปกติ', 'เช็กชื่อ'].includes(st) || st.includes('มาเรียน') || st.includes('ตรงเวลา')) {
@@ -1483,7 +1649,6 @@
                     norm = 'leave';
                 }
 
-                // นับทุกคาบเรียนที่มี period_no > 0 เข้าในจำนวนคาบรวม (total) เพื่อคำนวณเปอร์เซ็นต์สิทธิ์สอบให้ตรงกับแอปนักเรียน
                 if (Number(item.period_no || 0) > 0 && item.method !== 'parent_leave_request') {
                     const rawCode = String(item.subject_code || '').trim().toUpperCase();
                     const rawName = String(item.subject_name || '').trim();
@@ -1517,7 +1682,6 @@
             if (document.getElementById('stat-absent')) document.getElementById('stat-absent').textContent = absentCount;
             if (document.getElementById('stat-truant')) document.getElementById('stat-truant').textContent = truantCount;
 
-            // อัปเดตกล่องรายงานเวลาเรียนรายวิชาบนหน้าหลัก + ใน Drawer การบ้าน/สิทธิ์สอบ
             const academicContainer = document.getElementById('academicRiskContainer');
             const homeSubjectList = document.getElementById('homeSubjectAttendanceList');
             const homeSubtitle = document.getElementById('homeSubjectSummarySubtitle');
@@ -1579,7 +1743,6 @@
                 if (homeSubjectList) homeSubjectList.innerHTML = defaultEmptyHtml;
             }
 
-            // อัปเดตประวัติการยื่นใบลา
             const leaveListEl = document.getElementById('leaveHistoryList');
             if (leaveListEl) {
                 leaveListEl.innerHTML = leaveRecords.length === 0
@@ -1598,7 +1761,6 @@
                     }).join('');
             }
 
-            // สถานะเข้า-ออกโรงเรียนวันนี้ (Smart Gate)
             const todayLogs = logs.filter(l => (l.date === todayStr) || String(l.recorded_at || l.created_at || '').startsWith(todayStr));
             const gateSection = document.getElementById('section-gate');
             const iconBg = document.getElementById('trafficIconBg');
@@ -1629,7 +1791,6 @@
         } catch (e) {}
     }
 
-    // อัปเดตกล่องแสดงสถานะพฤติกรรมนักเรียนวันนี้บนหน้าหลัก + ประวัติทั้งหมด
     function renderBehaviorStatusAndLogs(logs) {
         CACHED_BEHAVIOR_LOGS = logs || [];
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
@@ -1685,24 +1846,42 @@
         if (document.getElementById('desktopBehaviorLogsContainer')) document.getElementById('desktopBehaviorLogsContainer').innerHTML = logsHtml;
     }
 
-    // ศูนย์แจ้งเตือนอัจฉริยะ 5 หมวดหมู่สำหรับผู้ปกครอง
-    async function loadSmartParentAlerts(client, studentId) {
+    // ศูนย์แจ้งเตือนอัจฉริยะ 5 หมวดหมู่ + อัปเดตตัวเลขที่ไอคอนหน้า Home + เสียงเตือน
+    async function loadSmartParentAlerts(client, studentId, triggerSoundOnNew = false) {
         const notiListEl = document.getElementById('notificationList');
         const previewEl = document.getElementById('latestNotificationPreview');
         const badgeEl = document.getElementById('alertCountBadge');
-        const navDotEl = document.getElementById('navAlertDot');
+        const navBadgeEl = document.getElementById('navAlertBadge');
 
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
         const now = new Date();
         const alerts = [];
 
-        // 1. แจ้งเตือนสถานะเข้าเรียนวันนี้
+        // 1. แจ้งเตือนการเข้ารับบริการห้องพยาบาลวันนี้ (แสดงบนสุดเพื่อให้เห็นทันที)
+        const todayClinic = (CACHED_CLINIC_LOGS || []).filter(c => String(c.created_at || '').startsWith(todayStr));
+        todayClinic.forEach(c => {
+            const cTime = c.created_at ? new Date(c.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'วันนี้';
+            const statusDesc = c.status === 'resting' || c.status === 'in_clinic'
+                ? 'กำลังนอนพักดูอาการอยู่ที่ห้องพยาบาล'
+                : (c.status === 'sent_home' ? 'ห้องพยาบาลส่งตัวกลับบ้าน / พบแพทย์' : 'รับยาและกลับเข้าเรียนแล้ว');
+            alerts.push({
+                id: `clinic_${c.id || c.created_at}`,
+                type: 'warning',
+                icon: 'fa-notes-medical',
+                title: `ห้องพยาบาล: ${c.symptom || c.reason || 'ไม่สบาย'} (${statusDesc})`,
+                desc: `การดูแลเบื้องต้น: ${c.treatment || c.medicine || 'พักดูอาการที่ห้องพยาบาล'}`,
+                time: `งานอนามัย • ${cTime}`
+            });
+        });
+
+        // 2. แจ้งเตือนสถานะเข้าเรียนวันนี้
         const todayAtt = (CACHED_ATT_LOGS || []).filter(l => (l.date === todayStr) || String(l.recorded_at || l.created_at || '').startsWith(todayStr));
         if (todayAtt.length > 0) {
             const firstLog = todayAtt[todayAtt.length - 1];
             const rawTime = firstLog.recorded_at || firstLog.created_at;
             const firstTime = rawTime ? new Date(rawTime).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '--:--';
             alerts.push({
+                id: `att_in_${todayStr}`,
                 type: 'success',
                 icon: 'fa-door-open',
                 title: `เข้าโรงเรียนแล้วเวลา ${firstTime} น.`,
@@ -1711,6 +1890,7 @@
             });
         } else if ((now.getHours() > 8 || (now.getHours() === 8 && now.getMinutes() >= 30)) && now.getDay() >= 1 && now.getDay() <= 5) {
             alerts.push({
+                id: `att_missing_${todayStr}`,
                 type: 'danger',
                 icon: 'fa-triangle-exclamation',
                 title: 'ยังไม่มีข้อมูลการเช็กชื่อเข้าเรียนวันนี้',
@@ -1719,10 +1899,11 @@
             });
         }
 
-        // 2. แจ้งเตือนการขาดเรียนหรือหนีเรียนรายคาบระหว่างวัน
+        // 3. แจ้งเตือนการขาดเรียนหรือหนีเรียนรายคาบระหว่างวัน
         const todayTruant = todayAtt.filter(l => ['truant', 'absent'].includes(String(l.status || '').toLowerCase()));
         if (todayTruant.length > 0) {
             alerts.push({
+                id: `truant_${todayStr}_${todayTruant.length}`,
                 type: 'danger',
                 icon: 'fa-user-xmark',
                 title: `พบการขาด/หนีเรียนระหว่างวัน (${todayTruant.length} คาบ)`,
@@ -1731,12 +1912,13 @@
             });
         }
 
-        // 3. แจ้งเตือนสิทธิ์สอบรายวิชา (เวลาเรียนสะสมต่ำกว่า 85%)
+        // 4. แจ้งเตือนสิทธิ์สอบรายวิชา (เวลาเรียนสะสมต่ำกว่า 85%)
         if (CACHED_SUBJECT_STATS_MAP && CACHED_SUBJECT_STATS_MAP.size > 0) {
             CACHED_SUBJECT_STATS_MAP.forEach(sub => {
                 const pct = sub.total > 0 ? Math.round((sub.attended / sub.total) * 100) : 100;
                 if (pct < 85) {
                     alerts.push({
+                        id: `risk_${sub.code}_${pct}`,
                         type: pct < 80 ? 'danger' : 'warning',
                         icon: 'fa-clock-rotate-left',
                         title: `${pct < 80 ? 'เสี่ยงติด มส.' : 'เฝ้าระวังเวลาเรียน'}: ${sub.code} ${sub.name}`,
@@ -1747,23 +1929,12 @@
             });
         }
 
-        // 4. แจ้งเตือนการเข้ารับบริการห้องพยาบาลวันนี้
-        const todayClinic = (CACHED_CLINIC_LOGS || []).filter(c => String(c.created_at || '').startsWith(todayStr));
-        todayClinic.forEach(c => {
-            alerts.push({
-                type: 'warning',
-                icon: 'fa-notes-medical',
-                title: `เข้ารับบริการห้องพยาบาล: ${c.symptom || c.reason || 'ไม่สบาย'}`,
-                desc: `การดูแลเบื้องต้น: ${c.treatment || c.medicine || 'พักดูอาการที่ห้องพยาบาล'}`,
-                time: 'งานอนามัย • วันนี้'
-            });
-        });
-
         // 5. ประกาศทั่วไปจากโรงเรียน
         try {
             const { data: notis } = await client.from('announcements').select('*').order('created_at', { ascending: false }).limit(5);
             (notis || []).forEach(n => {
                 alerts.push({
+                    id: `ann_${n.id || n.title}`,
                     type: 'info',
                     icon: 'fa-bullhorn',
                     title: n.title || 'ประกาศจากโรงเรียน',
@@ -1773,14 +1944,48 @@
             });
         } catch (e) {}
 
-        // อัปเดต UI แบนเนอร์แจ้งเตือน + Badge ตัวเลข + จุดแดงบนแถบเมนูล่าง
+        LATEST_ALERTS_LIST = alerts;
+        const readSet = getReadAlertIdsSet();
+        const unreadAlerts = alerts.filter(a => !readSet.has(a.id));
+        const unreadCount = unreadAlerts.length;
+
+        // อัปเดตตัวเลขบนไอคอนแอปที่หน้า Home (เหมือน LINE)
+        await window.updateHomeAppBadge(unreadCount);
+
+        // เล่นเสียงแจ้งเตือนเมื่อมีข้อความใหม่เข้ามา
+        const currentSignature = alerts.map(a => a.id).join('|');
+        if (triggerSoundOnNew && LAST_ALERT_SIGNATURE && currentSignature !== LAST_ALERT_SIGNATURE && unreadCount > 0) {
+            window.playLineLikeChime();
+            if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                try {
+                    new Notification('BCW Parent Connect แจ้งเตือนใหม่', {
+                        body: unreadAlerts[0].title,
+                        icon: '../../assets/images/logo_bcw.png'
+                    });
+                } catch (e) {}
+            }
+        }
+        LAST_ALERT_SIGNATURE = currentSignature;
+
+        // อัปเดต UI แบนเนอร์แจ้งเตือน + Badge ตัวเลขในแอป + ตัวเลขบนแถบเมนูล่าง
         if (alerts.length > 0) {
             if (previewEl) previewEl.textContent = `🔔 ${alerts[0].title}`;
             if (badgeEl) {
-                badgeEl.textContent = alerts.length;
-                badgeEl.classList.remove('hidden');
+                if (unreadCount > 0) {
+                    badgeEl.textContent = unreadCount;
+                    badgeEl.classList.remove('hidden');
+                } else {
+                    badgeEl.classList.add('hidden');
+                }
             }
-            if (navDotEl) navDotEl.classList.remove('hidden');
+            if (navBadgeEl) {
+                if (unreadCount > 0) {
+                    navBadgeEl.textContent = unreadCount;
+                    navBadgeEl.classList.remove('hidden');
+                } else {
+                    navBadgeEl.classList.add('hidden');
+                }
+            }
 
             if (notiListEl) {
                 const colorStyles = {
@@ -1812,7 +2017,7 @@
         } else {
             if (previewEl) previewEl.textContent = '✅ ไม่มีการแจ้งเตือนเร่งด่วนในขณะนี้';
             if (badgeEl) badgeEl.classList.add('hidden');
-            if (navDotEl) navDotEl.classList.add('hidden');
+            if (navBadgeEl) navBadgeEl.classList.add('hidden');
             if (notiListEl) {
                 notiListEl.className = "p-4 bg-amber-50/70 border border-amber-200 rounded-2xl text-center text-slate-700";
                 notiListEl.innerHTML = 'ยังไม่มีข้อความแจ้งเตือนใหม่ในวันนี้';
@@ -1820,7 +2025,6 @@
         }
     }
 
-    // โหลดข้อมูลเสริม (การบ้าน / ห้องพยาบาล)
     async function loadSecondaryModules(client, studentId, classroom) {
         try {
             let items = [];
@@ -1852,7 +2056,7 @@
 
         try {
             let clinics = [];
-            const { data: cList1 } = await client.from('clinic_records').select('*').eq('student_id', studentId);
+            const { data: cList1 } = await client.from('clinic_records').select('*').eq('student_id', studentId).order('created_at', { ascending: false });
             if (cList1 && cList1.length > 0) clinics = cList1;
 
             if (clinics.length === 0) {
@@ -1881,7 +2085,7 @@
         } catch (e) {}
     }
 
-    async function loadDashboardData() {
+    async function loadDashboardData(triggerSoundOnNew = false) {
         const client = getSupabaseClientSafe();
         if (!client || !currentStudentId) return;
 
@@ -1930,15 +2134,13 @@
                 if (document.getElementById('student-behavior-score')) document.getElementById('student-behavior-score').textContent = totalScore;
                 renderBehaviorStatusAndLogs(logs || []);
 
-                // ประมวลผลศูนย์แจ้งเตือนอัจฉริยะ 5 หมวดหมู่หลังจากดึงข้อมูลครบทุกส่วนแล้ว
-                await loadSmartParentAlerts(client, currentStudentId);
+                await loadSmartParentAlerts(client, currentStudentId, triggerSoundOnNew);
             }
         } catch (err) {
             console.error('[ParentPortal] Load Dashboard Error:', err);
         }
     }
 
-    // โหลดตารางเรียนรายวัน + วิชาเลือกเสรี/ชุมนุมของบุตรหลาน
     async function renderChildSchedule(client, studentId, classroom) {
         const container = document.getElementById('scheduleContainer');
         const desktopContainer = document.getElementById('desktopScheduleContainer');
@@ -2079,7 +2281,7 @@
     }
 
     function setupEventListeners() {
-        document.getElementById('dayFilter')?.addEventListener('change', loadDashboardData);
+        document.getElementById('dayFilter')?.addEventListener('change', () => loadDashboardData(false));
 
         document.getElementById('childModalList')?.addEventListener('click', async (e) => {
             const childBtn = e.target.closest('.child-option-btn');
@@ -2126,7 +2328,7 @@
                 alert('🎉 ยื่นใบลาออนไลน์ส่งถึงครูเรียบร้อยแล้ว!');
                 document.getElementById('leaveForm').reset();
                 leaveModal?.classList.add('hidden');
-                loadDashboardData();
+                loadDashboardData(false);
             } catch (err) {
                 console.error('Submit Leave Error:', err);
                 alert('เกิดข้อผิดพลาดในการยื่นใบลา: ' + err.message);
@@ -2137,10 +2339,7 @@
     /* ลงทะเบียน Service Worker (PWA) */
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            const swPath = window.location.pathname.includes('/BCW-Smart-Hub')
-                ? '/BCW-Smart-Hub/sw.js'
-                : '../../sw.js';
-            navigator.serviceWorker.register(swPath).catch(() => {});
+            navigator.serviceWorker.register('../../sw.js').catch(() => {});
         });
     }
 </script>
