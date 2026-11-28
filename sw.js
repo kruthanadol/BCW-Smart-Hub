@@ -1,4 +1,4 @@
-// BCW Smart Hub - Service Worker v2.1
+// BCW Smart Hub - Service Worker v2.2
 const CACHE_NAME = 'bcw-smart-hub-v2';
 
 self.addEventListener('install', (event) => {
@@ -11,44 +11,64 @@ self.addEventListener('activate', (event) => {
 
 // 🔔 รองรับการรับ Push Notification & ตั้งค่า Badge ตัวเลขบนไอคอน
 self.addEventListener('push', (event) => {
-    let data = { title: 'BCW Smart Hub Notification', body: 'มีการอัปเดตข้อมูลใหม่', badgeCount: 1 };
-    
+    let data = {
+        title: 'BCW Smart Hub แจ้งเตือน',
+        body: 'มีการอัปเดตข้อมูลใหม่จากโรงเรียน',
+        badgeCount: 1,
+        url: './apps/parent-app/parent.html'
+    };
+
     if (event.data) {
         try {
-            data = event.data.json();
+            const parsed = event.data.json();
+            data = { ...data, ...parsed };
         } catch (e) {
             data.body = event.data.text();
         }
     }
 
-    // 1. ตั้งค่าจุด/ตัวเลขสีแดงบนไอคอนแอป (App Badge API)
-    if ('setAppBadge' in navigator) {
-        navigator.setAppBadge(data.badgeCount || 1).catch((err) => console.error('Badge error:', err));
+    const tasks = [];
+
+    // 1. ตั้งค่าจุด/ตัวเลขสีแดงบนไอคอนแอปหน้า Home (App Badge API)
+    if (self.navigator && 'setAppBadge' in self.navigator) {
+        const count = Number(data.badgeCount) || 1;
+        tasks.push(
+            (count > 0 ? self.navigator.setAppBadge(count) : self.navigator.clearAppBadge())
+                .catch((err) => console.warn('Badge error:', err))
+        );
     }
 
-    // 2. แสดงการแจ้งเตือนเด้งบนหน้าจอ (Notification API)
+    // 2. แสดงการแจ้งเตือนเด้งบนหน้าจอพร้อมเสียงและสั่น
     const options = {
         body: data.body,
-        icon: '/assets/images/logo_bcw.png',
-        badge: '/assets/images/logo_bcw.png',
-        vibrate: [100, 50, 100],
-        data: { url: data.url || '/apps/parent-app/parent.html' }
+        icon: './assets/images/logo_bcw.png',
+        badge: './assets/images/logo_bcw.png',
+        vibrate: [200, 100, 200],
+        tag: data.tag || 'bcw-notification',
+        renotify: true,
+        data: { url: data.url || './apps/parent-app/parent.html' }
     };
 
-    event.waitUntil(
-        self.registration.showNotification(data.title, options)
-    );
+    tasks.push(self.registration.showNotification(data.title, options));
+
+    event.waitUntil(Promise.all(tasks));
 });
 
-// 🖱️ เมื่อผู้ปกครองกดที่การแจ้งเตือน ให้เปิดหน้าแอป
+// 🖱️ เมื่อผู้ปกครองกดที่การแจ้งเตือน ให้เปิดหน้าแอปผู้ปกครองทันที
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+    const targetUrl = event.notification.data?.url || './apps/parent-app/parent.html';
+
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-            if (clientList.length > 0) {
-                return clientList[0].focus();
+            for (const client of clientList) {
+                if (client.url.includes('parent.html') && 'focus' in client) {
+                    return client.focus();
+                }
             }
-            return clients.openWindow(event.notification.data.url || '/apps/parent-app/parent.html');
+            if (clients.openWindow) {
+                return clients.openWindow(targetUrl);
+            }
         })
     );
 });
