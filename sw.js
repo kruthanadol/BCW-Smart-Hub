@@ -72,3 +72,28 @@ self.addEventListener('notificationclick', (event) => {
         })
     );
 });
+
+self.addEventListener('message', (event) => {
+    if (!event.data || event.data.type !== 'SYNC_BADGE_AND_NOTIFY') return;
+    const count = Number(event.data.count) || 0;
+
+    if (self.registration && 'setAppBadge' in self.registration) {
+        if (count > 0) self.registration.setAppBadge(count).catch(() => {});
+        else self.registration.clearAppBadge().catch(() => {});
+    }
+
+    // บังคับแสดง Notification ของระบบเพื่อให้ Samsung One UI โชว์ตัวเลขมุมไอคอน
+    if (count > 0 && Notification.permission === 'granted') {
+        self.registration.showNotification('BCW Parent Connect', {
+            body: event.data.title,
+            icon: '/BCW-Smart-Hub/assets/images/logo_bcw.png',
+            badge: '/BCW-Smart-Hub/assets/images/logo_bcw.png',
+            tag: 'bcw-parent-alert',
+            renotify: true
+        });
+    } else if (count === 0) {
+        self.registration.getNotifications({ tag: 'bcw-parent-alert' }).then(list => {
+            list.forEach(n => n.close());
+        });
+    }
+});
