@@ -84,11 +84,13 @@
             }
         }
 
-        /* ล็อคกล่องโปรไฟล์นักเรียนไว้ด้านบนเมื่อเลื่อนหน้าจอขึ้น */
-        #section-profile.sticky-profile-card {
+        /* ล็อคแถบสลับบุตรหลาน + การ์ดโปรไฟล์นักเรียนไว้ด้านบนเมื่อเลื่อนหน้าจอขึ้น */
+        .sticky-header-profile {
+            position: -webkit-sticky;
             position: sticky;
             top: 0;
             z-index: 40;
+            background: #fefce8;
         }
 
         /* การ์ดปุ่มเมนูบริการหลัก 2x2 บนมือถือ */
@@ -321,8 +323,8 @@
 
     <!-- ครอบเนื้อหาหน้าหลักทั้งหมด -->
     <div id="appScrollContainer">
-        <!-- 1. TOP APP HEADER (โทนน้ำตาลทอง-กรมท่าเข้ม เฉพาะแอปผู้ปกครอง) + แถบสลับบุตรหลาน -->
-        <div class="max-w-7xl mx-auto w-full shrink-0">
+        <!-- 1. TOP APP HEADER (เลื่อนพ้นขึ้นด้านบนได้เมื่อสไลด์หน้าจอ) -->
+        <div class="max-w-7xl mx-auto w-full">
             <header class="w-full bg-gradient-to-r from-slate-950 via-amber-950 to-slate-900 text-white shadow-sm px-3 pt-2.5 pb-2 md:rounded-2xl md:p-5 border-b-2 border-amber-400">
                 <div class="flex justify-between items-center gap-2">
                     <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -366,115 +368,116 @@
                     </div>
                 </div>
             </header>
+        </div>
 
         <!-- 2. MAIN CONTENT AREA -->
-    <main class="max-w-7xl mx-auto w-full block space-y-2 my-1.5 md:my-3">
+        <main class="max-w-7xl mx-auto w-full block space-y-2 md:my-3">
 
-        <!-- ครอบแถบสลับบุตรหลาน + การ์ดโปรไฟล์นักเรียนให้ล็อคติดขอบบนเวลาเลื่อนหน้าจอ -->
-        <div class="sticky top-0 z-40 max-w-7xl mx-auto w-full shadow-xs">
-            <!-- แถบสลับชื่อนักเรียนในปกครอง -->
-            <div onclick="toggleChildModal()" class="w-full bg-amber-950 border-b border-amber-400/80 md:border md:rounded-2xl md:mb-2 py-1.5 px-3 flex items-center justify-between gap-2 cursor-pointer active:opacity-95 transition">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
-                    <span id="activeChildBarLabel" class="text-xs text-amber-50 font-medium truncate">บุตรหลาน: กำลังโหลด...</span>
-                </div>
-                <span id="customChildBtn" class="shrink-0 bg-amber-900 text-amber-300 border border-amber-400/60 px-2 py-0.5 rounded-lg text-[11px] font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-children text-[10px]"></i>
-                    <span id="customChildText">สลับ / เพิ่ม</span>
-                    <i class="fa-solid fa-chevron-down text-[9px]"></i>
-                </span>
-                <input type="hidden" id="childSelector" value="">
-            </div>
-
-            <!-- การ์ดสรุปข้อมูลบุตรหลาน -->
-            <section id="section-profile" class="unified-student-card shrink-0">
-                <div class="px-3 py-2 md:p-4 border-b border-amber-100 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                            <div class="relative w-11 h-11 md:w-14 md:h-14 shrink-0">
-                                <img id="student-avatar" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Student Photo" class="w-full h-full rounded-xl object-cover border-2 border-amber-300" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'">
-                                <span id="badge-status-dot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <h2 id="student-fullname" class="text-[15px] md:text-lg font-bold text-slate-900 leading-snug truncate">กำลังโหลดข้อมูล...</h2>
-                            </div>
-                        </div>
-
-                        <div class="bg-amber-50 border border-amber-200 rounded-xl px-2 py-1 text-center shrink-0">
-                            <span class="text-[10px] font-semibold text-amber-950 block leading-none">ความประพฤติ</span>
-                            <div class="mt-0.5 leading-none">
-                                <span id="student-behavior-score" class="text-sm md:text-lg font-extrabold text-amber-700">100</span>
-                                <span class="text-[10px] text-slate-600">/100</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between bg-amber-50/60 border border-amber-200/80 rounded-lg px-2.5 py-1 text-[11.5px] font-medium text-slate-700">
-                        <span>ชั้น <strong id="student-class" class="text-amber-800 font-bold">-</strong></span>
-                        <span class="text-amber-300">|</span>
-                        <span>เลขที่ <strong id="student-no" class="text-slate-900 font-bold">-</strong></span>
-                        <span class="text-amber-300">|</span>
-                        <span>รหัส <strong id="student-code" class="text-slate-900 font-bold">-</strong></span>
-                    </div>
-                </div>
-
-                <!-- ครูที่ปรึกษาประจำชั้น -->
-                <div onclick="openDrawerById('advisorDrawerBackdrop')" class="px-3 py-1.5 bg-amber-50/40 border-b border-amber-100 space-y-1 cursor-pointer hover:bg-amber-50/80 transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-amber-950 flex items-center gap-1">
-                            <i class="fa-solid fa-user-tie text-amber-600"></i> ครูที่ปรึกษาประจำชั้น
-                        </span>
-                        <span class="text-[10.5px] font-semibold text-amber-900 bg-white border border-amber-300 px-1.5 py-0.5 rounded">ข้อมูลครู &rsaquo;</span>
-                    </div>
-                    <div id="advisorCardList" class="grid grid-cols-2 gap-1.5">
-                        <div class="text-[11px] text-slate-600 col-span-2">กำลังโหลดข้อมูลครูที่ปรึกษา...</div>
-                    </div>
-                </div>
-
-                <!-- สถานะการเข้าเรียนวันนี้ -->
-                <div id="section-gate" class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+            <!-- ครอบแถบสลับบุตรหลาน + การ์ดโปรไฟล์นักเรียนให้ล็อคติดขอบบนเวลาเลื่อนหน้าจอ -->
+            <div class="sticky-header-profile w-full shadow-sm">
+                <!-- แถบสลับชื่อนักเรียนในปกครอง -->
+                <div onclick="toggleChildModal()" class="w-full bg-amber-950 border-b border-amber-400/80 md:border md:rounded-t-2xl py-1.5 px-3 flex items-center justify-between gap-2 cursor-pointer active:opacity-95 transition">
                     <div class="flex items-center gap-2 min-w-0">
-                        <div id="trafficIconBg" class="w-6 h-6 rounded-lg bg-slate-500 text-white flex items-center justify-center text-[11px] shrink-0">
-                            <i id="trafficIcon" class="fa-solid fa-school"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div id="trafficStatusTitle" class="text-xs font-bold text-slate-800 truncate">⚪ รอเช็กชื่อเข้าเรียนวันนี้</div>
-                            <div id="trafficStatusDesc" class="text-[11px] text-slate-600 truncate">อัปเดตอัตโนมัติเมื่อเช็กชื่อเข้าแถว</div>
-                        </div>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+                        <span id="activeChildBarLabel" class="text-xs text-amber-50 font-medium truncate">บุตรหลาน: กำลังโหลด...</span>
                     </div>
-                    <div class="text-right text-[11px] font-medium text-slate-700 shrink-0 leading-tight">
-                        <div>เข้า: <strong id="timeGateIn">--:--</strong></div>
-                        <div class="text-slate-600">ออก: <strong id="timeGateOut">--:--</strong></div>
-                    </div>
+                    <span id="customChildBtn" class="shrink-0 bg-amber-900 text-amber-300 border border-amber-400/60 px-2 py-0.5 rounded-lg text-[11px] font-semibold flex items-center gap-1">
+                        <i class="fa-solid fa-children text-[10px]"></i>
+                        <span id="customChildText">สลับ / เพิ่ม</span>
+                        <i class="fa-solid fa-chevron-down text-[9px]"></i>
+                    </span>
+                    <input type="hidden" id="childSelector" value="">
                 </div>
 
-                <!-- สถิติ 4 ช่อง -->
-                <div id="section-attendance-stats" class="px-2.5 py-1.5 bg-white">
-                    <div class="flex justify-between items-center px-0.5 mb-1">
-                        <span class="text-[11px] font-semibold text-slate-700">สถิติการมาเรียน (ภาคเรียนนี้)</span>
-                        <span class="text-[10px] text-slate-500">หน่วย: ครั้ง</span>
+                <!-- การ์ดสรุปข้อมูลบุตรหลาน -->
+                <section id="section-profile" class="unified-student-card">
+                    <div class="px-3 py-2 md:p-4 border-b border-amber-100 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div class="relative w-11 h-11 md:w-14 md:h-14 shrink-0">
+                                    <img id="student-avatar" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Student Photo" class="w-full h-full rounded-xl object-cover border-2 border-amber-300" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'">
+                                    <span id="badge-status-dot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <h2 id="student-fullname" class="text-[15px] md:text-lg font-bold text-slate-900 leading-snug truncate">กำลังโหลดข้อมูล...</h2>
+                                </div>
+                            </div>
+
+                            <div class="bg-amber-50 border border-amber-200 rounded-xl px-2 py-1 text-center shrink-0">
+                                <span class="text-[10px] font-semibold text-amber-950 block leading-none">ความประพฤติ</span>
+                                <div class="mt-0.5 leading-none">
+                                    <span id="student-behavior-score" class="text-sm md:text-lg font-extrabold text-amber-700">100</span>
+                                    <span class="text-[10px] text-slate-600">/100</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-amber-50/60 border border-amber-200/80 rounded-lg px-2.5 py-1 text-[11.5px] font-medium text-slate-700">
+                            <span>ชั้น <strong id="student-class" class="text-amber-800 font-bold">-</strong></span>
+                            <span class="text-amber-300">|</span>
+                            <span>เลขที่ <strong id="student-no" class="text-slate-900 font-bold">-</strong></span>
+                            <span class="text-amber-300">|</span>
+                            <span>รหัส <strong id="student-code" class="text-slate-900 font-bold">-</strong></span>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-4 gap-1.5 text-center">
-                        <div class="bg-emerald-50 border border-emerald-100 rounded-xl py-1 px-0.5">
-                            <span class="text-[10.5px] text-emerald-900 font-semibold block">🟢 มาเรียน</span>
-                            <span id="stat-present" class="text-sm font-extrabold text-emerald-950">0</span>
+
+                    <!-- ครูที่ปรึกษาประจำชั้น -->
+                    <div onclick="openDrawerById('advisorDrawerBackdrop')" class="px-3 py-1.5 bg-amber-50/40 border-b border-amber-100 space-y-1 cursor-pointer hover:bg-amber-50/80 transition">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-amber-950 flex items-center gap-1">
+                                <i class="fa-solid fa-user-tie text-amber-600"></i> ครูที่ปรึกษาประจำชั้น
+                            </span>
+                            <span class="text-[10.5px] font-semibold text-amber-900 bg-white border border-amber-300 px-1.5 py-0.5 rounded">ข้อมูลครู &rsaquo;</span>
                         </div>
-                        <div class="bg-amber-50 border border-amber-100 rounded-xl py-1 px-0.5">
-                            <span class="text-[10.5px] text-amber-900 font-semibold block">🔵 มาสาย</span>
-                            <span id="stat-late" class="text-sm font-extrabold text-amber-950">0</span>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-100 rounded-xl py-1 px-0.5">
-                            <span class="text-[10.5px] text-rose-900 font-semibold block">🔴 ขาดเรียน</span>
-                            <span id="stat-absent" class="text-sm font-extrabold text-rose-950">0</span>
-                        </div>
-                        <div class="bg-purple-50 border border-purple-100 rounded-xl py-1 px-0.5">
-                            <span class="text-[10.5px] text-purple-900 font-semibold block">🟣 หนีเรียน</span>
-                            <span id="stat-truant" class="text-sm font-extrabold text-purple-950">0</span>
+                        <div id="advisorCardList" class="grid grid-cols-2 gap-1.5">
+                            <div class="text-[11px] text-slate-600 col-span-2">กำลังโหลดข้อมูลครูที่ปรึกษา...</div>
                         </div>
                     </div>
-                </div>
-            </section>
-        </div>
+
+                    <!-- สถานะการเข้าเรียนวันนี้ -->
+                    <div id="section-gate" class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div id="trafficIconBg" class="w-6 h-6 rounded-lg bg-slate-500 text-white flex items-center justify-center text-[11px] shrink-0">
+                                <i id="trafficIcon" class="fa-solid fa-school"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="trafficStatusTitle" class="text-xs font-bold text-slate-800 truncate">⚪ รอเช็กชื่อเข้าเรียนวันนี้</div>
+                                <div id="trafficStatusDesc" class="text-[11px] text-slate-600 truncate">อัปเดตอัตโนมัติเมื่อเช็กชื่อเข้าแถว</div>
+                            </div>
+                        </div>
+                        <div class="text-right text-[11px] font-medium text-slate-700 shrink-0 leading-tight">
+                            <div>เข้า: <strong id="timeGateIn">--:--</strong></div>
+                            <div class="text-slate-600">ออก: <strong id="timeGateOut">--:--</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- สถิติ 4 ช่อง -->
+                    <div id="section-attendance-stats" class="px-2.5 py-1.5 bg-white">
+                        <div class="flex justify-between items-center px-0.5 mb-1">
+                            <span class="text-[11px] font-semibold text-slate-700">สถิติการมาเรียน (ภาคเรียนนี้)</span>
+                            <span class="text-[10px] text-slate-500">หน่วย: ครั้ง</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 text-center">
+                            <div class="bg-emerald-50 border border-emerald-100 rounded-xl py-1 px-0.5">
+                                <span class="text-[10.5px] text-emerald-900 font-semibold block">🟢 มาเรียน</span>
+                                <span id="stat-present" class="text-sm font-extrabold text-emerald-950">0</span>
+                            </div>
+                            <div class="bg-amber-50 border border-amber-100 rounded-xl py-1 px-0.5">
+                                <span class="text-[10.5px] text-amber-900 font-semibold block">🔵 มาสาย</span>
+                                <span id="stat-late" class="text-sm font-extrabold text-amber-950">0</span>
+                            </div>
+                            <div class="bg-rose-50 border border-rose-100 rounded-xl py-1 px-0.5">
+                                <span class="text-[10.5px] text-rose-900 font-semibold block">🔴 ขาดเรียน</span>
+                                <span id="stat-absent" class="text-sm font-extrabold text-rose-950">0</span>
+                            </div>
+                            <div class="bg-purple-50 border border-purple-100 rounded-xl py-1 px-0.5">
+                                <span class="text-[10.5px] text-purple-900 font-semibold block">🟣 หนีเรียน</span>
+                                <span id="stat-truant" class="text-sm font-extrabold text-purple-950">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
             
             <!-- ส่วนเนื้อหาด้านล่างที่เลื่อนผ่านใต้การ์ดโปรไฟล์ (ชิดซ้าย-ขวาเท่ากัน) -->
             <div class="px-2 md:px-0 space-y-2">
@@ -498,116 +501,117 @@
                     </div>
                 </section>
 
-            <!-- กล่องแสดงพฤติกรรมนักเรียนวันนี้ -->
-            <section id="todayBehaviorCard" onclick="openDrawerById('behaviorDrawerBackdrop')" class="bg-emerald-50 border border-emerald-200 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 cursor-pointer active:scale-98 transition shrink-0 shadow-2xs">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div id="todayBehaviorIconBox" class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shrink-0">
-                        <i id="todayBehaviorIcon" class="fa-solid fa-shield-heart"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-xs font-semibold text-emerald-900 block leading-tight">พฤติกรรมนักเรียนวันนี้</span>
-                        <div id="todayBehaviorStatusText" class="text-xs sm:text-sm font-bold text-emerald-950 truncate leading-snug">
-                            ✅ พฤติกรรมปกติ (ไม่พบเหตุการณ์ผิดปกติ)
-                        </div>
-                    </div>
-                </div>
-                <span class="bg-white/95 text-emerald-900 border border-emerald-200 text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0">ประวัติ</span>
-            </section>
-
-            <!-- APP GRID 4 บริการติดตามผลสำหรับผู้ปกครอง -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 shrink-0">
-                <button type="button" onclick="openDrawerById('homeworkDrawerBackdrop')" class="mobile-app-card cursor-pointer">
-                    <div class="mobile-app-icon bg-indigo-100 text-indigo-700 border border-indigo-200">
-                        <i class="fa-solid fa-book-bookmark"></i>
-                    </div>
-                    <span class="mobile-app-label">การบ้าน/สิทธิ์สอบ</span>
-                </button>
-
-                <button type="button" onclick="openDrawerById('clinicDrawerBackdrop')" class="mobile-app-card cursor-pointer">
-                    <div class="mobile-app-icon bg-rose-100 text-rose-700 border border-rose-200">
-                        <i class="fa-solid fa-notes-medical"></i>
-                    </div>
-                    <span class="mobile-app-label">ห้องพยาบาล</span>
-                </button>
-
-                <button type="button" onclick="openDrawerById('leaveHistoryDrawerBackdrop')" class="mobile-app-card cursor-pointer">
-                    <div class="mobile-app-icon bg-amber-100 text-amber-800 border border-amber-300">
-                        <i class="fa-solid fa-clock-rotate-left"></i>
-                    </div>
-                    <span class="mobile-app-label">ประวัติการลา</span>
-                </button>
-
-                <button type="button" onclick="openDrawerById('behaviorDrawerBackdrop')" class="mobile-app-card cursor-pointer">
-                    <div class="mobile-app-icon bg-emerald-100 text-emerald-700 border border-emerald-200">
-                        <i class="fa-solid fa-clipboard-list"></i>
-                    </div>
-                    <span class="mobile-app-label">ความประพฤติ</span>
-                </button>
-            </div>
-
-            <!-- กล่องรายงานสถิติเวลาเรียนแต่ละรายวิชาของบุตรหลาน -->
-            <section id="homeSubjectAttendanceCard" class="unified-student-card subject-bottom-reveal shrink-0">
-                <div onclick="toggleHomeSubjectAccordion()" class="p-3 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/70 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50 transition">
+                <!-- กล่องแสดงพฤติกรรมนักเรียนวันนี้ -->
+                <section id="todayBehaviorCard" onclick="openDrawerById('behaviorDrawerBackdrop')" class="bg-emerald-50 border border-emerald-200 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 cursor-pointer active:scale-98 transition shrink-0 shadow-2xs">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-amber-900 text-amber-300 flex items-center justify-center text-base shrink-0 shadow-2xs">
-                            <i class="fa-solid fa-chart-pie"></i>
+                        <div id="todayBehaviorIconBox" class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shrink-0">
+                            <i id="todayBehaviorIcon" class="fa-solid fa-shield-heart"></i>
                         </div>
                         <div class="min-w-0">
-                            <h3 class="text-sm font-bold text-slate-900 truncate">รายงานสถิติเวลาเรียนแต่ละรายวิชา</h3>
-                            <p id="homeSubjectSummarySubtitle" class="text-xs font-semibold text-emerald-700 truncate">
-                                ✅ เวลาเรียนปกติทุกรายวิชา (มีสิทธิ์สอบครบ)
-                            </p>
-                        </div>
-                    </div>
-                    <button type="button" class="shrink-0 inline-flex items-center gap-1.5 bg-white border border-amber-300 text-amber-900 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-2xs">
-                        <span id="homeSubjectToggleLabel">สไลด์เก็บ</span>
-                        <i id="homeSubjectChevron" class="fa-solid fa-chevron-down text-xs subject-chevron-icon open"></i>
-                    </button>
-                </div>
-
-                <div id="homeSubjectAccordionBody" class="subject-accordion-body open border-t border-amber-100">
-                    <div class="subject-accordion-inner">
-                        <div id="homeSubjectAttendanceList" class="p-3 space-y-2.5 bg-white text-xs sm:text-sm">
-                            <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center text-emerald-900 font-semibold">
-                                <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> กำลังตรวจสอบสถิติเวลาเรียนรายวิชา...
+                            <span class="text-xs font-semibold text-emerald-900 block leading-tight">พฤติกรรมนักเรียนวันนี้</span>
+                            <div id="todayBehaviorStatusText" class="text-xs sm:text-sm font-bold text-emerald-950 truncate leading-snug">
+                                ✅ พฤติกรรมปกติ (ไม่พบเหตุการณ์ผิดปกติ)
                             </div>
                         </div>
                     </div>
-                </div>
-            </section>
+                    <span class="bg-white/95 text-emerald-900 border border-emerald-200 text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0">ประวัติ</span>
+                </section>
 
-            <!-- DESKTOP VIEW -->
-            <div class="hidden lg:grid lg:grid-cols-2 gap-4 mt-1">
-                <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2.5 shadow-xs">
-                    <div class="flex justify-between items-center border-b border-amber-100 pb-2">
-                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                            <i class="fa-solid fa-calendar-days text-amber-600"></i> ตารางเรียนประจำวัน & กิจกรรมของบุตรหลาน
-                        </h3>
-                        <button type="button" onclick="toggleDayModal()" class="text-xs bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1 font-semibold text-amber-900 flex items-center gap-1 cursor-pointer">
-                            <span id="desktopDayText">วันจันทร์</span>
-                            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                <!-- APP GRID 4 บริการติดตามผลสำหรับผู้ปกครอง -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 shrink-0">
+                    <button type="button" onclick="openDrawerById('homeworkDrawerBackdrop')" class="mobile-app-card cursor-pointer">
+                        <div class="mobile-app-icon bg-indigo-100 text-indigo-700 border border-indigo-200">
+                            <i class="fa-solid fa-book-bookmark"></i>
+                        </div>
+                        <span class="mobile-app-label">การบ้าน/สิทธิ์สอบ</span>
+                    </button>
+
+                    <button type="button" onclick="openDrawerById('clinicDrawerBackdrop')" class="mobile-app-card cursor-pointer">
+                        <div class="mobile-app-icon bg-rose-100 text-rose-700 border border-rose-200">
+                            <i class="fa-solid fa-notes-medical"></i>
+                        </div>
+                        <span class="mobile-app-label">ห้องพยาบาล</span>
+                    </button>
+
+                    <button type="button" onclick="openDrawerById('leaveHistoryDrawerBackdrop')" class="mobile-app-card cursor-pointer">
+                        <div class="mobile-app-icon bg-amber-100 text-amber-800 border border-amber-300">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </div>
+                        <span class="mobile-app-label">ประวัติการลา</span>
+                    </button>
+
+                    <button type="button" onclick="openDrawerById('behaviorDrawerBackdrop')" class="mobile-app-card cursor-pointer">
+                        <div class="mobile-app-icon bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            <i class="fa-solid fa-clipboard-list"></i>
+                        </div>
+                        <span class="mobile-app-label">ความประพฤติ</span>
+                    </button>
+                </div>
+
+                <!-- กล่องรายงานสถิติเวลาเรียนแต่ละรายวิชาของบุตรหลาน -->
+                <section id="homeSubjectAttendanceCard" class="unified-student-card subject-bottom-reveal shrink-0">
+                    <div onclick="toggleHomeSubjectAccordion()" class="p-3 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/70 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50 transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-amber-900 text-amber-300 flex items-center justify-center text-base shrink-0 shadow-2xs">
+                                <i class="fa-solid fa-chart-pie"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-bold text-slate-900 truncate">รายงานสถิติเวลาเรียนแต่ละรายวิชา</h3>
+                                <p id="homeSubjectSummarySubtitle" class="text-xs font-semibold text-emerald-700 truncate">
+                                    ✅ เวลาเรียนปกติทุกรายวิชา (มีสิทธิ์สอบครบ)
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" class="shrink-0 inline-flex items-center gap-1.5 bg-white border border-amber-300 text-amber-900 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-2xs">
+                            <span id="homeSubjectToggleLabel">สไลด์เก็บ</span>
+                            <i id="homeSubjectChevron" class="fa-solid fa-chevron-down text-xs subject-chevron-icon open"></i>
                         </button>
                     </div>
-                    <div id="desktopScheduleContainer" class="space-y-1.5 max-h-60 overflow-y-auto">
-                        <p class="text-xs text-slate-500 text-center py-4">กำลังโหลดตารางเรียน...</p>
-                    </div>
-                </div>
 
-                <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2.5 shadow-xs">
-                    <div class="flex justify-between items-center border-b border-amber-100 pb-2">
-                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                            <i class="fa-solid fa-shield-cat text-amber-600"></i> ประวัติความประพฤติ & การยื่นใบลา
-                        </h3>
-                        <button type="button" onclick="openLeaveModalFromNav()" class="text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded-xl font-semibold cursor-pointer">
-                            + ยื่นใบลาออนไลน์
-                        </button>
+                    <div id="homeSubjectAccordionBody" class="subject-accordion-body open border-t border-amber-100">
+                        <div class="subject-accordion-inner">
+                            <div id="homeSubjectAttendanceList" class="p-3 space-y-2.5 bg-white text-xs sm:text-sm">
+                                <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center text-emerald-900 font-semibold">
+                                    <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> กำลังตรวจสอบสถิติเวลาเรียนรายวิชา...
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div id="desktopBehaviorLogsContainer" class="space-y-1.5 max-h-60 overflow-y-auto">
-                        <p class="text-xs text-slate-500 text-center py-4">ยังไม่มีประวัติการบันทึกพฤติกรรมผิดปกติ</p>
+                </section>
+
+                <!-- DESKTOP VIEW -->
+                <div class="hidden lg:grid lg:grid-cols-2 gap-4 mt-1">
+                    <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2.5 shadow-xs">
+                        <div class="flex justify-between items-center border-b border-amber-100 pb-2">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-calendar-days text-amber-600"></i> ตารางเรียนประจำวัน & กิจกรรมของบุตรหลาน
+                            </h3>
+                            <button type="button" onclick="toggleDayModal()" class="text-xs bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1 font-semibold text-amber-900 flex items-center gap-1 cursor-pointer">
+                                <span id="desktopDayText">วันจันทร์</span>
+                                <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                            </button>
+                        </div>
+                        <div id="desktopScheduleContainer" class="space-y-1.5 max-h-60 overflow-y-auto">
+                            <p class="text-xs text-slate-500 text-center py-4">กำลังโหลดตารางเรียน...</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2.5 shadow-xs">
+                        <div class="flex justify-between items-center border-b border-amber-100 pb-2">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield-cat text-amber-600"></i> ประวัติความประพฤติ & การยื่นใบลา
+                            </h3>
+                            <button type="button" onclick="openLeaveModalFromNav()" class="text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded-xl font-semibold cursor-pointer">
+                                + ยื่นใบลาออนไลน์
+                            </button>
+                        </div>
+                        <div id="desktopBehaviorLogsContainer" class="space-y-1.5 max-h-60 overflow-y-auto">
+                            <p class="text-xs text-slate-500 text-center py-4">ยังไม่มีประวัติการบันทึกพฤติกรรมผิดปกติ</p>
+                        </div>
                     </div>
                 </div>
             </div>
-     </main>
+        </main>
 
         <!-- DESKTOP FOOTER -->
         <footer class="hidden lg:block max-w-7xl mx-auto w-full mt-4 pt-3 border-t border-amber-200/80 text-xs text-slate-600">
@@ -952,7 +956,6 @@
     window.handleOpenNotificationDrawer = function() {
         openDrawerById('notificationDrawerBackdrop');
         setActiveBottomNav('navAlert');
-        // เมื่อเปิดอ่านแจ้งเตือน ให้ล้างตัวเลขบนไอคอนหน้า Home เหมือนแอป LINE
         if (typeof window.markAllAlertsAsRead === 'function') {
             window.markAllAlertsAsRead(true);
         }
@@ -1114,7 +1117,6 @@
     let TEACHER_NAME_LOOKUP_MAP = {};
     let SUBJECT_LOOKUP_MAP = {};
 
-    // ตัวแปรเก็บข้อมูลสำหรับส่งเข้าศูนย์แจ้งเตือนอัจฉริยะ 5 หมวดหมู่
     let CACHED_ATT_LOGS = [];
     let CACHED_SUBJECT_STATS_MAP = new Map();
     let CACHED_CLINIC_LOGS = [];
@@ -1123,10 +1125,7 @@
     let LAST_ALERT_SIGNATURE = '';
     let parentAudioCtx = null;
 
-    // =========================================================================
-    // 1. ระบบตัวเลขสีแดงบนไอคอนหน้า Home (Badging API) + เสียงแจ้งเตือนแบบ LINE
-    // =========================================================================
-window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
+    window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         const count = Math.max(0, Number(unreadCount) || 0);
         try {
             if ('setAppBadge' in navigator) {
@@ -1154,7 +1153,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
             if (parentAudioCtx.state === 'suspended') parentAudioCtx.resume();
 
             const now = parentAudioCtx.currentTime;
-            // โน้ต 2 จังหวะใสๆ คล้ายเสียงข้อความเข้า
             [880, 1174.66].forEach((freq, idx) => {
                 const osc = parentAudioCtx.createOscillator();
                 const gain = parentAudioCtx.createGain();
@@ -1189,7 +1187,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         alert('🔔 เปิดระบบเสียงแจ้งเตือนและตัวเลขบนไอคอนหน้า Home เรียบร้อยแล้ว');
     };
 
-    // ปลดล็อกเสียงอัตโนมัติเมื่อผู้ปกครองแตะหน้าจอครั้งแรก
     document.addEventListener('pointerdown', () => {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1223,7 +1220,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
             localStorage.setItem(getReadAlertsStorageKey(), JSON.stringify(Array.from(readSet)));
         } catch (e) {}
 
-        // ล้างตัวเลขแจ้งเตือนในแอป และบนไอคอนหน้า Home ทันที
         const badgeEl = document.getElementById('alertCountBadge');
         const navBadgeEl = document.getElementById('navAlertBadge');
         if (badgeEl) badgeEl.classList.add('hidden');
@@ -1336,7 +1332,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         }
     });
 
-    // ดักจับการอัปเดตแบบ Real-time (ห้องพยาบาล / เข้าเรียน / พฤติกรรม / ประกาศ) เพื่อส่งเสียงและอัปเดตเลขบนไอคอนทันที
     function setupRealtimeParentAlerts(client) {
         if (!client || !client.channel) return;
         client.channel('bcw-parent-live-alerts')
@@ -1360,7 +1355,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
             })
             .subscribe();
 
-        // เช็กซ้ำทุก 45 วินาทีเผื่อการเชื่อมต่อหลุดชั่วคราว
         setInterval(() => {
             if (currentStudentId) loadDashboardData(true);
         }, 45000);
@@ -1573,7 +1567,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         }
     };
 
-    // โหลดรูปโปรไฟล์ + ชื่อ + ข้อมูลติดต่อครูที่ปรึกษาทุกคน
     async function loadHomeroomAdvisors(classroom) {
         const cardListEl = document.getElementById('advisorCardList');
         const drawerListEl = document.getElementById('advisorDrawerList');
@@ -1638,7 +1631,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         }
     }
 
-    // คำนวณสถิติการมาเรียน + เวลาเรียนสะสมรายวิชา + สถานะประตูโรงเรียนวันนี้
     async function loadAttendanceAndGateStatus(client, studentId) {
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
         try {
@@ -1863,7 +1855,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         if (document.getElementById('desktopBehaviorLogsContainer')) document.getElementById('desktopBehaviorLogsContainer').innerHTML = logsHtml;
     }
 
-    // ศูนย์แจ้งเตือนอัจฉริยะ 5 หมวดหมู่ + อัปเดตตัวเลขที่ไอคอนหน้า Home + เสียงเตือน
     async function loadSmartParentAlerts(client, studentId, triggerSoundOnNew = false) {
         const notiListEl = document.getElementById('notificationList');
         const previewEl = document.getElementById('latestNotificationPreview');
@@ -1874,7 +1865,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         const now = new Date();
         const alerts = [];
 
-        // 1. แจ้งเตือนการเข้ารับบริการห้องพยาบาลวันนี้ (แสดงบนสุดเพื่อให้เห็นทันที)
         const todayClinic = (CACHED_CLINIC_LOGS || []).filter(c => String(c.created_at || '').startsWith(todayStr));
         todayClinic.forEach(c => {
             const cTime = c.created_at ? new Date(c.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'วันนี้';
@@ -1891,7 +1881,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
             });
         });
 
-        // 2. แจ้งเตือนสถานะเข้าเรียนวันนี้
         const todayAtt = (CACHED_ATT_LOGS || []).filter(l => (l.date === todayStr) || String(l.recorded_at || l.created_at || '').startsWith(todayStr));
         if (todayAtt.length > 0) {
             const firstLog = todayAtt[todayAtt.length - 1];
@@ -1916,7 +1905,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
             });
         }
 
-        // 3. แจ้งเตือนการขาดเรียนหรือหนีเรียนรายคาบระหว่างวัน
         const todayTruant = todayAtt.filter(l => ['truant', 'absent'].includes(String(l.status || '').toLowerCase()));
         if (todayTruant.length > 0) {
             alerts.push({
@@ -1929,7 +1917,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
             });
         }
 
-        // 4. แจ้งเตือนสิทธิ์สอบรายวิชา (เวลาเรียนสะสมต่ำกว่า 85%)
         if (CACHED_SUBJECT_STATS_MAP && CACHED_SUBJECT_STATS_MAP.size > 0) {
             CACHED_SUBJECT_STATS_MAP.forEach(sub => {
                 const pct = sub.total > 0 ? Math.round((sub.attended / sub.total) * 100) : 100;
@@ -1946,7 +1933,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
             });
         }
 
-        // 5. ประกาศทั่วไปจากโรงเรียน
         try {
             const { data: notis } = await client.from('announcements').select('*').order('created_at', { ascending: false }).limit(5);
             (notis || []).forEach(n => {
@@ -1966,10 +1952,8 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         const unreadAlerts = alerts.filter(a => !readSet.has(a.id));
         const unreadCount = unreadAlerts.length;
 
-        // อัปเดตตัวเลขบนไอคอนแอปที่หน้า Home (เหมือน LINE)
         await window.updateHomeAppBadge(unreadCount, unreadAlerts[0]?.title || '');
 
-        // เล่นเสียงแจ้งเตือนเมื่อมีข้อความใหม่เข้ามา
         const currentSignature = alerts.map(a => a.id).join('|');
         if (triggerSoundOnNew && LAST_ALERT_SIGNATURE && currentSignature !== LAST_ALERT_SIGNATURE && unreadCount > 0) {
             window.playLineLikeChime();
@@ -1984,7 +1968,6 @@ window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         }
         LAST_ALERT_SIGNATURE = currentSignature;
 
-        // อัปเดต UI แบนเนอร์แจ้งเตือน + Badge ตัวเลขในแอป + ตัวเลขบนแถบเมนูล่าง
         if (alerts.length > 0) {
             if (previewEl) previewEl.textContent = `🔔 ${alerts[0].title}`;
             if (badgeEl) {
