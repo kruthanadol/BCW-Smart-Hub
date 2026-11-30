@@ -11,8 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
-        /* ปลดล็อกหน้าจอให้เลื่อนได้ทั้งแนวตั้งและแนวนอนบนมือถือ/แท็บเล็ต */
-html, body {
+        html, body {
             font-family: 'Kanit', sans-serif;
             font-weight: 400;
             background-color: #f1f5f9;
@@ -88,7 +87,14 @@ html, body {
         .card-state-absent { background-color: #fff1f2; }
         .card-state-truant { background-color: #f5f3ff; }
 
-        /* ซ่อนป้ายและกล่องข้อความ Realtime บนโทรศัพท์/แท็บเล็ตแนวตั้ง ไม่ให้เบียด/บังคาบเรียน */
+        @keyframes teacherToastIn {
+            0% { opacity: 0; transform: translateY(-20px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .teacher-toast-anim {
+            animation: teacherToastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
         @media (max-width: 767px) {
             html, body { max-width: 100vw; overflow-x: clip !important; }
             body { padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important; }
@@ -181,7 +187,6 @@ html, body {
             }
         }
 
-        /* รองรับโหมดแนวนอนบนโทรศัพท์ (ความสูงน้อย) ไม่ให้แถบล่างบังเนื้อหา */
         @media (max-height: 500px) and (orientation: landscape) {
             body { padding-bottom: 68px !important; }
             .teacher-bottom-nav {
@@ -210,7 +215,7 @@ html, body {
 <body class="min-h-screen flex flex-col font-normal">
 
     <!-- 1. HEADER -->
-<header class="bg-emerald-950 text-white shadow-sm border-b border-emerald-800">
+    <header class="bg-emerald-950 text-white shadow-sm border-b border-emerald-800">
         <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex justify-between items-center gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="bg-white p-1 rounded-xl shadow-sm shrink-0">
@@ -223,6 +228,10 @@ html, body {
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="window.openAcademicPopup()" title="ศูนย์แจ้งเตือนครู" class="relative w-9 h-9 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-amber-300 border border-amber-400/50 flex items-center justify-center transition active:scale-95 cursor-pointer">
+                    <i class="fa-solid fa-bell text-sm"></i>
+                    <span id="headerTeacherNotifBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center border border-emerald-950">0</span>
+                </button>
                 <a href="../../landing.html" title="หน้าหลัก" class="md:hidden w-9 h-9 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-amber-300 border border-amber-400/50 flex items-center justify-center transition active:scale-95">
                     <i class="fa-solid fa-house text-sm"></i>
                 </a>
@@ -233,8 +242,11 @@ html, body {
         </div>
     </header>
 
-   <!-- 2. แถบโปรไฟล์ครูผู้สอน (ล็อกติดด้านบนใต้ Header เวลาเลื่อนหน้าจอ) -->
-<div class="sticky top-0 z-50 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-950 border-b border-emerald-700/80 text-white px-3 sm:px-4 py-2 shadow-md">
+    <!-- กล่องแสดงแจ้งเตือนด่วนแบบ Toast บนหน้าจอครู -->
+    <div id="teacherLiveToastContainer" class="fixed top-16 left-3 right-3 sm:left-auto sm:right-4 sm:w-96 z-[99995] space-y-2 pointer-events-none"></div>
+
+    <!-- 2. แถบโปรไฟล์ครูผู้สอน -->
+    <div class="sticky top-0 z-50 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-950 border-b border-emerald-700/80 text-white px-3 sm:px-4 py-2 shadow-md">
         <div class="max-w-7xl mx-auto flex justify-between items-center gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div onclick="openBcwProfileModal()" title="แตะเพื่อแก้ไขโปรไฟล์" class="relative shrink-0 cursor-pointer group active:scale-95 transition">
@@ -288,7 +300,7 @@ html, body {
             </button>
         </div>
 
-        <!-- Desktop Stats Card (แก้ไขให้ปุ่มซ่อน/แสดงยุบกล่องได้จริง) -->
+        <!-- Desktop Stats Card -->
         <section id="section-traffic" class="hidden md:block bg-white rounded-2xl shadow-xs border border-slate-200 p-3 space-y-2 transition-all duration-300">
             <div class="grid grid-cols-5 gap-2.5">
                 <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl flex items-center gap-2.5 text-left">
@@ -350,7 +362,6 @@ html, body {
                 </button>
                 <input type="hidden" id="subjectSelect" value="" onchange="renderStudents()">
 
-                <!-- Desktop Submit Buttons -->
                 <div class="hidden md:flex gap-2 justify-end">
                     <button type="button" onclick="markAll('present')" class="bg-emerald-600 hover:bg-emerald-700 text-white border border-amber-300 px-4 py-2 rounded-xl text-xs font-medium shadow-xs transition cursor-pointer">✓ เช็กมาทั้งหมด</button>
                     <button type="button" id="btnDesktopSubmit" onclick="submitAttendance()" class="bg-emerald-700 hover:bg-emerald-800 text-white border border-amber-300 px-4 py-2 rounded-xl text-xs font-medium shadow-xs transition cursor-pointer">
@@ -359,10 +370,7 @@ html, body {
                 </div>
             </div>
 
-            <!-- ปุ่มลัดสลับคาบสอนเฉพาะวันนี้ -->
             <div id="todayQuickPeriodsBar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5"></div>
-
-            <!-- แบนเนอร์แจ้งโหมด Realtime (ซ่อนอัตโนมัติบนโทรศัพท์) -->
             <div id="attendanceModeBanner" class="hidden md:flex text-xs font-normal px-3 py-1.5 rounded-xl items-center gap-2"></div>
         </section>
 
@@ -379,7 +387,6 @@ html, body {
                     </div>
                 </div>
 
-                <!-- แถบปุ่มเครื่องมือ 3 ปุ่ม -->
                 <div class="flex items-center justify-between gap-1.5">
                     <a href="ai-gate.html" class="flex-1 text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-xl font-medium shadow-2xs flex items-center justify-center gap-1.5 transition active:scale-95">
                         <i class="fa-solid fa-camera"></i> กล้อง AI
@@ -388,7 +395,6 @@ html, body {
                     <button type="button" onclick="openManualLeaveModal()" class="flex-1 text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 px-2.5 py-1.5 rounded-xl border border-amber-200 font-medium cursor-pointer text-center">➕ ลาผ่านครู</button>
                 </div>
 
-                <!-- แถบสรุปเปอร์เซ็นต์เวลาเรียน & แจ้งเตือนกลุ่มเสี่ยงติด มส. (< 80%) -->
                 <div id="riskAlertBanner" class="hidden rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 transition">
                     <div id="riskAlertText" class="flex items-center gap-1.5 min-w-0"></div>
                     <button type="button" id="btnFilterRisk" onclick="toggleRiskOnlyFilter()" class="hidden shrink-0 px-2.5 py-1 rounded-lg font-medium text-[11px] bg-rose-600 hover:bg-rose-700 text-white cursor-pointer transition">
@@ -612,6 +618,100 @@ html, body {
         return found ? found.period : null;
     }
 
+    /* ฟังก์ชันเล่นเสียงและแสดงแจ้งเตือนด่วนบนหน้าจอครู */
+    window.playTeacherAlertChime = function() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            [784, 1046.5].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.12);
+                gain.gain.setValueAtTime(0.001, now + i * 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.12 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + i * 0.12);
+                osc.stop(now + i * 0.12 + 0.26);
+            });
+            if ('vibrate' in navigator) navigator.vibrate([150, 70, 150]);
+        } catch (e) {}
+    };
+
+    window.showTeacherLiveToast = function(title, message, tone = 'info') {
+        const container = document.getElementById('teacherLiveToastContainer');
+        if (!container) return;
+
+        const styles = {
+            success: 'bg-emerald-950/95 border-emerald-400 text-white',
+            warning: 'bg-rose-950/95 border-rose-400 text-white',
+            info: 'bg-indigo-950/95 border-amber-400 text-white'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto border-2 rounded-2xl p-3 shadow-2xl teacher-toast-anim flex items-start justify-between gap-2.5 ${styles[tone] || styles.info}`;
+        toast.innerHTML = `
+            <div class="min-w-0">
+                <div class="text-xs font-bold text-amber-300 leading-snug">${title}</div>
+                <div class="text-xs text-slate-100 mt-0.5 leading-relaxed">${message}</div>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()" class="text-xs text-slate-300 hover:text-white px-1 cursor-pointer shrink-0">✕</button>
+        `;
+        container.prepend(toast);
+        window.playTeacherAlertChime();
+
+        setTimeout(() => {
+            if (toast && toast.parentElement) toast.remove();
+        }, 7000);
+    };
+
+    /* ฟังก์ชันสำหรับครูกดรับนักเรียนกลับเข้าเรียนจากห้องพยาบาลโดยตรง */
+    window.returnStudentFromClinicByTeacher = async function(studentId, studentName) {
+        const client = window.supabaseClient || window.db || window.supabase;
+        if (!client) return;
+
+        const cleanId = String(studentId || '').trim();
+        if (!cleanId) return;
+
+        if (!confirm(`ยืนยันรับ "${studentName}" กลับเข้าเรียนหลังจากพักห้องพยาบาลใช่หรือไม่?`)) return;
+
+        try {
+            const nowIso = new Date().toISOString();
+            await client
+                .from('clinic_records')
+                .update({ status: 'returned', check_out: nowIso })
+                .eq('student_id', cleanId)
+                .in('status', ['resting', 'in_clinic']);
+
+            // ลบป้ายห้องพยาบาลบนการ์ด/ตารางของนักเรียนทันที
+            document.querySelectorAll(`[data-clinic-badge="${cleanId}"]`).forEach(el => el.remove());
+
+            // ล้างหมายเหตุ "พักห้องพยาบาล..." และปรับสถานะเป็น "มา"
+            const mNote = document.getElementById(`note_mobile_${cleanId}`);
+            const dNote = document.getElementById(`note_${cleanId}`);
+            if (mNote && mNote.value.includes('พักห้องพยาบาล')) mNote.value = '';
+            if (dNote && dNote.value.includes('พักห้องพยาบาล')) dNote.value = '';
+
+            window.setStudentStatus(cleanId, 'present');
+
+            if (CURRENT_NURSE_COUNT > 0) {
+                CURRENT_NURSE_COUNT--;
+                window.updateLiveSubjectStats();
+            }
+
+            window.showTeacherLiveToast(
+                `✅ รับกลับเข้าเรียนแล้ว: ${studentName}`,
+                `นำสถานะห้องพยาบาลออกและปรับสถานะเป็น "มาเรียน" เรียบร้อยแล้ว`,
+                'success'
+            );
+        } catch (err) {
+            alert('ไม่สามารถอัปเดตสถานะได้: ' + (err.message || err));
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', async () => {
         try {
             const dateInput = document.getElementById('attendanceDateInput');
@@ -635,6 +735,7 @@ html, body {
             CURRENT_TEACHER_USER = currentUser;
             const teacherInfo = await loadTeacherProfile(currentUser);
             await loadRealSubjectSchedules(teacherInfo);
+            setupTeacherClinicRealtimeSync();
 
             document.querySelectorAll('.btn-logout, [onclick*="logout"], button:has(.fa-right-from-bracket)').forEach(btn => {
                 btn.removeAttribute('onclick');
@@ -656,6 +757,39 @@ html, body {
             if (window.hideBCWCurtain) window.hideBCWCurtain();
         }
     });
+
+    /* เชื่อมต่อ Real-time จากห้องพยาบาล: รีเฟรชรายชื่อและเด้งแจ้งเตือนครูทันทีเมื่อนักเรียนเข้า/ออกห้องพยาบาล */
+    function setupTeacherClinicRealtimeSync() {
+        const client = window.supabaseClient || window.db || window.supabase;
+        if (!client || !client.channel) return;
+
+        client.channel('teacher-clinic-live-sync')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_records' }, async (payload) => {
+                const rec = payload.new || {};
+                const stuId = String(rec.student_id || '').trim();
+                const isInCurrentRoom = CURRENT_STUDENTS_CACHE.some(s => String(s.student_id || s.id).trim() === stuId);
+
+                if (isInCurrentRoom) {
+                    const st = String(rec.status || '').toLowerCase();
+                    const stuName = rec.student_name || stuId;
+                    if (payload.eventType === 'INSERT' && (st === 'resting' || st === 'in_clinic')) {
+                        window.showTeacherLiveToast(
+                            `🏥 ห้องพยาบาลรับตัว: ${stuName}`,
+                            `อาการ: ${rec.symptom || 'ไม่สบาย'} (กำลังนอนพักที่ห้องพยาบาล)`,
+                            'warning'
+                        );
+                    } else if (payload.eventType === 'UPDATE' && !['resting', 'in_clinic'].includes(st)) {
+                        window.showTeacherLiveToast(
+                            `✅ นักเรียนกลับเข้าเรียนแล้ว: ${stuName}`,
+                            `ออกจากห้องพยาบาลกลับเข้าห้องเรียนเรียบร้อยแล้ว`,
+                            'success'
+                        );
+                    }
+                    await renderStudents();
+                }
+            })
+            .subscribe();
+    }
 
     function initStatsDrawerSwipe() {
         const drawer = document.getElementById('mobileStatsDrawer');
@@ -1011,7 +1145,6 @@ html, body {
         await loadHomeworkHistory();
     };
     
-    /* แก้ไขฟังก์ชันปุ่มซ่อน/แสดงสถิติให้ยุบหายได้จริงโดยไม่ติดคลาส md:block */
     window.toggleStatsDrawer = function() {
         const trafficSec = document.getElementById('section-traffic');
         const btnText = document.getElementById('btnStatsText');
@@ -1316,10 +1449,19 @@ html, body {
             }
 
             const [resNurse, resAffairs, resLogs] = await Promise.all([
-                client.from('clinic_records').select('*'),
-                client.from('gate_pass_logs').select('*'),
+                client.from('clinic_records').select('*').order('created_at', { ascending: false }).limit(200),
+                client.from('gate_pass_logs').select('*').order('created_at', { ascending: false }).limit(200),
                 client.from('attendance_logs').select('*').order('recorded_at', { ascending: false }).limit(2000)
             ]);
+
+            /* กรองเฉพาะเคสห้องพยาบาลของวันที่เลือก และยังมีสถานะนอนพักฟื้นอยู่เท่านั้น (ถ้ากลับเข้าเรียนแล้วป้ายจะหายทันที) */
+            const activeClinicList = (resNurse.data || []).filter(n => {
+                const st = String(n.status || '').trim().toLowerCase();
+                if (!['resting', 'in_clinic'].includes(st)) return false;
+                if (!n.created_at) return false;
+                const recDate = new Date(n.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+                return recDate === targetDateStr;
+            });
 
             const allLogs = resLogs.data || [];
             if (allLogs.length > 0 && allLogs[0].status) {
@@ -1361,8 +1503,12 @@ html, body {
                     ? `<span class="text-[11px] bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.5 rounded font-normal">${s.classroom}</span>`
                     : '';
 
-                const nurseInfo = (resNurse.data || []).find(n => String(n.student_id).trim() === studentId);
-                const affairInfo = (resAffairs.data || []).find(a => String(a.student_id).trim() === studentId);
+                const nurseInfo = activeClinicList.find(n => String(n.student_id).trim() === studentId);
+                const affairInfo = (resAffairs.data || []).find(a => {
+                    if (String(a.student_id).trim() !== studentId) return false;
+                    const recDate = a.created_at ? new Date(a.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) : targetDateStr;
+                    return recDate === targetDateStr && (a.status || 'approved') === 'approved';
+                });
 
                 if (nurseInfo) CURRENT_NURSE_COUNT++;
                 if (affairInfo) CURRENT_OUT_COUNT++;
@@ -1470,7 +1616,11 @@ html, body {
                 }
 
                 if (nurseInfo) {
-                    specialTagHtml += `<span class="bg-rose-100 text-rose-800 text-[11px] font-normal px-1.5 py-0.5 rounded border border-rose-200">🏥 ห้องพยาบาล</span> `;
+                    const safeNameAttr = fullName.replace(/'/g, "\\'");
+                    specialTagHtml += `<span data-clinic-badge="${studentId}" class="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-[11px] font-medium px-1.5 py-0.5 rounded border border-rose-200">
+                        🏥 ห้องพยาบาล
+                        <button type="button" onclick="window.returnStudentFromClinicByTeacher('${studentId}', '${safeNameAttr}')" title="กดเพื่อรับนักเรียนกลับเข้าเรียนและลบสถานะห้องพยาบาล" class="ml-0.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold px-1.5 py-0.2 rounded cursor-pointer">✕ กลับเข้าเรียน</button>
+                    </span> `;
                     if (!existingThisPeriodLog) {
                         autoNoteText = `พักห้องพยาบาล: ${nurseInfo.symptom || 'ป่วย'}`;
                         defaultStatus = 'leave';
@@ -1738,6 +1888,21 @@ html, body {
 
             if (!savedSuccess && lastError) throw lastError;
 
+            /* หากครูเช็ก "มา" ให้นักเรียนที่เคยค้างอยู่ในห้องพยาบาลวันนี้ ให้ปิดเคสห้องพยาบาลเป็นกลับเข้าเรียนแล้วอัตโนมัติ */
+            const presentStudentIds = CURRENT_STUDENTS_CACHE
+                .map(s => String(s.student_id || s.id).trim())
+                .filter(sid => (ATTENDANCE_STATE[sid] || 'present') === 'present');
+
+            if (presentStudentIds.length > 0 && targetDateStr === getLocalTodayStr()) {
+                try {
+                    await client
+                        .from('clinic_records')
+                        .update({ status: 'returned', check_out: new Date().toISOString() })
+                        .in('student_id', presentStudentIds)
+                        .in('status', ['resting', 'in_clinic']);
+                } catch (e) {}
+            }
+
             window.updateLiveSubjectStats();
             IS_CHECKING_ACTIVE = false;
             hideMobileFloatingStats();
@@ -1763,7 +1928,6 @@ html, body {
         }
     };
 
-    /* แก้ไขฟังก์ชันดึงการบ้านให้รองรับชื่อตารางจริงใน Supabase โดยไม่เกิด Error 404 */
     async function loadHomeworkHistory() {
         const listEl = document.getElementById('homeworkHistoryList');
         if (!listEl) return;
@@ -1883,38 +2047,40 @@ html, body {
     }, 1500);
 </script>
 
-<!-- ================= กล่องรับการแจ้งเตือนจากฝ่ายวิชาการ (เด้งขึ้นทันที) ================= -->
-<div id="academicPopupOverlay" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs hidden items-center justify-center p-4" style="z-index: 99999;">
-    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-amber-400 shadow-2xl overflow-hidden animate-bounce-once">
-        <div class="bg-gradient-to-r from-indigo-950 to-indigo-900 text-white px-4 py-3 flex items-center justify-between border-b-2 border-amber-400">
+<!-- ================= ศูนย์แจ้งเตือนครูผู้สอน (รับแจ้งเตือนจากห้องพยาบาล & ฝ่ายวิชาการ) ================= -->
+<div id="academicPopupOverlay" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs hidden items-center justify-center p-4" style="z-index: 99999;" onclick="if(event.target.id==='academicPopupOverlay') this.classList.add('hidden')">
+    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-amber-400 shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+        <div class="bg-gradient-to-r from-emerald-950 to-indigo-950 text-white px-4 py-3 flex items-center justify-between border-b-2 border-amber-400">
             <div class="flex items-center gap-2">
-                <span class="bg-amber-400 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-md">🔔 แจ้งเตือนด่วน</span>
-                <h3 class="text-sm font-bold text-amber-300">ข้อความจากฝ่ายวิชาการ</h3>
+                <span class="bg-amber-400 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-md">🔔 แจ้งเตือนครู</span>
+                <h3 class="text-sm font-bold text-amber-300">ข้อความแจ้งเตือนสำหรับครูผู้สอน</h3>
             </div>
             <button type="button" onclick="document.getElementById('academicPopupOverlay').classList.add('hidden')" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         <div id="academicPopupList" class="p-3.5 space-y-2.5 max-h-[65vh] overflow-y-auto bg-slate-50">
-            <!-- รายการแจ้งเตือนจะมาแสดงตรงนี้ -->
+            <p class="text-center text-xs text-slate-500 py-4">ไม่มีข้อความแจ้งเตือนใหม่</p>
         </div>
 
-        <div class="p-3 bg-white border-t border-slate-200 flex justify-end">
+        <div class="p-3 bg-white border-t border-slate-200 flex justify-between items-center gap-2">
+            <button type="button" onclick="window.markAllTeacherNotifsRead()" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold rounded-xl cursor-pointer">
+                ✓ รับทราบทั้งหมด
+            </button>
             <button type="button" onclick="document.getElementById('academicPopupOverlay').classList.add('hidden')" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl cursor-pointer">
-                ปิดหน้าต่างชั่วคราว
+                ปิดหน้าต่าง
             </button>
         </div>
     </div>
 </div>
 
 <!-- ปุ่มกระดิ่งลอยมุมขวาล่าง เผื่อกดเปิดดูย้อนหลัง -->
-<button type="button" id="floatingAcademicBell" onclick="window.openAcademicPopup()" class="hidden fixed bottom-20 right-4 bg-indigo-900 text-amber-300 border-2 border-amber-400 shadow-xl rounded-full px-3.5 py-2 text-xs font-bold items-center gap-1.5 cursor-pointer" style="z-index: 99990;">
+<button type="button" id="floatingAcademicBell" onclick="window.openAcademicPopup()" class="hidden fixed bottom-20 right-4 bg-emerald-950 text-amber-300 border-2 border-amber-400 shadow-xl rounded-full px-3.5 py-2 text-xs font-bold items-center gap-1.5 cursor-pointer" style="z-index: 99990;">
     <i class="fa-solid fa-bell animate-bounce"></i>
-    <span>แจ้งเตือนวิชาการ (<span id="academicUnreadCount">0</span>)</span>
+    <span>แจ้งเตือนใหม่ (<span id="academicUnreadCount">0</span>)</span>
 </button>
 
 <script>
 (async function initTeacherAcademicPopup() {
-    // 1. รอการเชื่อมต่อ Supabase
     let client = null;
     for (let i = 0; i < 30; i++) {
         const c = window.supabaseClient || window.db || window.supabase;
@@ -1924,12 +2090,8 @@ html, body {
         }
         await new Promise(r => setTimeout(r, 150));
     }
-    if (!client) {
-        console.warn('Teacher Popup: ไม่พบการเชื่อมต่อ Supabase');
-        return;
-    }
+    if (!client) return;
 
-    // 2. ฟังก์ชันเปิด/ปิดป๊อปอัป
     window.openAcademicPopup = function() {
         const overlay = document.getElementById('academicPopupOverlay');
         if (overlay) {
@@ -1942,165 +2104,62 @@ html, body {
         try {
             await client.from('notifications').update({ is_read: true }).eq('id', notifId);
             await fetchAndShowAcademicNotifs(false);
-        } catch (e) {
-            console.error(e);
-        }
+        } catch (e) {}
     };
 
-    // 3. ดึงรายการแจ้งเตือนที่ยังไม่ได้อ่านมาแสดง
-    async function fetchAndShowAcademicNotifs(autoOpen = true) {
-        const { data, error } = await client
-            .from('notifications')
-            .select('*')
-            .eq('target_role', 'teacher')
-            .eq('is_read', false)
-            .order('created_at', { ascending: false })
-            .limit(15);
-
-        if (error) {
-            console.warn('โหลดแจ้งเตือนไม่สำเร็จ (ตรวจสอบว่าสร้างตาราง notifications แล้วหรือยัง):', error.message);
-            return;
-        }
-
-        const listEl = document.getElementById('academicPopupList');
-        const bellBtn = document.getElementById('floatingAcademicBell');
-        const countEl = document.getElementById('academicUnreadCount');
-        const overlay = document.getElementById('academicPopupOverlay');
-
-        if (!data || data.length === 0) {
-            if (bellBtn) { bellBtn.classList.add('hidden'); bellBtn.classList.remove('flex'); }
-            if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
-            return;
-        }
-
-        // แสดงปุ่มกระดิ่งแจ้งเตือนพร้อมตัวเลข
-        if (countEl) countEl.innerText = data.length;
-        if (bellBtn) { bellBtn.classList.remove('hidden'); bellBtn.classList.add('flex'); }
-
-        // สร้างการ์ดข้อความแต่ละรายการ
-        if (listEl) {
-            listEl.innerHTML = data.map(n => {
-                const timeStr = n.created_at
-                    ? new Date(n.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
-                    : '';
-                const toTeacher = n.target_teacher_name ? `ถึง: ${n.target_teacher_name}` : 'ถึง: ครูผู้สอน';
-                return `
-                    <div class="bg-white border border-amber-300 rounded-xl p-3 shadow-xs space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded">${toTeacher}</span>
-                            <span class="text-[11px] text-slate-400">${timeStr}</span>
-                        </div>
-                        <div class="text-xs font-extrabold text-slate-900">${n.title || 'แจ้งเตือนจากฝ่ายวิชาการ'}</div>
-                        <p class="text-xs text-slate-700 leading-relaxed">${n.message || ''}</p>
-                        <div class="pt-1 flex justify-end">
-                            <button type="button" onclick="window.markAcademicNotifRead('${n.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">
-                                ✓ รับทราบ
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // เด้งป๊อปอัปขึ้นกลางจอทันที
-        if (autoOpen) {
-            window.openAcademicPopup();
-        }
-    }
-
-    // โหลดครั้งแรกเมื่อเข้าหน้าแอปครู
-    await fetchAndShowAcademicNotifs(true);
-
-    // 4. รอรับการแจ้งเตือนใหม่แบบ Real-time ทันทีที่ฝ่ายวิชาการกดส่ง
-    if (client.channel) {
-        client.channel('teacher-academic-popup-realtime')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {
-                fetchAndShowAcademicNotifs(true);
-            })
-            .subscribe();
-    }
-})();
-</script>
-
-<script>
-(async function initTeacherAcademicPopup() {
-    // 1. รอการเชื่อมต่อ Supabase
-    let client = null;
-    for (let i = 0; i < 30; i++) {
-        const c = window.supabaseClient || window.db || window.supabase;
-        if (c && typeof c.from === 'function') {
-            client = c;
-            break;
-        }
-        await new Promise(r => setTimeout(r, 150));
-    }
-    if (!client) {
-        console.warn('Teacher Popup: ไม่พบการเชื่อมต่อ Supabase');
-        return;
-    }
-
-    // 2. ฟังก์ชันเปิด/ปิดป๊อปอัป
-    window.openAcademicPopup = function() {
-        const overlay = document.getElementById('academicPopupOverlay');
-        if (overlay) {
-            overlay.classList.remove('hidden');
-            overlay.classList.add('flex');
-        }
-    };
-
-    window.markAcademicNotifRead = async function(notifId) {
+    window.markAllTeacherNotifsRead = async function() {
         try {
-            await client.from('notifications').update({ is_read: true }).eq('id', notifId);
+            await client.from('notifications').update({ is_read: true }).eq('target_role', 'teacher').eq('is_read', false);
             await fetchAndShowAcademicNotifs(false);
-        } catch (e) {
-            console.error(e);
-        }
+        } catch (e) {}
     };
 
-    // 3. ดึงรายการแจ้งเตือนที่ยังไม่ได้อ่านมาแสดง
-    async function fetchAndShowAcademicNotifs(autoOpen = true) {
+    async function fetchAndShowAcademicNotifs(autoOpen = true, isRealtimeEvent = false) {
         const { data, error } = await client
             .from('notifications')
             .select('*')
             .eq('target_role', 'teacher')
             .eq('is_read', false)
             .order('created_at', { ascending: false })
-            .limit(15);
+            .limit(20);
 
-        if (error) {
-            console.warn('โหลดแจ้งเตือนไม่สำเร็จ (ตรวจสอบว่าสร้างตาราง notifications แล้วหรือยัง):', error.message);
-            return;
-        }
+        if (error) return;
 
         const listEl = document.getElementById('academicPopupList');
         const bellBtn = document.getElementById('floatingAcademicBell');
         const countEl = document.getElementById('academicUnreadCount');
+        const headerBadgeEl = document.getElementById('headerTeacherNotifBadge');
         const overlay = document.getElementById('academicPopupOverlay');
 
         if (!data || data.length === 0) {
             if (bellBtn) { bellBtn.classList.add('hidden'); bellBtn.classList.remove('flex'); }
+            if (headerBadgeEl) headerBadgeEl.classList.add('hidden');
+            if (listEl) listEl.innerHTML = '<p class="text-center text-xs text-slate-500 py-4">ไม่มีข้อความแจ้งเตือนใหม่</p>';
             if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
             return;
         }
 
-        // แสดงปุ่มกระดิ่งแจ้งเตือนพร้อมตัวเลข
         if (countEl) countEl.innerText = data.length;
         if (bellBtn) { bellBtn.classList.remove('hidden'); bellBtn.classList.add('flex'); }
+        if (headerBadgeEl) {
+            headerBadgeEl.innerText = data.length;
+            headerBadgeEl.classList.remove('hidden');
+        }
 
-        // สร้างการ์ดข้อความแต่ละรายการ
         if (listEl) {
             listEl.innerHTML = data.map(n => {
                 const timeStr = n.created_at
                     ? new Date(n.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
                     : '';
-                const toTeacher = n.target_teacher_name ? `ถึง: ${n.target_teacher_name}` : 'ถึง: ครูผู้สอน';
+                const toTeacher = n.target_teacher_name ? `${n.target_teacher_name}` : 'ถึง: ครูผู้สอน';
+                const isClinic = String(n.title || '').includes('ห้องพยาบาล') || String(n.title || '').includes('กลับเข้าเรียน');
                 return `
-                    <div class="bg-white border border-amber-300 rounded-xl p-3 shadow-xs space-y-1.5">
+                    <div class="bg-white border ${isClinic ? 'border-emerald-300' : 'border-amber-300'} rounded-xl p-3 shadow-xs space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded">${toTeacher}</span>
+                            <span class="text-[11px] font-bold ${isClinic ? 'text-emerald-800 bg-emerald-50' : 'text-indigo-800 bg-indigo-50'} px-2 py-0.5 rounded">${toTeacher}</span>
                             <span class="text-[11px] text-slate-400">${timeStr}</span>
                         </div>
-                        <div class="text-xs font-extrabold text-slate-900">${n.title || 'แจ้งเตือนจากฝ่ายวิชาการ'}</div>
+                        <div class="text-xs font-extrabold text-slate-900">${n.title || 'แจ้งเตือน'}</div>
                         <p class="text-xs text-slate-700 leading-relaxed">${n.message || ''}</p>
                         <div class="pt-1 flex justify-end">
                             <button type="button" onclick="window.markAcademicNotifRead('${n.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">
@@ -2112,20 +2171,21 @@ html, body {
             }).join('');
         }
 
-        // เด้งป๊อปอัปขึ้นกลางจอทันที
-        if (autoOpen) {
+        if (isRealtimeEvent && data[0] && typeof window.showTeacherLiveToast === 'function') {
+            window.showTeacherLiveToast(data[0].title || 'แจ้งเตือนใหม่', data[0].message || '', 'info');
+        }
+
+        if (autoOpen && !isRealtimeEvent) {
             window.openAcademicPopup();
         }
     }
 
-    // โหลดครั้งแรกเมื่อเข้าหน้าแอปครู
-    await fetchAndShowAcademicNotifs(true);
+    await fetchAndShowAcademicNotifs(true, false);
 
-    // 4. รอรับการแจ้งเตือนใหม่แบบ Real-time ทันทีที่ฝ่ายวิชาการกดส่ง
     if (client.channel) {
         client.channel('teacher-academic-popup-realtime')
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {
-                fetchAndShowAcademicNotifs(true);
+                fetchAndShowAcademicNotifs(false, true);
             })
             .subscribe();
     }
