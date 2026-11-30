@@ -2259,5 +2259,34 @@
     }
 </script>
 <script src="../../core/bcw-profile-modal.js?v=3"></script>
+    <script>
+  // 1. ลงทะเบียน Service Worker เพื่อให้ Chrome ยอมให้ติดตั้งหน้าย่อยเป็นแอปแยกได้
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('../../sw.js').catch(() => {
+        navigator.serviceWorker.register('../../service-worker.js').catch(() => {});
+      });
+    });
+  }
+
+  // 2. จับเหตุการณ์ติดตั้งแอป (สามารถผูกกับปุ่มติดตั้งในหน้าแอปได้ทันที)
+  let deferredRolePrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredRolePrompt = e;
+    const btn = document.getElementById('btnInstallRoleApp');
+    if (btn) btn.classList.remove('hidden');
+  });
+
+  window.installCurrentRoleApp = async function() {
+    if (!deferredRolePrompt) {
+      alert('กดเมนูจุดสามจุด (⋮) มุมขวาบนของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"');
+      return;
+    }
+    deferredRolePrompt.prompt();
+    await deferredRolePrompt.userChoice;
+    deferredRolePrompt = null;
+  };
+</script>
 </body>
 </html>
