@@ -2229,5 +2229,56 @@
     deferredRolePrompt = null;
   };
 </script>
+    <script>
+  // 1. ลงทะเบียน Service Worker เพื่อให้ Chrome ยอมให้ติดตั้งหน้าย่อยเป็นแอปแยกได้
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('../../sw.js').catch(() => {});
+    });
+  }
+
+  let deferredRolePrompt = null;
+  const btnInstallRole = document.getElementById('btnInstallRoleApp');
+
+  // ตรวจสอบว่าเปิดแบบเต็มจอ (Standalone App) อยู่แล้วหรือไม่
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+  // สำหรับ iOS (Safari) ให้แสดงปุ่มติดตั้งทันทีหากยังไม่ได้ติดตั้ง
+  if (!isStandalone && isIOS && btnInstallRole) {
+    btnInstallRole.classList.remove('hidden');
+  }
+
+  // สำหรับ Android / Chrome ดักจับเหตุการณ์ก่อนติดตั้งเพื่อแสดงปุ่ม
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredRolePrompt = e;
+    if (!isStandalone && btnInstallRole) {
+      btnInstallRole.classList.remove('hidden');
+    }
+  });
+
+  // ฟังก์ชันทำงานเมื่อผู้ใช้กดปุ่มติดตั้ง
+  window.installCurrentRoleApp = async function() {
+    if (deferredRolePrompt) {
+      deferredRolePrompt.prompt();
+      const { outcome } = await deferredRolePrompt.userChoice;
+      if (outcome === 'accepted' && btnInstallRole) {
+        btnInstallRole.classList.add('hidden');
+      }
+      deferredRolePrompt = null;
+    } else if (isIOS) {
+      alert('วิธีติดตั้งบน iPhone / iPad:\n1. กดปุ่ม "แชร์" (รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่าง)\n2. เลื่อนลงมาเลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)\n3. กด "เพิ่ม" มุมขวาบน');
+    } else {
+      alert('วิธีติดตั้งแอป:\nกดเมนูจุดสามจุด (⋮) มุมขวาบนของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"');
+    }
+  };
+
+  // ซ่อนปุ่มอัตโนมัติทันทีหลังติดตั้งสำเร็จ
+  window.addEventListener('appinstalled', () => {
+    if (btnInstallRole) btnInstallRole.classList.add('hidden');
+    deferredRolePrompt = null;
+  });
+</script>
 </body>
 </html>
