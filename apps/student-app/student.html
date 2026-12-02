@@ -2266,49 +2266,57 @@
 
 <!-- PWA Registration & Role App Install Controller -->
 <script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            const swPath = window.location.pathname.includes('/BCW-Smart-Hub')
-                ? '/BCW-Smart-Hub/sw.js'
-                : '../../sw.js';
-            navigator.serviceWorker.register(swPath).catch(() => {});
-        });
-    }
-
+  (function() {
     let deferredRolePrompt = null;
     const btnInstallRole = document.getElementById('btnInstallRoleApp');
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 
-    // ซ่อนปุ่มเฉพาะเมื่อเปิดใช้งานผ่านแอปที่ติดตั้งแล้วเท่านั้น
-    if (isStandalone && btnInstallRole) {
-        btnInstallRole.classList.add('hidden');
+    // ตรวจสอบทุกโหมดการเปิดแอปแบบติดตั้งแล้ว (ทั้งมือถือและคอมพิวเตอร์)
+    const isInstalledAppMode =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches ||
+      window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+      window.navigator.standalone === true ||
+      document.referrer.includes('android-app://');
+
+    function hideInstallRoleButton() {
+      if (!btnInstallRole) return;
+      btnInstallRole.classList.remove('inline-flex', 'flex');
+      btnInstallRole.classList.add('hidden');
+      btnInstallRole.style.setProperty('display', 'none', 'important');
+    }
+
+    // ซ่อนปุ่มทันทีเมื่อเปิดในหน้าต่างแอป
+    if (isInstalledAppMode) {
+      hideInstallRoleButton();
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredRolePrompt = e;
+      e.preventDefault();
+      deferredRolePrompt = e;
     });
 
     window.installCurrentRoleApp = async function() {
-        if (deferredRolePrompt) {
-            deferredRolePrompt.prompt();
-            const { outcome } = await deferredRolePrompt.userChoice;
-            if (outcome === 'accepted' && btnInstallRole) {
-                btnInstallRole.classList.add('hidden');
-            }
-            deferredRolePrompt = null;
-        } else if (isIOS) {
-            alert('วิธีติดตั้งแอปนักเรียนบน iPhone / iPad:\n1. กดปุ่ม "แชร์" (รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่าง)\n2. เลื่อนลงมาเลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)\n3. กด "เพิ่ม" มุมขวาบน');
-        } else {
-            alert('วิธีติดตั้งแอปนักเรียน:\n• บนมือถือ Android: กดเมนูจุดสามจุด (⋮) มุมขวาบนของ Chrome แล้วเลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"\n• บนคอมพิวเตอร์: กดจุดสามจุด (⋮) > Cast, save, and share > Install BCW นักเรียน');
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (deferredRolePrompt) {
+        deferredRolePrompt.prompt();
+        const { outcome } = await deferredRolePrompt.userChoice;
+        if (outcome === 'accepted') {
+          hideInstallRoleButton();
         }
+        deferredRolePrompt = null;
+      } else if (isIOS) {
+        alert('วิธีติดตั้งบน iPhone / iPad:\n1. กดปุ่ม "แชร์" (รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่าง)\n2. เลื่อนลงมาเลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)\n3. กด "เพิ่ม" มุมขวาบน');
+      } else {
+        alert('วิธีติดตั้งแอป:\n• บนมือถือ Android: กดเมนูจุดสามจุด (⋮) มุมขวาบน เลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"\n• บนคอมพิวเตอร์: กดไอคอนติดตั้งบนแถบ URL ด้านบนขวา');
+      }
     };
 
+    // ซ่อนปุ่มทันทีหลังติดตั้งเสร็จสิ้น
     window.addEventListener('appinstalled', () => {
-        if (btnInstallRole) btnInstallRole.classList.add('hidden');
-        deferredRolePrompt = null;
+      hideInstallRoleButton();
+      deferredRolePrompt = null;
     });
+  })();
 </script>
 </body>
 </html>
