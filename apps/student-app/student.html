@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <script src="../../core/bcw-page-transition.js?v=1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
@@ -9,12 +8,23 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#1e1b4b">
     <title>BCW Student Portal - นักเรียน โรงเรียนบัวเชดวิทยา</title>
-    <link rel="manifest" href="../../manifest-student.json?v=1">
-    <meta name="theme-color" content="#022c22">
-    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/images/logo_bcw_pwa_192.png?v=3">
-    <link rel="shortcut icon" href="../../assets/images/logo_bcw_pwa_192.png?v=3" type="image/png">
-    <link rel="apple-touch-icon" sizes="180x180" href="../../assets/images/logo_bcw_pwa_192.png?v=3">
     
+    <link rel="manifest" href="../../manifest-student.json?v=1">
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/images/logo_bcw_student_192.png?v=1">
+    <link rel="shortcut icon" href="../../assets/images/logo_bcw_student_192.png?v=1" type="image/png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../assets/images/logo_bcw_student_192.png?v=1">
+    
+    <!-- เรียกใช้สคริปต์เปลี่ยนหน้า + ระบบป้องกันหน้าจอค้าง -->
+    <script src="../../core/bcw-page-transition.js?v=5"></script>
+    <script>
+      setTimeout(() => {
+        document.body.style.opacity = '1';
+        document.body.style.visibility = 'visible';
+        const loader = document.querySelector('[id*="loader"], [id*="transition"], [class*="transition"]');
+        if (loader) loader.style.display = 'none';
+      }, 2000);
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -383,7 +393,7 @@
                     </div>
                 </div>
 
-                <!-- ฝั่งขวา: ตัวนับถอยหลัง + ปุ่มออกจากระบบ -->
+                <!-- ฝั่งขวา: ตัวนับถอยหลัง + ปุ่มติดตั้งแอป + ปุ่มออกจากระบบ -->
                 <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
                     <!-- ตัวนับถอยหลังบัตรผ่านประตู (แสดงเมื่ออนุมัติ) -->
                     <div id="topGatepassTimerBadge" class="hidden bg-indigo-900/95 border border-amber-400/80 rounded-xl px-2 py-1 text-left flex items-center gap-1 shadow-xs">
@@ -391,7 +401,8 @@
                         <span id="topGatepassCountdown" class="text-xs font-bold text-amber-400 font-mono">00:00:00</span>
                     </div>
                     
-                    <button id="btnInstallRoleApp" onclick="installCurrentRoleApp()" class="hidden inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-xs px-3 py-1.5 rounded-full shadow-md transition active:scale-95">
+                    <!-- ปุ่มติดตั้งแอปนักเรียน (แสดงทันทีในเบราว์เซอร์ และซ่อนอัตโนมัติเมื่อเปิดผ่านแอป) -->
+                    <button id="btnInstallRoleApp" type="button" onclick="installCurrentRoleApp()" class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-indigo-950 font-bold text-xs px-2.5 md:px-3 py-1.5 rounded-full shadow-md transition active:scale-95 cursor-pointer">
                       <i class="fa-solid fa-download"></i>
                       <span>ติดตั้งแอปนักเรียน</span>
                     </button>
@@ -2250,8 +2261,11 @@
             }
         });
     }
+</script>
+<script src="../../core/bcw-profile-modal.js?v=3"></script>
 
-    /* ลงทะเบียน Service Worker (PWA) เพื่อเปิดโหมดเต็มจอไร้แถบ URL */
+<!-- PWA Registration & Role App Install Controller -->
+<script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             const swPath = window.location.pathname.includes('/BCW-Smart-Hub')
@@ -2260,58 +2274,41 @@
             navigator.serviceWorker.register(swPath).catch(() => {});
         });
     }
-</script>
-<script src="../../core/bcw-profile-modal.js?v=3"></script>
- <script>
-  // 1. ลงทะเบียน Service Worker เพื่อให้ Chrome ยอมให้ติดตั้งหน้าย่อยเป็นแอปแยกได้
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('../../sw.js').catch(() => {});
-    });
-  }
 
-  let deferredRolePrompt = null;
-  const btnInstallRole = document.getElementById('btnInstallRoleApp');
+    let deferredRolePrompt = null;
+    const btnInstallRole = document.getElementById('btnInstallRoleApp');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 
-  // ตรวจสอบว่าเปิดแบบเต็มจอ (Standalone App) อยู่แล้วหรือไม่
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-
-  // สำหรับ iOS (Safari) ให้แสดงปุ่มติดตั้งทันทีหากยังไม่ได้ติดตั้ง
-  if (!isStandalone && isIOS && btnInstallRole) {
-    btnInstallRole.classList.remove('hidden');
-  }
-
-  // สำหรับ Android / Chrome ดักจับเหตุการณ์ก่อนติดตั้งเพื่อแสดงปุ่ม
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredRolePrompt = e;
-    if (!isStandalone && btnInstallRole) {
-      btnInstallRole.classList.remove('hidden');
-    }
-  });
-
-  // ฟังก์ชันทำงานเมื่อผู้ใช้กดปุ่มติดตั้ง
-  window.installCurrentRoleApp = async function() {
-    if (deferredRolePrompt) {
-      deferredRolePrompt.prompt();
-      const { outcome } = await deferredRolePrompt.userChoice;
-      if (outcome === 'accepted' && btnInstallRole) {
+    // ซ่อนปุ่มเฉพาะเมื่อเปิดใช้งานผ่านแอปที่ติดตั้งแล้วเท่านั้น
+    if (isStandalone && btnInstallRole) {
         btnInstallRole.classList.add('hidden');
-      }
-      deferredRolePrompt = null;
-    } else if (isIOS) {
-      alert('วิธีติดตั้งบน iPhone / iPad:\n1. กดปุ่ม "แชร์" (รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่าง)\n2. เลื่อนลงมาเลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)\n3. กด "เพิ่ม" มุมขวาบน');
-    } else {
-      alert('วิธีติดตั้งแอป:\nกดเมนูจุดสามจุด (⋮) มุมขวาบนของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"');
     }
-  };
 
-  // ซ่อนปุ่มอัตโนมัติทันทีหลังติดตั้งสำเร็จ
-  window.addEventListener('appinstalled', () => {
-    if (btnInstallRole) btnInstallRole.classList.add('hidden');
-    deferredRolePrompt = null;
-  });
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredRolePrompt = e;
+    });
+
+    window.installCurrentRoleApp = async function() {
+        if (deferredRolePrompt) {
+            deferredRolePrompt.prompt();
+            const { outcome } = await deferredRolePrompt.userChoice;
+            if (outcome === 'accepted' && btnInstallRole) {
+                btnInstallRole.classList.add('hidden');
+            }
+            deferredRolePrompt = null;
+        } else if (isIOS) {
+            alert('วิธีติดตั้งแอปนักเรียนบน iPhone / iPad:\n1. กดปุ่ม "แชร์" (รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่าง)\n2. เลื่อนลงมาเลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)\n3. กด "เพิ่ม" มุมขวาบน');
+        } else {
+            alert('วิธีติดตั้งแอปนักเรียน:\n• บนมือถือ Android: กดเมนูจุดสามจุด (⋮) มุมขวาบนของ Chrome แล้วเลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"\n• บนคอมพิวเตอร์: กดจุดสามจุด (⋮) > Cast, save, and share > Install BCW นักเรียน');
+        }
+    };
+
+    window.addEventListener('appinstalled', () => {
+        if (btnInstallRole) btnInstallRole.classList.add('hidden');
+        deferredRolePrompt = null;
+    });
 </script>
 </body>
 </html>
