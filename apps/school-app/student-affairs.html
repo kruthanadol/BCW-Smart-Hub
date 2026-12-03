@@ -6,6 +6,14 @@
     <title>ระบบกิจการนักเรียนและฝ่ายปกครอง - โรงเรียนบัวเชดวิทยา (BCW)</title>
     <link rel="icon" type="image/png" href="../../assets/images/logo_bcw.png">
 
+    <!-- 4. รองรับโหมดเต็มจอไร้แถบ URL (PWA Standalone Mode) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BCW กิจการนักเรียน">
+    <meta name="theme-color" content="#421a04">
+    <link id="dynamicManifest" rel="manifest" href="">
+
     <!-- Tailwind CSS, Chart.js & SheetJS (Excel Export) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -18,6 +26,27 @@
     <script src="../../core/supabase-client.js?v=500"></script>
 
     <script>
+        // สร้าง Web App Manifest อัตโนมัติเพื่อให้เปิดเต็มจอ (Standalone) ไร้แถบ URL เมื่อเพิ่มลงหน้าจอหลัก
+        (function() {
+            const manifest = {
+                name: "BCW Smart Hub - กิจการนักเรียน",
+                short_name: "กิจการนักเรียน",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#421a04",
+                theme_color: "#421a04",
+                orientation: "portrait",
+                icons: [{
+                    src: "https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png",
+                    sizes: "512x512",
+                    type: "image/png"
+                }]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const manifestEl = document.getElementById('dynamicManifest');
+            if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+        })();
+
         tailwind.config = {
             theme: {
                 extend: {
@@ -45,7 +74,6 @@
     </script>
 
     <style>
-        /* ปลดล็อกหน้าจอให้เลื่อนขึ้น-ลงได้อิสระทุกอุปกรณ์ */
         html, body {
             height: auto !important;
             min-height: 100vh !important;
@@ -56,12 +84,13 @@
         }
 
         body.affairs-app-body {
-            padding-top: max(10px, env(safe-area-inset-top));
+            padding-top: 0 !important;
             padding-bottom: calc(92px + env(safe-area-inset-bottom));
         }
 
         @media (min-width: 1024px) {
             body.affairs-app-body {
+                padding-top: 16px !important;
                 padding-bottom: 32px;
             }
         }
@@ -72,6 +101,14 @@
             color: #0f172a;
             -webkit-text-size-adjust: 100%;
             -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 1 & 2. ล็อกส่วนหัวเว็บไซต์ด้านบน + ขยายชิดขอบซ้าย-ขวาในมือถือ */
+        .sticky-app-header {
+            position: sticky;
+            top: 0;
+            z-index: 9990;
+            padding-top: max(8px, env(safe-area-inset-top));
         }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -134,7 +171,7 @@
         .form-tab.active-deduct { background-color: #e11d48; color: white; }
         .form-tab.active-repair { background-color: #10b981; color: white; }
 
-        /* Bottom Sheet Drawer */
+        /* 5. Bottom Sheet Drawer (สไลด์ขึ้น-ลงและปัดเก็บแบบสมูท) */
         .bottom-sheet-backdrop {
             position: fixed;
             inset: 0;
@@ -143,10 +180,15 @@
             -webkit-backdrop-filter: blur(4px);
             z-index: 10020;
             opacity: 0;
+            visibility: hidden;
             pointer-events: none;
-            transition: opacity 0.28s ease;
+            transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.34s ease;
         }
-        .bottom-sheet-backdrop.active { opacity: 1; pointer-events: auto !important; }
+        .bottom-sheet-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto !important;
+        }
         .bottom-sheet-card {
             position: fixed;
             bottom: 0;
@@ -160,13 +202,17 @@
             border: 1.5px solid #e2e8f0;
             box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
             z-index: 10025;
-            transform: translateY(110%);
-            transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translate3d(0, 105%, 0);
+            will-change: transform;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
             max-height: 86vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
             padding-bottom: 82px;
+        }
+        .bottom-sheet-card.is-dragging {
+            transition: none !important;
         }
         @media (min-width: 1024px) {
             .bottom-sheet-card {
@@ -178,25 +224,34 @@
                 max-width: 820px;
                 border-radius: 26px;
                 padding-bottom: 20px;
-                transform: translate(-50%, -40%) scale(0.95) !important;
+                transform: translate(-50%, -44%) scale(0.96) !important;
+                transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
             }
             .bottom-sheet-backdrop.active .bottom-sheet-card {
                 transform: translate(-50%, -50%) scale(1) !important;
             }
         }
-        .bottom-sheet-backdrop.active .bottom-sheet-card { transform: translateY(0); }
-        .drawer-scroll-content { overflow-y: auto !important; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+        .bottom-sheet-backdrop.active .bottom-sheet-card {
+            transform: translate3d(0, 0, 0);
+        }
+        .drawer-scroll-content {
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+        }
         .swipe-handle-area {
             width: 100%;
-            padding: 10px 0;
+            padding: 12px 0;
             display: flex;
             justify-content: center;
             cursor: grab;
             flex-shrink: 0;
             background: #f8fafc;
             border-bottom: 1px solid #f1f5f9;
+            touch-action: none;
         }
-        .swipe-handle { width: 44px; height: 5px; background-color: #cbd5e1; border-radius: 99px; }
+        .swipe-handle-area:active { cursor: grabbing; }
+        .swipe-handle { width: 46px; height: 5px; background-color: #cbd5e1; border-radius: 99px; }
 
         /* Floating Pill Bottom Navigation Bar */
         .native-bottom-nav {
@@ -287,11 +342,11 @@
     </style>
     <script src="../../core/bcw-page-transition.js?v=1"></script>
 </head>
-<body class="affairs-app-body px-3 md:p-6 relative select-none">
+<body class="affairs-app-body px-0 lg:px-6 relative select-none">
 
-    <!-- 1. TOP APP HEADER -->
-    <div class="max-w-7xl mx-auto w-full no-print">
-        <header class="w-full bg-gradient-to-r from-[#421a04] via-[#5c2406] to-[#2e1203] text-white shadow-md rounded-2xl p-2.5 md:p-4 border-b-2 border-amber-400">
+    <!-- 1 & 2. TOP APP HEADER (ล็อกติดด้านบน + ขยายชิดขอบซ้าย-ขวาในมือถือ) -->
+    <div class="w-full lg:max-w-7xl mx-auto sticky-app-header no-print">
+        <header class="w-full bg-gradient-to-r from-[#421a04] via-[#5c2406] to-[#2e1203] text-white shadow-md rounded-none rounded-b-2xl lg:rounded-2xl px-3 py-2.5 md:p-4 border-b-2 border-amber-400">
             <div class="flex justify-between items-center gap-2">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <div class="bg-white p-1.5 rounded-xl shadow-sm shrink-0 border border-amber-300/70 flex items-center justify-center">
@@ -300,7 +355,8 @@
                     <div class="min-w-0 flex-1 flex flex-col justify-center">
                         <h1 class="text-sm sm:text-lg md:text-2xl font-extrabold text-amber-400 tracking-tight leading-none uppercase whitespace-nowrap">BCW SMART HUB</h1>
                         <div class="mt-1 flex items-center gap-1.5">
-                            <span class="inline-block bg-amber-400/25 text-amber-200 border border-amber-400/70 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold leading-none whitespace-nowrap">กลุ่มบริหารกิจการนักเรียน</span>
+                            <!-- 1. ตัดคำเหลือแค่ กิจการนักเรียน -->
+                            <span class="inline-block bg-amber-400/25 text-amber-200 border border-amber-400/70 px-2.5 py-0.5 rounded-md text-[10.5px] sm:text-xs font-bold leading-none whitespace-nowrap">กิจการนักเรียน</span>
                         </div>
                         <div class="text-xs sm:text-sm md:text-base font-semibold text-amber-100 leading-tight truncate mt-1">
                             โรงเรียนบัวเชดวิทยา <span class="hidden sm:inline text-amber-300/80 text-xs">• STUDENT AFFAIRS &amp; DISCIPLINE CENTER</span>
@@ -337,8 +393,8 @@
         </header>
     </div>
 
-    <!-- 2. MAIN CONTENT AREA (เลื่อนขึ้น-ลงได้อิสระ) -->
-    <main class="max-w-7xl mx-auto w-full flex flex-col gap-2.5 my-2.5 no-print">
+    <!-- 2. MAIN CONTENT AREA -->
+    <main class="max-w-7xl mx-auto w-full px-3 lg:px-0 flex flex-col gap-2.5 my-2.5 no-print">
 
         <!-- KPI CARDS 4 ช่อง -->
         <section id="section-kpis" class="affairs-card p-2">
@@ -365,7 +421,7 @@
             </div>
         </section>
 
-        <!-- APP GRID 4 ปุ่มลัดสำหรับมือถือ (วางไว้ด้านบนให้กดง่าย หรือเลื่อนดูรายงานด้านล่างได้) -->
+        <!-- APP GRID 4 ปุ่มลัดสำหรับมือถือ -->
         <div class="grid grid-cols-4 gap-2 lg:hidden no-print">
             <a href="ai-gate.html" onclick="if(window.openSmartPage){openSmartPage('ai-gate.html'); return false;}" class="mobile-app-card border-amber-200">
                 <div class="mobile-app-icon bg-amber-100 text-amber-700 border border-amber-200">
@@ -407,26 +463,27 @@
                     <p id="reportPeriodSubtitle" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5">สรุปยอดรายระดับชั้น ม.1 – ม.6 • ข้อมูลรายวัน (วันนี้)</p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-1.5">
+                <!-- 3. จัดปุ่มทั้งหมดให้อยู่ในบรรทัดเดียว -->
+                <div class="flex items-center justify-between sm:justify-end gap-1 flex-nowrap overflow-x-auto no-scrollbar">
                     <!-- สวิตช์ช่วงเวลา: รายวัน / รายสัปดาห์ / รายเดือน -->
-                    <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-bold">
-                        <button type="button" id="btnPeriod-daily" onclick="window.changeAttendancePeriod('daily')" class="period-btn py-1 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer">
+                    <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[10.5px] sm:text-xs font-bold shrink-0">
+                        <button type="button" id="btnPeriod-daily" onclick="window.changeAttendancePeriod('daily')" class="period-btn py-1 px-2 sm:px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer whitespace-nowrap">
                             รายวัน
                         </button>
-                        <button type="button" id="btnPeriod-weekly" onclick="window.changeAttendancePeriod('weekly')" class="period-btn py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer">
+                        <button type="button" id="btnPeriod-weekly" onclick="window.changeAttendancePeriod('weekly')" class="period-btn py-1 px-2 sm:px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer whitespace-nowrap">
                             รายสัปดาห์
                         </button>
-                        <button type="button" id="btnPeriod-monthly" onclick="window.changeAttendancePeriod('monthly')" class="period-btn py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer">
+                        <button type="button" id="btnPeriod-monthly" onclick="window.changeAttendancePeriod('monthly')" class="period-btn py-1 px-2 sm:px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer whitespace-nowrap">
                             รายเดือน
                         </button>
                     </div>
 
                     <!-- ปุ่มส่งออก Excel / PDF ประจำช่วงเวลา -->
-                    <div class="flex items-center gap-1">
-                        <button type="button" onclick="window.exportReportExcel(4)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs">
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="window.exportReportExcel(4)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap">
                             <i class="fa-solid fa-file-excel"></i> Excel
                         </button>
-                        <button type="button" onclick="window.openOfficialReportModal(4)" class="bg-rose-600 hover:bg-rose-700 text-white text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs">
+                        <button type="button" onclick="window.openOfficialReportModal(4)" class="bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap">
                             <i class="fa-solid fa-file-pdf"></i> PDF
                         </button>
                     </div>
@@ -477,10 +534,10 @@
                         </div>
                     </div>
                     <div class="inline-flex bg-white p-0.5 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-bold">
-                        <button type="button" id="btnChartView-grade" onclick="window.switchGradeChartView('grade')" class="px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer">
+                        <button type="button" id="btnChartView-grade" onclick="window.switchGradeChartView('grade')" class="px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer whitespace-nowrap">
                             เปรียบเทียบสายชั้น
                         </button>
-                        <button type="button" id="btnChartView-trend" onclick="window.switchGradeChartView('trend')" class="px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                        <button type="button" id="btnChartView-trend" onclick="window.switchGradeChartView('trend')" class="px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap">
                             แนวโน้มรายวัน/สัปดาห์/เดือน
                         </button>
                     </div>
@@ -497,13 +554,13 @@
                         <i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i> คลิกที่แถวระดับชั้นเพื่อกางดูข้อมูลรายห้องเรียน
                     </span>
                     <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                        <button type="button" onclick="window.setGradeLevelFilter('ALL', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-white cursor-pointer">ทุกสายชั้น</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.1', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ม.1</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.2', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ม.2</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.3', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ม.3</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.4', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ม.4</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.5', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ม.5</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.6', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ม.6</button>
+                        <button type="button" onclick="window.setGradeLevelFilter('ALL', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-white cursor-pointer whitespace-nowrap">ทุกสายชั้น</button>
+                        <button type="button" onclick="window.setGradeLevelFilter('ม.1', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.1</button>
+                        <button type="button" onclick="window.setGradeLevelFilter('ม.2', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.2</button>
+                        <button type="button" onclick="window.setGradeLevelFilter('ม.3', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.3</button>
+                        <button type="button" onclick="window.setGradeLevelFilter('ม.4', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.4</button>
+                        <button type="button" onclick="window.setGradeLevelFilter('ม.5', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.5</button>
+                        <button type="button" onclick="window.setGradeLevelFilter('ม.6', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.6</button>
                     </div>
                 </div>
 
@@ -695,7 +752,7 @@
                             <i class="fa-solid fa-file-excel"></i> ดาวน์โหลด Excel
                         </button>
                         <button type="button" onclick="window.openOfficialReportModal('exec')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs">
-                            <i class="fa-solid fa-file-pdf"></i> พิมพ์ / บันทึก PDF
+                            <i class="fa-solid fa-file-pdf"></i> พิมพ์ / บันทึก PDF ทางการ
                         </button>
                     </div>
                 </div>
@@ -742,7 +799,7 @@
                         <div class="w-9 h-9 bg-slate-800 text-white rounded-xl flex items-center justify-center"><i class="fa-solid fa-folder-open"></i></div>
                         <div>
                             <h2 class="text-base font-extrabold text-slate-900">ศูนย์รวมรายงานมาตรฐาน สพฐ. และเอกสารราชการ (12 รายการ)</h2>
-                            <p class="text-xs text-slate-500 font-medium">เลือกหัวข้อที่ต้องการรายงาน สามารถดาวน์โหลดเป็นไฟล์ Excel (.xlsx) หรือพิมพ์เป็นเอกสาร PDF ได้ทันที</p>
+                            <p class="text-xs text-slate-500 font-medium">เลือกหัวข้อที่ต้องการรายงาน สามารถดาวน์โหลดเป็นไฟล์ Excel (.xlsx) หรือพิมพ์เป็นเอกสาร PDF ทางการได้ทันที</p>
                         </div>
                     </div>
                 </div>
@@ -778,7 +835,7 @@
                 <div class="flex items-center gap-2.5">
                     <i class="fa-solid fa-file-contract text-amber-400 text-lg"></i>
                     <div>
-                        <h3 id="previewReportModalTitle" class="font-extrabold text-sm sm:text-base">ตัวอย่างเอกสารรายงาน</h3>
+                        <h3 id="previewReportModalTitle" class="font-extrabold text-sm sm:text-base">ตัวอย่างเอกสารรายงานทางการ</h3>
                         <p class="text-xs text-slate-300">รูปแบบหนังสือราชการโรงเรียนบัวเชดวิทยา (ขนาดกระดาษ A4)</p>
                     </div>
                 </div>
@@ -801,7 +858,7 @@
 
     <div id="officialPrintContainer"></div>
 
-    <!-- ================= BOTTOM SHEET DRAWERS (สำหรับมือถือ) ================= -->
+    <!-- ================= BOTTOM SHEET DRAWERS (สำหรับมือถือ - สไลด์เก็บสมูท) ================= -->
     <div id="behaviorFormDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('behaviorFormDrawer')">
         <div class="bottom-sheet-card" onclick="event.stopPropagation()">
             <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
@@ -934,7 +991,7 @@
                         <i class="fa-solid fa-file-excel mr-1"></i> ดาวน์โหลด Excel
                     </button>
                     <button type="button" onclick="window.openOfficialReportModal('exec')" class="bg-slate-800 text-white font-bold py-2.5 rounded-xl cursor-pointer">
-                        <i class="fa-solid fa-file-pdf mr-1"></i> รายงาน PDF
+                        <i class="fa-solid fa-file-pdf mr-1"></i> รายงาน PDF ทางการ
                     </button>
                 </div>
             </div>
@@ -1052,7 +1109,7 @@
         </div>
     </div>
 
-    <!-- ================= MAIN APPLICATION SCRIPT (ALL-SYSTEM SYNC + GRADE LEVEL REPORTING) ================= -->
+    <!-- ================= MAIN APPLICATION SCRIPT (ALL-SYSTEM SYNC + SMOOTH SWIPE) ================= -->
     <script>
         const db = window.supabaseClient || window.db || window.supabase;
 
@@ -1074,10 +1131,9 @@
         let currentRoomStudentsCache = [];
         let execChartInstance = null;
 
-        // ตัวแปรควบคุมระบบสายชั้นและช่วงเวลา (รายวัน / รายสัปดาห์ / รายเดือน)
-        let currentAttendancePeriod = 'daily'; // 'daily' | 'weekly' | 'monthly'
-        let currentGradeChartView = 'grade';   // 'grade' | 'trend'
-        let currentGradeFilter = 'ALL';        // 'ALL' | 'ม.1' .. 'ม.6'
+        let currentAttendancePeriod = 'daily';
+        let currentGradeChartView = 'grade';
+        let currentGradeFilter = 'ALL';
         let gradeLevelChartInstance = null;
 
         const OBEC_12_REPORTS = [
@@ -1090,10 +1146,50 @@
             { id: 7, title: "รายงานวิเคราะห์ฐานความผิดวินัยสูงสุด (Top Offenses)", desc: "สรุปสถิติแยกตามประเภทความผิดเพื่อวางแผนป้องกันเชิงรุก" },
             { id: 8, title: "รายงานสถิติการเข้ารับบริการห้องพยาบาล", desc: "สรุปอาการเจ็บป่วยและสถานะการดูแลนักเรียนประจำวัน" },
             { id: 9, title: "รายงานผลการปรับเปลี่ยนพฤติกรรมและซ่อมเสริมคะแนน", desc: "เปรียบเทียบอัตราการทำผิดและอัตราการบำเพ็ญประโยชน์ซ่อมคะแนน" },
-            { id: 10, title: "หนังสือแจ้งเตือนผู้ปกครองกรณีคะแนนต่ำกว่าเกณฑ์", desc: "แบบฟอร์มหนังสือแจ้งเตือนสำหรับนักเรียนคะแนนต่ำกว่า 80" },
+            { id: 10, title: "หนังสือแจ้งเตือนผู้ปกครองกรณีคะแนนต่ำกว่าเกณฑ์", desc: "แบบฟอร์มหนังสือแจ้งเตือนเป็นทางการสำหรับนักเรียนคะแนนต่ำกว่า 80" },
             { id: 11, title: "รายงานสถิติการมาสายหน้าประตูโรงเรียน", desc: "บัญชีรายชื่อนักเรียนที่มาสายในช่วงเช้าเพื่อติดตามดูแล" },
             { id: 12, title: "แบบสรุปรายงานระบบดูแลช่วยเหลือนักเรียนเสนอผู้บริหาร", desc: "เอกสารสรุปภาพรวมกิจการนักเรียนเสนอผู้อำนวยการโรงเรียน" }
         ];
+
+        // 5. ระบบปัดนิ้วสไลด์ลงเพื่อเก็บ Bottom Sheet แบบสมูทตามนิ้ว
+        function initSmoothBottomSheets() {
+            document.querySelectorAll('.bottom-sheet-backdrop').forEach(backdrop => {
+                const card = backdrop.querySelector('.bottom-sheet-card');
+                const handle = backdrop.querySelector('.swipe-handle-area');
+                if (!card || !handle) return;
+
+                let startY = 0;
+                let currentY = 0;
+                let dragging = false;
+
+                handle.addEventListener('touchstart', (e) => {
+                    startY = e.touches[0].clientY;
+                    currentY = 0;
+                    dragging = true;
+                    card.classList.add('is-dragging');
+                }, { passive: true });
+
+                handle.addEventListener('touchmove', (e) => {
+                    if (!dragging) return;
+                    const deltaY = e.touches[0].clientY - startY;
+                    if (deltaY > 0) {
+                        currentY = deltaY;
+                        card.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                    }
+                }, { passive: true });
+
+                handle.addEventListener('touchend', () => {
+                    if (!dragging) return;
+                    dragging = false;
+                    card.classList.remove('is-dragging');
+                    if (currentY > 90) {
+                        window.closeAffairsSheet(backdrop.id);
+                    } else {
+                        card.style.transform = '';
+                    }
+                });
+            });
+        }
 
         function getThaiTodayISO() {
             return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
@@ -1111,7 +1207,7 @@
 
             const endStr = toISO(bangkokNow);
             if (period === 'weekly') {
-                const dayOfWeek = bangkokNow.getDay(); // 0=Sun, 1=Mon
+                const dayOfWeek = bangkokNow.getDay();
                 const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
                 const monday = new Date(bangkokNow);
                 monday.setDate(bangkokNow.getDate() - diffToMonday);
@@ -1162,50 +1258,46 @@
             return 'กำลังนอนพักรักษาตัว';
         }
 
-        // 1. สลับช่วงเวลา (รายวัน / รายสัปดาห์ / รายเดือน)
         window.changeAttendancePeriod = async function(period) {
             currentAttendancePeriod = period;
             document.querySelectorAll('.period-btn').forEach(btn => {
-                btn.className = 'period-btn py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer';
+                btn.className = 'period-btn py-1 px-2 sm:px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
             });
             const activeBtn = document.getElementById(`btnPeriod-${period}`);
             if (activeBtn) {
-                activeBtn.className = 'period-btn py-1 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer';
+                activeBtn.className = 'period-btn py-1 px-2 sm:px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer whitespace-nowrap';
             }
             await window.reloadAffairsData();
         };
 
-        // 2. กรองสายชั้น (ทุกสายชั้น / ม.1 - ม.6)
         window.setGradeLevelFilter = function(grade, btnEl) {
             currentGradeFilter = grade;
             document.querySelectorAll('.grade-pill-btn').forEach(b => {
-                b.className = 'grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+                b.className = 'grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap';
             });
             if (btnEl) {
-                btnEl.className = 'grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-white cursor-pointer';
+                btnEl.className = 'grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-white cursor-pointer whitespace-nowrap';
             }
             renderAssemblyReport();
         };
 
-        // 3. สลับโหมดกราฟ (เปรียบเทียบสายชั้น / แนวโน้มตามเวลา)
         window.switchGradeChartView = function(viewMode) {
             currentGradeChartView = viewMode;
             const btnGrade = document.getElementById('btnChartView-grade');
             const btnTrend = document.getElementById('btnChartView-trend');
             if (btnGrade) {
                 btnGrade.className = viewMode === 'grade'
-                    ? 'px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer'
-                    : 'px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                    ? 'px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer whitespace-nowrap'
+                    : 'px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
             }
             if (btnTrend) {
                 btnTrend.className = viewMode === 'trend'
-                    ? 'px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer'
-                    : 'px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                    ? 'px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer whitespace-nowrap'
+                    : 'px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
             }
             renderGradeLevelChart(window.BCW_APP_DATA.gradeStats || []);
         };
 
-        // 4. กาง / ยุบ แถวห้องเรียนย่อยในแต่ละสายชั้น
         window.toggleGradeAccordionRows = function(gradeIdx) {
             const subRows = document.querySelectorAll(`.grade-subrow-${gradeIdx}`);
             const chevron = document.getElementById(`grade-chevron-${gradeIdx}`);
@@ -1213,7 +1305,6 @@
             if (chevron) chevron.classList.toggle('rotate-90');
         };
 
-        // 5. วาดกราฟสถิติสายชั้น (Chart.js)
         function renderGradeLevelChart(gradeStatsList) {
             const ctx = document.getElementById('gradeLevelAttendanceChart')?.getContext('2d');
             if (!ctx || typeof Chart === 'undefined') return;
@@ -1313,7 +1404,6 @@
             }
         }
 
-        // สลับแท็บตารางฝั่งขวา (Desktop)
         window.switchTableTab = function(tab) {
             activeDesktopTableTab = tab;
             ['hist', 'risk', 'gate'].forEach(t => {
@@ -1325,7 +1415,6 @@
             document.getElementById('viewGatepass')?.classList.toggle('hidden', tab !== 'gate');
         };
 
-        // สลับโหมดฟอร์มบันทึกคะแนน
         window.switchFormMode = function(mode) {
             currentFormMode = mode;
             const btnDeduct = document.getElementById('btnTabDeduct');
@@ -1363,7 +1452,6 @@
             }
         };
 
-        // สร้างชุดข้อมูลสำหรับส่งออก Excel และเอกสารราชการ
         function buildReportDataset(reportKey) {
             const data = window.BCW_APP_DATA;
             const todayThai = getThaiFullDate();
@@ -1497,7 +1585,6 @@
             return { title, docCode, todayThai, headers, rows, summaryNote };
         }
 
-        // ดาวน์โหลดไฟล์ Excel (.xlsx)
         window.exportReportExcel = function(reportKey) {
             if (typeof XLSX === 'undefined') return alert('กำลังโหลดไลบรารี Excel กรุณารอสักครู่ครับ');
             const rep = buildReportDataset(reportKey);
@@ -1515,12 +1602,11 @@
 
             const ws = XLSX.utils.aoa_to_sheet(wsData);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "รายงาน");
+            XLSX.utils.book_append_sheet(wb, ws, "รายงานทางการ");
             const safeFileName = rep.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 50);
             XLSX.writeFile(wb, `${safeFileName}_BCW.xlsx`);
         };
 
-        // เปิดหน้าต่างพรีวิวและพิมพ์เอกสารราชการ PDF
         window.openOfficialReportModal = function(reportKey) {
             const rep = buildReportDataset(reportKey);
             const modal = document.getElementById('officialReportPreviewModal');
@@ -1627,7 +1713,6 @@
             window.openOfficialReportModal(activeDesktopTableTab);
         };
 
-        // แสดงรายการศูนย์รายงานมาตรฐาน สพฐ. 12 รายการ
         function render12ReportsLists() {
             const desktopGrid = document.getElementById('reports12GridSource');
             if (desktopGrid) {
@@ -1646,7 +1731,7 @@
                                 <i class="fa-solid fa-file-excel"></i> Excel
                             </button>
                             <button type="button" onclick="window.openOfficialReportModal(${r.id})" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2 px-2 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer">
-                                <i class="fa-solid fa-file-pdf"></i> PDF
+                                <i class="fa-solid fa-file-pdf"></i> PDF ทางการ
                             </button>
                         </div>
                     </div>
@@ -1667,7 +1752,7 @@
                                 <i class="fa-solid fa-file-excel mr-1"></i> Excel
                             </button>
                             <button type="button" onclick="window.openOfficialReportModal(${r.id})" class="bg-slate-800 text-white text-xs font-bold py-1.5 rounded-lg cursor-pointer">
-                                <i class="fa-solid fa-file-pdf mr-1"></i> PDF
+                                <i class="fa-solid fa-file-pdf mr-1"></i> PDF ทางการ
                             </button>
                         </div>
                     </div>
@@ -1675,7 +1760,6 @@
             }
         }
 
-        // KPI Pop-up Modal
         function getCombinedActiveClinicList() {
             const data = window.BCW_APP_DATA;
             const mapByStudent = new Map();
@@ -1788,25 +1872,40 @@
         };
 
         window.openAffairsSheet = function(id) {
-            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => {
+                el.classList.remove('active');
+                const c = el.querySelector('.bottom-sheet-card');
+                if (c) c.style.transform = '';
+            });
             const el = document.getElementById(id);
-            if (el) el.classList.add('active');
+            if (el) {
+                const c = el.querySelector('.bottom-sheet-card');
+                if (c) c.style.transform = '';
+                el.classList.add('active');
+            }
         };
 
         window.closeAffairsSheet = function(id) {
             const el = document.getElementById(id);
-            if (el) el.classList.remove('active');
+            if (el) {
+                const c = el.querySelector('.bottom-sheet-card');
+                if (c) c.style.transform = '';
+                el.classList.remove('active');
+            }
         };
 
         window.switchAffairsTab = function(tab) {
-            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => {
+                const c = el.querySelector('.bottom-sheet-card');
+                if (c) c.style.transform = '';
+                el.classList.remove('active');
+            });
             document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.remove('active'));
             if (tab === 'home') {
                 document.getElementById('navAffHome')?.classList.add('active');
             }
         };
 
-        // แสดงผลรายงานระบบสายชั้น (ม.1 - ม.6) + กางดูรายห้องเรียน
         function getStatusBadge(status) {
             if (status === 'late') return `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-xs font-extrabold">มาสาย</span>`;
             if (status === 'absent') return `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full text-xs font-extrabold">ขาด</span>`;
@@ -1889,7 +1988,6 @@
 
             appData.roomStats = roomStats;
 
-            // อัปเดตการ์ด ม.ต้น / ม.ปลาย
             const mtonPct = mtonTotal > 0 ? ((mtonPresent / mtonTotal) * 100).toFixed(1) : '100.0';
             document.getElementById('mton-present').innerText = mtonPresent;
             document.getElementById('mton-late').innerText = mtonLate;
@@ -1914,7 +2012,6 @@
             if (subHeaderAtt) subHeaderAtt.innerText = `${grandPct}%`;
             if (subHeaderTot) subHeaderTot.innerText = `(นักเรียน ${grandTotal} คน / 6 สายชั้น)`;
 
-            // จัดกลุ่มข้อมูลรายห้อง ให้เป็นข้อมูลระดับชั้น ม.1 - ม.6
             const gradeLevels = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'];
             const sortedRoomKeys = Object.keys(roomStats).sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
 
@@ -1939,10 +2036,8 @@
 
             appData.gradeStats = gradeStats;
 
-            // วาดกราฟสายชั้นทันที
             renderGradeLevelChart(gradeStats);
 
-            // วาดตารางสายชั้น (คลิกกางดูรายห้องได้)
             const displayGrades = currentGradeFilter === 'ALL'
                 ? gradeStats
                 : gradeStats.filter(g => g.grade === currentGradeFilter);
@@ -2200,7 +2295,6 @@
             renderExecutiveDashboard();
         }
 
-        // บันทึกคะแนนความประพฤติลงตารางกลาง behavior_logs
         async function submitBehaviorRecord({ studentCode, action, points, note, onSuccess }) {
             const st = window.BCW_APP_DATA.students.find(s => getStuCode(s) === studentCode);
             if (!st) return alert(`ไม่พบรหัสนักเรียน "${studentCode}" กรุณาตรวจสอบอีกครั้ง`);
@@ -2240,7 +2334,6 @@
             alert(`✅ บันทึกข้อมูลเรียบร้อย! คะแนนคงเหลือของ ${logRecord.student_name} คือ ${newScore} คะแนน`);
         }
 
-        // ผูก Event Listeners ทั้งหมด
         function bindAllEvents() {
             document.getElementById('reasonSelect')?.addEventListener('change', (e) => {
                 const pts = e.target.options[e.target.selectedIndex].dataset.points;
@@ -2357,7 +2450,6 @@
             });
         }
 
-        // ดึงข้อมูลครบทุกตารางตามช่วงเวลา (รายวัน / รายสัปดาห์ / รายเดือน)
         window.reloadAffairsData = async function() {
             if (!db) {
                 updateAllUI();
@@ -2427,6 +2519,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             startRealtimeClock();
             setInterval(startRealtimeClock, 1000);
+            initSmoothBottomSheets();
             render12ReportsLists();
             bindAllEvents();
             window.reloadAffairsData();
