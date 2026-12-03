@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบปฏิทินกิจกรรมวันสำคัญ & เช็คชื่อเข้าร่วม - BCW Smart Hub</title>
+    <link rel="icon" type="image/png" href="../../assets/images/logo_bcw.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../core/supabase-client.js?v=400"></script>
+    <style>
+        html, body {
+            font-size: 16px;
+            font-family: 'Kanit', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+
+        @media (max-width: 1023px) {
+            body { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+            .event-bottom-nav {
+                position: fixed !important;
+                bottom: max(10px, env(safe-area-inset-bottom)) !important;
+                left: 12px !important;
+                right: 12px !important;
+                width: calc(100vw - 24px) !important;
+                max-width: 520px !important;
+                margin: 0 auto !important;
+                height: 62px !important;
+                background: rgba(255, 255, 255, 0.98) !important;
+                backdrop-filter: blur(20px);
+                border: 1.5px solid #4f46e5 !important;
+                border-radius: 22px !important;
+                display: flex !important;
+                align-items: center;
+                justify-content: space-around;
+                padding: 0 6px;
+                z-index: 9990 !important;
+                box-shadow: 0 8px 24px rgba(49, 46, 129, 0.18);
+            }
+            .e-nav-btn {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                color: #475569;
+                font-size: 11px;
+                font-weight: 700;
+                background: transparent;
+                border: none;
+                cursor: pointer;
+                width: 32%;
+                line-height: 1.2;
+            }
+            .e-nav-btn .icon-box {
+                width: 42px;
+                height: 26px;
+                border-radius: 11px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                margin-bottom: 2px;
+                transition: all 0.2s;
+            }
+            .e-nav-btn.active { color: #312e81; }
+            .e-nav-btn.active .icon-box {
+                background: #e0e7ff;
+                color: #3730a3;
+                border: 1px solid #6366f1;
+            }
+            .e-nav-btn.create-btn .icon-box {
+                background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);
+                color: #ffffff;
+                box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
+            }
+        }
+        @media (min-width: 1024px) {
+            .event-bottom-nav { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- 1. UNIFIED TOP HEADER -->
+    <div class="max-w-6xl mx-auto w-full px-3 lg:px-6 pt-2 lg:pt-4 sticky top-0 lg:static z-40">
+        <header class="w-full bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-950 text-white shadow-md rounded-2xl p-2.5 md:p-4 border-b-2 border-amber-400">
+            <div class="flex justify-between items-center gap-2">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div class="bg-white p-1.5 rounded-xl shadow-sm shrink-0 border border-indigo-300/60 flex items-center justify-center">
+                        <img src="../../assets/images/logo_bcw.png" alt="BCW Logo" class="w-11 h-11 md:w-14 md:h-14 object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png';">
+                    </div>
+                    <div class="min-w-0 flex-1 flex flex-col justify-center">
+                        <h1 class="text-[17px] sm:text-xl md:text-2xl font-extrabold text-amber-400 tracking-tight leading-none uppercase whitespace-nowrap">
+                            BCW SMART HUB
+                        </h1>
+                        <div class="text-[13px] sm:text-base md:text-lg font-bold text-white leading-tight truncate mt-1">
+                            โรงเรียนบัวเชดวิทยา
+                        </div>
+                        <div class="mt-1 max-w-full">
+                            <span class="inline-block max-w-full truncate bg-amber-400/20 text-amber-300 border border-amber-400/70 px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-bold leading-none">
+                                📅 ปฏิทินกิจกรรมวันสำคัญ & เช็คชื่อเข้าร่วมกิจกรรม
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="window.openEventFormModal()" class="hidden md:inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 h-10 rounded-xl text-sm font-extrabold shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>สร้างกิจกรรมวันสำคัญ</span>
+                    </button>
+
+                    <a href="../../landing.html" title="กลับหน้าหลักระบบ" class="w-9 h-9 md:w-10 md:h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95">
+                        <i class="fa-solid fa-house text-sm"></i>
+                    </a>
+
+                    <button type="button" onclick="window.handleLogout()" title="ออกจากระบบ" class="w-9 h-9 md:w-10 md:h-10 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold transition shadow-sm flex items-center justify-center border border-rose-400/50 active:scale-95 cursor-pointer">
+                        <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-indigo-950/90 border-t border-indigo-800/70 mt-1.5 pt-1.5 px-1 flex justify-between items-center text-xs md:text-sm gap-2">
+                <span id="userDisplayInfo" class="font-semibold text-emerald-400 truncate">กำลังตรวจสอบสิทธิ์...</span>
+                <span id="roleStatusBadge" class="bg-indigo-900/90 px-2.5 py-0.5 rounded-md border border-indigo-700/80 text-amber-300 text-xs font-bold shrink-0">
+                    ภาคเรียนที่ 1/2569
+                </span>
+            </div>
+        </header>
+    </div>
+
+    <!-- 2. MAIN CONTENT -->
+    <main class="max-w-6xl mx-auto w-full px-3 lg:px-6 py-4 flex-1 space-y-4">
+
+        <!-- แถบสลับมุมมอง: กิจกรรมทั้งหมด vs กิจกรรมที่ฉันสร้าง -->
+        <div class="bg-white p-1.5 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-2 gap-1.5">
+            <button type="button" id="tabALL" onclick="window.switchViewMode('ALL')" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-indigo-900 text-white shadow-sm">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>ปฏิทินกิจกรรมทั้งหมด (<span id="countAllEvents">0</span>)</span>
+            </button>
+            <button type="button" id="tabMINE" onclick="window.switchViewMode('MINE')" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-user-check"></i>
+                <span>กิจกรรมที่ฉันรับผิดชอบ (<span id="countMyEvents">0</span>)</span>
+            </button>
+        </div>
+
+        <!-- กล่องหัวข้อ + ปุ่มสร้างสำหรับมือถือ -->
+        <div class="bg-gradient-to-r from-indigo-900 to-slate-900 text-white p-4 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-indigo-700">
+            <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-bullhorn"></i> ปฏิทินวันสำคัญและกิจกรรมโรงเรียน
+                </h2>
+                <p class="text-xs sm:text-sm text-indigo-200 mt-0.5">
+                    ครูผู้รับผิดชอบและแอดมินสามารถเพิ่มกิจกรรมวันสำคัญ และเปิดให้ครูที่ปรึกษาเช็คชื่อเข้าร่วมได้ทันที
+                </p>
+            </div>
+            <button type="button" onclick="window.openEventFormModal()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-extrabold text-sm px-4 py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition cursor-pointer shrink-0">
+                <i class="fa-solid fa-plus-circle text-base"></i>
+                <span>สร้างกิจกรรมวันสำคัญ</span>
+            </button>
+        </div>
+
+        <!-- ตัวกรองและค้นหา -->
+        <section class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="searchEventInput" oninput="window.renderEventsList()" placeholder="ค้นหาชื่อกิจกรรม (เช่น วันไหว้ครู, วันเข้าพรรษา) หรือกลุ่มสาระฯ..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none text-sm font-medium">
+            </div>
+            <select id="filterTypeSelect" onchange="window.renderEventsList()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold bg-white focus:outline-none">
+                <option value="ALL">ทุกประเภทกิจกรรม</option>
+                <option value="CEREMONY">🙏 วันสำคัญ / พิธีการ</option>
+                <option value="HOLIDAY">🛑 วันหยุดราชการ / นักขัตฤกษ์</option>
+                <option value="CAMP">⛺ ค่าย / อบรมพัฒนาผู้เรียน</option>
+                <option value="SPORT">🏆 กีฬาสี / นันทนาการ</option>
+                <option value="ACADEMIC">📚 กิจกรรมวิชาการ / วันสอบ</option>
+            </select>
+        </section>
+
+        <!-- รายการกิจกรรม -->
+        <section id="eventsGridContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+            <div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 font-bold">
+                <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-xl mb-2"></i>
+                <p>กำลังโหลดปฏิทินกิจกรรม...</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 3. FLOATING PILL BOTTOM NAVIGATION -->
+    <nav class="event-bottom-nav" aria-label="เมนูนำทางกิจกรรม">
+        <button type="button" onclick="window.switchViewMode('ALL')" id="bNavALL" class="e-nav-btn active">
+            <div class="icon-box"><i class="fa-solid fa-calendar-days"></i></div>
+            <span>กิจกรรมทั้งหมด</span>
+        </button>
+
+        <button type="button" onclick="window.openEventFormModal()" class="e-nav-btn create-btn">
+            <div class="icon-box"><i class="fa-solid fa-plus"></i></div>
+            <span>สร้างกิจกรรม</span>
+        </button>
+
+        <button type="button" onclick="window.switchViewMode('MINE')" id="bNavMINE" class="e-nav-btn">
+            <div class="icon-box"><i class="fa-solid fa-user-check"></i></div>
+            <span>ที่ฉันรับผิดชอบ</span>
+        </button>
+    </nav>
+
+    <!-- 4. MODAL: สร้าง / แก้ไข กิจกรรมวันสำคัญ -->
+    <div id="eventFormModal" style="display: none;" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[10060] items-center justify-center p-3 sm:p-5" onclick="window.closeEventFormModal()">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border-2 border-indigo-200" onclick="event.stopPropagation()">
+            <div class="bg-indigo-950 text-white p-4 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-plus text-amber-400 text-lg"></i>
+                    <h3 id="eventModalTitle" class="font-extrabold text-base sm:text-lg">สร้างกิจกรรมวันสำคัญใหม่</h3>
+                </div>
+                <button type="button" onclick="window.closeEventFormModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center cursor-pointer">&times;</button>
+            </div>
+
+            <form id="eventForm" onsubmit="window.handleSaveEvent(event)" class="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-sm">
+                <input type="hidden" id="editEventId" value="">
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อกิจกรรม / วันสำคัญ <span class="text-rose-600">*</span></label>
+                    <input type="text" id="inpEventTitle" required placeholder="เช่น พิธีไหว้ครู ประจำปีการศึกษา 2569 / กิจกรรมแห่เทียนเข้าพรรษา" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none font-semibold">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">ประเภทกิจกรรม <span class="text-rose-600">*</span></label>
+                        <select id="inpEventType" onchange="window.onEventTypeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none font-semibold bg-white">
+                            <option value="CEREMONY">🙏 วันสำคัญ / พิธีการ (เช่น วันไหว้ครู)</option>
+                            <option value="HOLIDAY">🛑 วันหยุดราชการ / นักขัตฤกษ์ (เช่น วันเข้าพรรษา)</option>
+                            <option value="CAMP">⛺ ค่าย / อบรมพัฒนาผู้เรียน</option>
+                            <option value="SPORT">🏆 กีฬาสี / นันทนาการ</option>
+                            <option value="ACADEMIC">📚 กิจกรรมวิชาการ / วันสอบ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">กลุ่มสาระฯ / ฝ่ายที่รับผิดชอบ</label>
+                        <input type="text" id="inpOrganizerGroup" placeholder="เช่น กลุ่มสาระฯ สังคมศึกษา / กิจการนักเรียน" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none font-semibold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">วันที่จัดกิจกรรม <span class="text-rose-600">*</span></label>
+                        <input type="date" id="inpEventDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none font-semibold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">ถึงวันที่ (ถ้ามีหลายวัน)</label>
+                        <input type="date" id="inpEndDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none font-semibold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">สถานที่จัดกิจกรรม</label>
+                        <input type="text" id="inpLocation" placeholder="เช่น หอประชุม / วัดในชุมชน" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap justify-between items-center gap-1 mb-1.5">
+                        <label class="font-bold text-slate-700">ระดับชั้นที่เข้าร่วม <span class="text-rose-600">*</span></label>
+                        <div class="flex gap-1 text-xs">
+                            <button type="button" onclick="window.selectPresetGrades('JUNIOR')" class="px-2 py-0.5 bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-md font-bold cursor-pointer">ม.ต้น</button>
+                            <button type="button" onclick="window.selectPresetGrades('SENIOR')" class="px-2 py-0.5 bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-md font-bold cursor-pointer">ม.ปลาย</button>
+                            <button type="button" onclick="window.selectPresetGrades('ALL')" class="px-2 py-0.5 bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-md font-bold cursor-pointer">ทั้งโรงเรียน</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-6 gap-1.5">
+                        <label class="cursor-pointer"><input type="checkbox" value="ม.1" checked class="peer hidden grade-cb"><div class="text-center py-2 rounded-xl border border-slate-300 font-bold text-slate-600 peer-checked:bg-indigo-900 peer-checked:text-white peer-checked:border-indigo-900 transition">ม.1</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" value="ม.2" checked class="peer hidden grade-cb"><div class="text-center py-2 rounded-xl border border-slate-300 font-bold text-slate-600 peer-checked:bg-indigo-900 peer-checked:text-white peer-checked:border-indigo-900 transition">ม.2</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" value="ม.3" checked class="peer hidden grade-cb"><div class="text-center py-2 rounded-xl border border-slate-300 font-bold text-slate-600 peer-checked:bg-indigo-900 peer-checked:text-white peer-checked:border-indigo-900 transition">ม.3</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" value="ม.4" checked class="peer hidden grade-cb"><div class="text-center py-2 rounded-xl border border-slate-300 font-bold text-slate-600 peer-checked:bg-indigo-900 peer-checked:text-white peer-checked:border-indigo-900 transition">ม.4</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" value="ม.5" checked class="peer hidden grade-cb"><div class="text-center py-2 rounded-xl border border-slate-300 font-bold text-slate-600 peer-checked:bg-indigo-900 peer-checked:text-white peer-checked:border-indigo-900 transition">ม.5</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" value="ม.6" checked class="peer hidden grade-cb"><div class="text-center py-2 rounded-xl border border-slate-300 font-bold text-slate-600 peer-checked:bg-indigo-900 peer-checked:text-white peer-checked:border-indigo-900 transition">ม.6</div></label>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2.5">
+                    <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input type="checkbox" id="chkRequireAttendance" checked class="w-5 h-5 mt-0.5 accent-indigo-900 rounded">
+                        <div>
+                            <div class="font-extrabold text-slate-900">เปิดให้ครูที่ปรึกษาเช็คชื่อนักเรียนเข้าร่วมกิจกรรม</div>
+                            <div class="text-xs text-slate-500">ครูที่ปรึกษาทุกห้องที่เกี่ยวข้องจะสามารถกดเช็คชื่อนักเรียนเข้าร่วมกิจกรรมนี้ได้</div>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input type="checkbox" id="chkSuspendClasses" class="w-5 h-5 mt-0.5 accent-rose-600 rounded">
+                        <div>
+                            <div class="font-extrabold text-slate-900">งดการเรียนการสอนปกติ (หรือเป็นวันหยุดราชการ)</div>
+                            <div class="text-xs text-slate-500">แจ้งเตือนในระบบว่าวันนี้ไม่มีการเรียนการสอนในตารางปกติ</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">รายละเอียด / กำหนดการเพิ่มเติม</label>
+                    <textarea id="inpEventDesc" rows="2" placeholder="ระบุการแต่งกาย กำหนดการเวลา หรือหมายเหตุเพิ่มเติม..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-600 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-200">
+                    <button type="button" onclick="window.closeEventFormModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold cursor-pointer">ยกเลิก</button>
+                    <button type="submit" id="btnSubmitEvent" class="px-5 py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white font-extrabold shadow-md flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-save"></i> บันทึกกิจกรรม
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. MODAL: เช็คชื่อนักเรียนเข้าร่วมกิจกรรม (สำหรับครูที่ปรึกษา / ผู้รับผิดชอบ) -->
+    <div id="attendanceModal" style="display: none;" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[10070] items-center justify-center p-3 sm:p-5" onclick="window.closeAttendanceModal()">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border-2 border-indigo-200" onclick="event.stopPropagation()">
+            <div class="bg-indigo-950 text-white p-4 flex justify-between items-center shrink-0">
+                <div class="min-w-0">
+                    <h3 id="attModalTitle" class="font-extrabold text-base sm:text-lg truncate">เช็คชื่อเข้าร่วมกิจกรรม</h3>
+                    <p id="attModalSubtitle" class="text-xs text-amber-300 truncate mt-0.5">-</p>
+                </div>
+                <button type="button" onclick="window.closeAttendanceModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0 cursor-pointer">&times;</button>
+            </div>
+
+            <!-- เลือกห้องเรียนที่ต้องการเช็คชื่อ -->
+            <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+                    <label class="text-xs sm:text-sm font-extrabold text-slate-700 shrink-0">เลือกห้องเรียน:</label>
+                    <select id="attClassroomSelect" onchange="window.loadStudentsForAttendance()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold bg-white focus:outline-none">
+                        <option value="">-- กำลังโหลดห้องเรียน --</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="window.markAllPresent()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer">
+                        <i class="fa-solid fa-check-double mr-1"></i> เช็คเข้าร่วมทั้งหมด
+                    </button>
+                    <button type="button" onclick="window.exportEventAttendanceCSV()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-extrabold px-3 py-2 rounded-xl cursor-pointer">
+                        <i class="fa-solid fa-file-csv mr-1"></i> โหลด CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- รายชื่อนักเรียนในห้อง -->
+            <div class="p-3 sm:p-4 overflow-y-auto flex-1">
+                <div id="attSummaryBar" class="mb-3 grid grid-cols-4 gap-2 text-center text-xs font-extrabold">
+                    <div class="bg-emerald-50 text-emerald-800 border border-emerald-200 py-1.5 rounded-xl">เข้าร่วม: <span id="cntPresent">0</span></div>
+                    <div class="bg-rose-50 text-rose-800 border border-rose-200 py-1.5 rounded-xl">ขาด: <span id="cntAbsent">0</span></div>
+                    <div class="bg-amber-50 text-amber-800 border border-amber-200 py-1.5 rounded-xl">ลา: <span id="cntLeave">0</span></div>
+                    <div class="bg-sky-50 text-sky-800 border border-sky-200 py-1.5 rounded-xl">ป่วย: <span id="cntSick">0</span></div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-800 font-extrabold border-b border-slate-300">
+                                <th class="p-2.5 text-center w-12">ที่</th>
+                                <th class="p-2.5">รหัส</th>
+                                <th class="p-2.5">ชื่อ - สกุล</th>
+                                <th class="p-2.5 text-center">สถานะการเข้าร่วม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attStudentTableBody" class="divide-y divide-slate-200 font-medium text-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-2 shrink-0">
+                <span class="text-xs text-slate-500 font-medium">กดบันทึกหลังตรวจสอบรายชื่อเรียบร้อย</span>
+                <div class="flex gap-2">
+                    <button type="button" onclick="window.closeAttendanceModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-bold px-4 py-2 rounded-xl cursor-pointer">ปิด</button>
+                    <button type="button" id="btnSaveAttendance" onclick="window.saveAttendanceRecords()" class="bg-indigo-900 hover:bg-indigo-800 text-white text-xs sm:text-sm font-extrabold px-5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-save"></i> บันทึกการเช็คชื่อ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-500 font-medium">
+        โรงเรียนบัวเชดวิทยา • BCW Smart Hub School Events & Attendance
+    </footer>
+
+    <script>
+        const DEFAULT_ACADEMIC_YEAR = '2569';
+        const DEFAULT_SEMESTER = '1';
+        const db = window.supabaseClient || window.db || window.supabase;
+
+        const EVENT_TYPE_META = {
+            CEREMONY: { label: 'วันสำคัญ / พิธีการ', icon: '🙏', badgeClass: 'bg-amber-50 text-amber-800 border-amber-300' },
+            HOLIDAY: { label: 'วันหยุดราชการ / นักขัตฤกษ์', icon: '🛑', badgeClass: 'bg-rose-50 text-rose-700 border-rose-300' },
+            CAMP: { label: 'ค่าย / อบรมพัฒนาผู้เรียน', icon: '⛺', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-300' },
+            SPORT: { label: 'กีฬาสี / นันทนาการ', icon: '🏆', badgeClass: 'bg-sky-50 text-sky-700 border-sky-300' },
+            ACADEMIC: { label: 'กิจกรรมวิชาการ / วันสอบ', icon: '📚', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-300' }
+        };
+
+        let currentUser = { id: '', name: 'ครูผู้สอน', role: 'teacher', advisor_rooms: [] };
+        let viewMode = 'ALL';
+        let allEventsList = [];
+        let activeAttendanceEvent = null;
+        let currentRoomStudents = [];
+        let attendanceStatusMap = {};
+
+        async function initUserSession() {
+            const possibleKeys = ['bcw_user_session', 'bcw_user', 'user_session', 'currentUser'];
+            let stored = null;
+
+            for (const key of possibleKeys) {
+                const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
+                if (raw && raw !== 'null' && raw !== 'undefined') {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            stored = parsed;
+                            break;
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            if (!stored) {
+                window.location.replace('../../login.html');
+                return false;
+            }
+
+            currentUser.id = String(stored.teacher_id || stored.teacher_code || stored.username || stored.id || 'TEACHER').trim();
+            currentUser.name = stored.name || stored.full_name || `${stored.prefix || ''}${stored.first_name || ''} ${stored.last_name || ''}`.trim() || 'ครูผู้สอน';
+            currentUser.role = String(stored.role || 'teacher').toLowerCase();
+
+            if (db && currentUser.id) {
+                const { data: tch } = await db
+                    .from('teachers')
+                    .select('*')
+                    .or(`teacher_id.eq.${currentUser.id},username.eq.${currentUser.id}`)
+                    .maybeSingle();
+
+                if (tch) {
+                    currentUser.id = String(tch.teacher_id || tch.username || currentUser.id);
+                    currentUser.name = `${tch.prefix || ''}${tch.first_name || ''} ${tch.last_name || ''}`.trim() || currentUser.name;
+                    if (Array.isArray(tch.advisor_rooms)) currentUser.advisor_rooms = tch.advisor_rooms;
+                    else if (tch.advisor_room) currentUser.advisor_rooms = [tch.advisor_room];
+                }
+            }
+
+            const isAdmin = ['admin', 'super_admin', 'academic'].includes(currentUser.role);
+            document.getElementById('userDisplayInfo').innerHTML = `<i class="fa-solid fa-user-tie mr-1"></i> ${currentUser.name}`;
+            document.getElementById('roleStatusBadge').innerText = isAdmin ? '🛡️ ผู้ดูแลระบบ (แก้ไขได้ทุกกิจกรรม)' : '👩‍🏫 ครูผู้รับผิดชอบกิจกรรม';
+            return true;
+        }
+
+        window.switchViewMode = function(mode) {
+            viewMode = mode;
+            const tabAll = document.getElementById('tabALL');
+            const tabMine = document.getElementById('tabMINE');
+
+            if (mode === 'ALL') {
+                tabAll.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-indigo-900 text-white shadow-sm";
+                tabMine.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-600 hover:bg-slate-100";
+                document.getElementById('bNavALL')?.classList.add('active');
+                document.getElementById('bNavMINE')?.classList.remove('active');
+            } else {
+                tabMine.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-indigo-900 text-white shadow-sm";
+                tabAll.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-600 hover:bg-slate-100";
+                document.getElementById('bNavMINE')?.classList.add('active');
+                document.getElementById('bNavALL')?.classList.remove('active');
+            }
+            window.renderEventsList();
+        };
+
+        async function loadAllEvents() {
+            const container = document.getElementById('eventsGridContainer');
+            container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 font-bold"><i class="fa-solid fa-spinner fa-spin text-indigo-600 mr-2"></i> กำลังโหลดข้อมูลกิจกรรม...</div>`;
+
+            try {
+                const { data, error } = await db
+                    .from('school_events')
+                    .select('*')
+                    .order('event_date', { ascending: true });
+
+                if (error) throw error;
+                allEventsList = data || [];
+
+                document.getElementById('countAllEvents').innerText = allEventsList.length;
+                document.getElementById('countMyEvents').innerText = allEventsList.filter(e => e.creator_id === currentUser.id).length;
+
+                window.renderEventsList();
+            } catch (err) {
+                container.innerHTML = `<div class="col-span-full bg-rose-50 text-rose-700 p-6 rounded-2xl border border-rose-200 text-center font-bold">เกิดข้อผิดพลาด: ${err.message}</div>`;
+            }
+        }
+
+        window.renderEventsList = function() {
+            const container = document.getElementById('eventsGridContainer');
+            const keyword = (document.getElementById('searchEventInput').value || '').trim().toLowerCase();
+            const typeFilter = document.getElementById('filterTypeSelect').value;
+            const isAdmin = ['admin', 'super_admin', 'academic'].includes(currentUser.role);
+
+            const filtered = allEventsList.filter(ev => {
+                if (viewMode === 'MINE' && ev.creator_id !== currentUser.id) return false;
+                if (typeFilter !== 'ALL' && ev.event_type !== typeFilter) return false;
+                if (keyword) {
+                    const txt = `${ev.title || ''} ${ev.organizer_group || ''} ${ev.creator_name || ''} ${ev.location || ''}`.toLowerCase();
+                    return txt.includes(keyword);
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white p-8 rounded-2xl border-2 border-dashed border-slate-300 text-center space-y-3">
+                        <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center text-2xl mx-auto">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </div>
+                        <h3 class="font-extrabold text-slate-800 text-base">ยังไม่มีรายการกิจกรรมในหมวดนี้</h3>
+                        <p class="text-xs sm:text-sm text-slate-500">ครูผู้รับผิดชอบและแอดมินสามารถกดปุ่มด้านล่างเพื่อเพิ่มวันสำคัญหรือกิจกรรมได้ทันที</p>
+                        <button type="button" onclick="window.openEventFormModal()" class="bg-indigo-900 hover:bg-indigo-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl inline-flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i> สร้างกิจกรรมวันสำคัญ
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(ev => {
+                const meta = EVENT_TYPE_META[ev.event_type] || EVENT_TYPE_META.CEREMONY;
+                const dateObj = new Date(ev.event_date);
+                const dateThai = dateObj.toLocaleDateString('th-TH', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+                const endThai = ev.end_date && ev.end_date !== ev.event_date
+                    ? ' - ' + new Date(ev.end_date).toLocaleDateString('th-TH', { month: 'short', day: 'numeric' })
+                    : '';
+
+                const canEdit = isAdmin || ev.creator_id === currentUser.id;
+                const gradesText = (ev.target_grades || []).join(', ') || 'ทั้งโรงเรียน';
+
+                return `
+                    <div class="bg-white rounded-2xl border-2 border-slate-200 hover:border-indigo-300 transition p-4 flex flex-col justify-between shadow-xs space-y-3">
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap justify-between items-center gap-1.5">
+                                <span class="text-xs font-extrabold border px-2.5 py-0.5 rounded-full ${meta.badgeClass}">
+                                    ${meta.icon} ${meta.label}
+                                </span>
+                                <span class="text-xs font-extrabold text-indigo-900 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md">
+                                    📅 ${dateThai}${endThai}
+                                </span>
+                            </div>
+
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${ev.title}</h3>
+                            <p class="text-xs text-slate-600 font-semibold">
+                                ผู้รับผิดชอบ: <span class="text-indigo-800">${ev.organizer_group || ev.creator_name}</span>
+                            </p>
+
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 text-xs space-y-1 text-slate-700 font-medium">
+                                <div class="flex items-center gap-1.5"><i class="fa-solid fa-users text-indigo-600 w-4"></i> <span>กลุ่มเป้าหมาย: <strong>${gradesText}</strong></span></div>
+                                <div class="flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-rose-600 w-4"></i> <span>สถานที่: <strong>${ev.location || 'โรงเรียนบัวเชดวิทยา'}</strong></span></div>
+                                ${ev.suspend_classes ? `<div class="text-rose-700 font-extrabold"><i class="fa-solid fa-ban mr-1"></i> งดการเรียนการสอนในตารางปกติ</div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                            ${ev.require_attendance ? `
+                                <button type="button" onclick="window.openAttendanceModal('${ev.id}')" class="flex-1 bg-indigo-900 hover:bg-indigo-800 text-white text-xs sm:text-sm font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-clipboard-user"></i> เช็คชื่อเข้าร่วม / ดูสรุป
+                                </button>
+                            ` : `
+                                <span class="flex-1 text-center text-xs font-bold text-slate-500 bg-slate-100 py-2 px-3 rounded-xl">
+                                    ไม่ต้องเช็คชื่อเข้าร่วม
+                                </span>
+                            `}
+
+                            ${canEdit ? `
+                                <button type="button" onclick="window.editEvent('${ev.id}')" title="แก้ไขกิจกรรม" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 p-2 rounded-xl cursor-pointer">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" onclick="window.deleteEvent('${ev.id}', '${ev.title.replace(/'/g, "\\'")}')" title="ลบกิจกรรม" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 p-2 rounded-xl cursor-pointer">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.openEventFormModal = function(ev = null) {
+            document.getElementById('eventForm').reset();
+            document.getElementById('editEventId').value = ev ? ev.id : '';
+            document.getElementById('eventModalTitle').innerText = ev ? 'แก้ไขกิจกรรมวันสำคัญ' : 'สร้างกิจกรรมวันสำคัญใหม่';
+
+            if (ev) {
+                document.getElementById('inpEventTitle').value = ev.title || '';
+                document.getElementById('inpEventType').value = ev.event_type || 'CEREMONY';
+                document.getElementById('inpOrganizerGroup').value = ev.organizer_group || '';
+                document.getElementById('inpEventDate').value = ev.event_date || '';
+                document.getElementById('inpEndDate').value = ev.end_date || '';
+                document.getElementById('inpLocation').value = ev.location || '';
+                document.getElementById('inpEventDesc').value = ev.description || '';
+                document.getElementById('chkRequireAttendance').checked = !!ev.require_attendance;
+                document.getElementById('chkSuspendClasses').checked = !!ev.suspend_classes;
+
+                const gSet = new Set(ev.target_grades || []);
+                document.querySelectorAll('.grade-cb').forEach(cb => cb.checked = gSet.has(cb.value));
+            } else {
+                document.getElementById('inpEventDate').value = new Date().toISOString().split('T')[0];
+                window.selectPresetGrades('ALL');
+            }
+
+            document.getElementById('eventFormModal').style.display = 'flex';
+        };
+
+        window.closeEventFormModal = function() {
+            document.getElementById('eventFormModal').style.display = 'none';
+        };
+
+        window.onEventTypeChange = function() {
+            const type = document.getElementById('inpEventType').value;
+            if (type === 'HOLIDAY') {
+                document.getElementById('chkRequireAttendance').checked = false;
+                document.getElementById('chkSuspendClasses').checked = true;
+            } else {
+                document.getElementById('chkRequireAttendance').checked = true;
+            }
+        };
+
+        window.selectPresetGrades = function(mode) {
+            document.querySelectorAll('.grade-cb').forEach(cb => {
+                if (mode === 'ALL') cb.checked = true;
+                else if (mode === 'JUNIOR') cb.checked = ['ม.1', 'ม.2', 'ม.3'].includes(cb.value);
+                else if (mode === 'SENIOR') cb.checked = ['ม.4', 'ม.5', 'ม.6'].includes(cb.value);
+            });
+        };
+
+        window.editEvent = function(id) {
+            const ev = allEventsList.find(x => x.id === id);
+            if (ev) window.openEventFormModal(ev);
+        };
+
+        window.handleSaveEvent = async function(e) {
+            e.preventDefault();
+            const grades = Array.from(document.querySelectorAll('.grade-cb:checked')).map(cb => cb.value);
+            if (grades.length === 0) {
+                alert('กรุณาเลือกระดับชั้นที่เข้าร่วมอย่างน้อย 1 ระดับชั้นครับ');
+                return;
+            }
+
+            const btn = document.getElementById('btnSubmitEvent');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...`;
+
+            try {
+                const editId = document.getElementById('editEventId').value;
+                const payload = {
+                    academic_year: DEFAULT_ACADEMIC_YEAR,
+                    semester: DEFAULT_SEMESTER,
+                    title: document.getElementById('inpEventTitle').value.trim(),
+                    event_type: document.getElementById('inpEventType').value,
+                    organizer_group: document.getElementById('inpOrganizerGroup').value.trim() || currentUser.name,
+                    event_date: document.getElementById('inpEventDate').value,
+                    end_date: document.getElementById('inpEndDate').value || null,
+                    location: document.getElementById('inpLocation').value.trim(),
+                    target_grades: grades,
+                    require_attendance: document.getElementById('chkRequireAttendance').checked,
+                    suspend_classes: document.getElementById('chkSuspendClasses').checked,
+                    description: document.getElementById('inpEventDesc').value.trim()
+                };
+
+                if (editId) {
+                    const { error } = await db.from('school_events').update(payload).eq('id', editId);
+                    if (error) throw error;
+                } else {
+                    payload.creator_id = currentUser.id;
+                    payload.creator_name = currentUser.name;
+                    const { error } = await db.from('school_events').insert([payload]);
+                    if (error) throw error;
+                }
+
+                window.closeEventFormModal();
+                await loadAllEvents();
+            } catch (err) {
+                alert('บันทึกไม่สำเร็จ: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-save"></i> บันทึกกิจกรรม`;
+            }
+        };
+
+        window.deleteEvent = async function(id, title) {
+            if (!confirm(`ยืนยันลบกิจกรรม "${title}" ใช่หรือไม่?\n(ข้อมูลเช็คชื่อของกิจกรรมนี้จะถูกลบด้วย)`)) return;
+            try {
+                const { error } = await db.from('school_events').delete().eq('id', id);
+                if (error) throw error;
+                await loadAllEvents();
+            } catch (err) {
+                alert('ลบไม่สำเร็จ: ' + err.message);
+            }
+        };
+
+        // --- ระบบเช็คชื่อเข้าร่วมกิจกรรม ---
+        window.openAttendanceModal = async function(eventId) {
+            activeAttendanceEvent = allEventsList.find(x => x.id === eventId);
+            if (!activeAttendanceEvent) return;
+
+            document.getElementById('attModalTitle').innerText = activeAttendanceEvent.title;
+            document.getElementById('attModalSubtitle').innerText = `วันที่ ${activeAttendanceEvent.event_date} • ผู้รับผิดชอบ: ${activeAttendanceEvent.organizer_group || activeAttendanceEvent.creator_name}`;
+
+            const roomSel = document.getElementById('attClassroomSelect');
+            roomSel.innerHTML = `<option value="">กำลังโหลดรายชื่อห้องเรียน...</option>`;
+            document.getElementById('attendanceModal').style.display = 'flex';
+
+            const { data: roomsData } = await db
+                .from('students')
+                .select('classroom')
+                .not('classroom', 'is', null);
+
+            const targetSet = new Set(activeAttendanceEvent.target_grades || []);
+            const uniqueRooms = [...new Set((roomsData || []).map(r => r.classroom).filter(Boolean))]
+                .filter(room => targetSet.size === 0 || targetSet.has(room.split('/')[0]))
+                .sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+
+            roomSel.innerHTML = uniqueRooms.map(r => {
+                const isAdvisor = currentUser.advisor_rooms.includes(r);
+                return `<option value="${r}" ${isAdvisor ? 'selected' : ''}>ห้อง ${r} ${isAdvisor ? '(ห้องในที่ปรึกษา)' : ''}</option>`;
+            }).join('');
+
+            if (uniqueRooms.length > 0) {
+                await window.loadStudentsForAttendance();
+            }
+        };
+
+        window.closeAttendanceModal = function() {
+            document.getElementById('attendanceModal').style.display = 'none';
+        };
+
+        window.loadStudentsForAttendance = async function() {
+            const classroom = document.getElementById('attClassroomSelect').value;
+            const tbody = document.getElementById('attStudentTableBody');
+            if (!classroom || !activeAttendanceEvent) return;
+
+            tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> กำลังโหลดรายชื่อนักเรียนห้อง ${classroom}...</td></tr>`;
+
+            const [{ data: students }, { data: existingAtt }] = await Promise.all([
+                db.from('students').select('student_id, student_code, prefix, first_name, last_name, classroom').eq('classroom', classroom).order('student_id', { ascending: true }),
+                db.from('event_attendance').select('*').eq('event_id', activeAttendanceEvent.id).eq('classroom', classroom)
+            ]);
+
+            currentRoomStudents = students || [];
+            attendanceStatusMap = {};
+
+            const savedMap = {};
+            (existingAtt || []).forEach(a => { savedMap[a.student_id] = a.status; });
+
+            currentRoomStudents.forEach(s => {
+                const sid = String(s.student_id || s.student_code);
+                attendanceStatusMap[sid] = savedMap[sid] || 'present';
+            });
+
+            renderAttendanceTable();
+        };
+
+        function renderAttendanceTable() {
+            const tbody = document.getElementById('attStudentTableBody');
+            if (currentRoomStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">ไม่พบรายชื่อนักเรียนในห้องนี้</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = currentRoomStudents.map((s, idx) => {
+                const sid = String(s.student_id || s.student_code);
+                const fullName = `${s.prefix || ''}${s.first_name || ''} ${s.last_name || ''}`.trim();
+                const st = attendanceStatusMap[sid] || 'present';
+
+                const btnStyle = (val, activeColor) => st === val
+                    ? `${activeColor} text-white font-extrabold shadow-xs`
+                    : `bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold`;
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2 text-center font-bold text-slate-500">${idx + 1}</td>
+                        <td class="p-2 font-bold text-indigo-900">${sid}</td>
+                        <td class="p-2 font-bold text-slate-900">${fullName}</td>
+                        <td class="p-2 text-center">
+                            <div class="inline-flex gap-1">
+                                <button type="button" onclick="window.setStudentAttStatus('${sid}', 'present')" class="px-2.5 py-1 rounded-lg text-xs cursor-pointer ${btnStyle('present', 'bg-emerald-600')}">เข้าร่วม</button>
+                                <button type="button" onclick="window.setStudentAttStatus('${sid}', 'absent')" class="px-2.5 py-1 rounded-lg text-xs cursor-pointer ${btnStyle('absent', 'bg-rose-600')}">ขาด</button>
+                                <button type="button" onclick="window.setStudentAttStatus('${sid}', 'leave')" class="px-2.5 py-1 rounded-lg text-xs cursor-pointer ${btnStyle('leave', 'bg-amber-500')}">ลา</button>
+                                <button type="button" onclick="window.setStudentAttStatus('${sid}', 'sick')" class="px-2.5 py-1 rounded-lg text-xs cursor-pointer ${btnStyle('sick', 'bg-sky-600')}">ป่วย</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            updateAttendanceCounters();
+        }
+
+        window.setStudentAttStatus = function(sid, status) {
+            attendanceStatusMap[sid] = status;
+            renderAttendanceTable();
+        };
+
+        window.markAllPresent = function() {
+            Object.keys(attendanceStatusMap).forEach(sid => { attendanceStatusMap[sid] = 'present'; });
+            renderAttendanceTable();
+        };
+
+        function updateAttendanceCounters() {
+            const vals = Object.values(attendanceStatusMap);
+            document.getElementById('cntPresent').innerText = vals.filter(v => v === 'present').length;
+            document.getElementById('cntAbsent').innerText = vals.filter(v => v === 'absent').length;
+            document.getElementById('cntLeave').innerText = vals.filter(v => v === 'leave').length;
+            document.getElementById('cntSick').innerText = vals.filter(v => v === 'sick').length;
+        }
+
+        window.saveAttendanceRecords = async function() {
+            if (!activeAttendanceEvent || currentRoomStudents.length === 0) return;
+            const btn = document.getElementById('btnSaveAttendance');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...`;
+
+            try {
+                const classroom = document.getElementById('attClassroomSelect').value;
+                const rows = currentRoomStudents.map(s => {
+                    const sid = String(s.student_id || s.student_code);
+                    return {
+                        event_id: activeAttendanceEvent.id,
+                        student_id: sid,
+                        student_name: `${s.prefix || ''}${s.first_name || ''} ${s.last_name || ''}`.trim(),
+                        classroom: classroom,
+                        status: attendanceStatusMap[sid] || 'present',
+                        checked_by_id: currentUser.id,
+                        checked_by_name: currentUser.name,
+                        updated_at: new Date().toISOString()
+                    };
+                });
+
+                const { error } = await db
+                    .from('event_attendance')
+                    .upsert(rows, { onConflict: 'event_id,student_id' });
+
+                if (error) throw error;
+                alert(`✅ บันทึกการเช็คชื่อห้อง ${classroom} เรียบร้อยแล้ว`);
+            } catch (err) {
+                alert('บันทึกไม่สำเร็จ: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-save"></i> บันทึกการเช็คชื่อ`;
+            }
+        };
+
+        window.exportEventAttendanceCSV = async function() {
+            if (!activeAttendanceEvent) return;
+            const { data } = await db
+                .from('event_attendance')
+                .select('*')
+                .eq('event_id', activeAttendanceEvent.id)
+                .order('classroom', { ascending: true })
+                .order('student_id', { ascending: true });
+
+            if (!data || data.length === 0) {
+                alert('ยังไม่มีข้อมูลการเช็คชื่อในกิจกรรมนี้ครับ');
+                return;
+            }
+
+            const statusThai = { present: 'เข้าร่วม', absent: 'ขาด', leave: 'ลา', sick: 'ป่วย' };
+            const headers = ['ลำดับ', 'รหัสนักเรียน', 'ชื่อ-สกุล', 'ห้องเรียน', 'สถานะ', 'ผู้บันทึก'];
+            const rows = data.map((r, i) => [
+                i + 1,
+                `"${r.student_id}"`,
+                `"${r.student_name || ''}"`,
+                `"${r.classroom || ''}"`,
+                `"${statusThai[r.status] || r.status}"`,
+                `"${r.checked_by_name || ''}"`
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `รายงานกิจกรรม_${activeAttendanceEvent.title}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        window.handleLogout = async function() {
+            if (confirm('คุณต้องการออกจากระบบใช่หรือไม่?')) {
+                if (db?.auth) await db.auth.signOut();
+                localStorage.clear();
+                sessionStorage.clear();
+                window.location.replace('../../login.html');
+            }
+        };
+
+        (async () => {
+            const ok = await initUserSession();
+            if (!ok) return;
+            await loadAllEvents();
+        })();
+    </script>
+</body>
+</html>
