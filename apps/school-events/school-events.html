@@ -131,7 +131,10 @@
             </div>
 
             <div class="bg-indigo-950/90 border-t border-indigo-800/70 mt-1.5 pt-1.5 px-1 flex justify-between items-center text-xs md:text-sm gap-2">
-                <span id="userDisplayInfo" class="font-semibold text-emerald-400 truncate">กำลังตรวจสอบสิทธิ์...</span>
+                <div id="userDisplayInfo" class="font-semibold text-emerald-400 flex items-center gap-2 min-w-0 truncate">
+                    <i class="fa-solid fa-spinner fa-spin text-amber-300"></i>
+                    <span>กำลังตรวจสอบสิทธิ์...</span>
+                </div>
                 <span id="roleStatusBadge" class="bg-indigo-900/90 px-2.5 py-0.5 rounded-md border border-indigo-700/80 text-amber-300 text-xs font-bold shrink-0">
                     ภาคเรียนที่ 1/2569
                 </span>
@@ -409,7 +412,7 @@
         async function initUserSession() {
             const possibleKeys = ['bcw_user_session', 'bcw_user', 'user_session', 'currentUser'];
             let stored = null;
-
+        
             for (const key of possibleKeys) {
                 const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
                 if (raw && raw !== 'null' && raw !== 'undefined') {
@@ -422,33 +425,66 @@
                     } catch (e) {}
                 }
             }
-
+        
             if (!stored) {
                 window.location.replace('../../login.html');
                 return false;
             }
-
-            currentUser.id = String(stored.teacher_id || stored.teacher_code || stored.username || stored.id || 'TEACHER').trim();
+        
+            currentUser.id = String(stored.teacher_id || stored.teacher_code || stored.username || stored.user_id || stored.id || 'TEACHER').trim();
             currentUser.name = stored.name || stored.full_name || `${stored.prefix || ''}${stored.first_name || ''} ${stored.last_name || ''}`.trim() || 'ครูผู้สอน';
             currentUser.role = String(stored.role || 'teacher').toLowerCase();
-
-            if (db && currentUser.id) {
-                const { data: tch } = await db
-                    .from('teachers')
-                    .select('*')
-                    .or(`teacher_id.eq.${currentUser.id},username.eq.${currentUser.id}`)
-                    .maybeSingle();
-
-                if (tch) {
-                    currentUser.id = String(tch.teacher_id || tch.username || currentUser.id);
-                    currentUser.name = `${tch.prefix || ''}${tch.first_name || ''} ${tch.last_name || ''}`.trim() || currentUser.name;
-                    if (Array.isArray(tch.advisor_rooms)) currentUser.advisor_rooms = tch.advisor_rooms;
-                    else if (tch.advisor_room) currentUser.advisor_rooms = [tch.advisor_room];
+            let userAvatar = stored.avatar || stored.avatar_url || stored.photo_url || stored.picture_url || '';
+        
+            // ดึงข้อมูลและรูปโปรไฟล์จากตาราง users และ teachers แบบปลอดภัย (ไม่เกิด Error 400)
+            if (db) {
+                try {
+                    const [{ data: usersList }, { data: teachersList }] = await Promise.all([
+                        db.from('users').select('*'),
+                        db.from('teachers').select('*')
+                    ]);
+        
+                    const matchId = currentUser.id.toUpperCase();
+                    const cleanName = currentUser.name.replace(/^(นางสาว|ว่าที่ร้อยตรี|นาย|นาง|ครู)\s*/g, '').replace(/\s+/g, '');
+        
+                    const matchedTeacher = (teachersList || []).find(t => {
+                        const codes = [t.teacher_id, t.teacher_code, t.code, t.username, t.id].map(x => String(x || '').trim().toUpperCase());
+                        const tName = `${t.first_name || t.teacher_name || ''}${t.last_name || ''}`.replace(/\s+/g, '');
+                        return codes.includes(matchId) || (cleanName && tName && (tName.includes(cleanName) || cleanName.includes(tName)));
+                    });
+        
+                    const matchedUser = (usersList || []).find(u => {
+                        const codes = [u.username, u.user_id, u.ref_id, u.teacher_id, u.id].map(x => String(x || '').trim().toUpperCase());
+                        const uName = String(u.full_name || u.name || '').replace(/^(นางสาว|ว่าที่ร้อยตรี|นาย|นาง|ครู)\s*/g, '').replace(/\s+/g, '');
+                        return codes.includes(matchId) || (cleanName && uName && (uName.includes(cleanName) || cleanName.includes(uName)));
+                    });
+        
+                    if (matchedTeacher) {
+                        currentUser.id = String(matchedTeacher.teacher_id || matchedTeacher.teacher_code || matchedTeacher.username || currentUser.id);
+                        const fullName = `${matchedTeacher.prefix || ''}${matchedTeacher.first_name || matchedTeacher.teacher_name || ''} ${matchedTeacher.last_name || ''}`.trim();
+                        if (fullName) currentUser.name = fullName;
+                        userAvatar = matchedTeacher.avatar_url || matchedTeacher.photo_url || matchedTeacher.image_url || userAvatar;
+        
+                        if (Array.isArray(matchedTeacher.advisor_rooms)) currentUser.advisor_rooms = matchedTeacher.advisor_rooms;
+                        else if (matchedTeacher.advisor_room) currentUser.advisor_rooms = [matchedTeacher.advisor_room];
+                    }
+        
+                    if (matchedUser) {
+                        userAvatar = matchedUser.avatar_url || matchedUser.photo_url || matchedUser.picture_url || userAvatar;
+                    }
+                } catch (e) {
+                    console.warn('Profile lookup notice:', e);
                 }
             }
-
+        
+            const defaultAvatar = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+            const finalAvatar = userAvatar || defaultAvatar;
             const isAdmin = ['admin', 'super_admin', 'academic'].includes(currentUser.role);
-            document.getElementById('userDisplayInfo').innerHTML = `<i class="fa-solid fa-user-tie mr-1"></i> ${currentUser.name}`;
+        
+            document.getElementById('userDisplayInfo').innerHTML = `
+                <img src="${finalAvatar}" alt="Profile" class="w-7 h-7 rounded-full object-cover border-2 border-amber-400 bg-white shadow-xs shrink-0" onerror="this.src='${defaultAvatar}'">
+                <span class="truncate font-bold text-amber-300">${currentUser.name}</span>
+            `;
             document.getElementById('roleStatusBadge').innerText = isAdmin ? '🛡️ ผู้ดูแลระบบ (แก้ไขได้ทุกกิจกรรม)' : '👩‍🏫 ครูผู้รับผิดชอบกิจกรรม';
             return true;
         }
