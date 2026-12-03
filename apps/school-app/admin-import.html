@@ -49,9 +49,9 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-xl font-extrabold text-amber-400 tracking-wide uppercase">BCW ADMIN CONSOLE</h1>
-                        <span class="bg-amber-400/20 text-amber-300 border border-amber-400/50 text-[10px] font-bold px-2 py-0.5 rounded-full">v2.5 Smart Schedule</span>
+                        <span class="bg-amber-400/20 text-amber-300 border border-amber-400/50 text-[10px] font-bold px-2 py-0.5 rounded-full">v2.6 Activity &amp; Attendance</span>
                     </div>
-                    <p class="text-xs text-indigo-200">ศูนย์นำเข้าข้อมูล Excel/PDF/รูปภาพ • จัดการตารางสอนกลางเทอม • กำหนดสิทธิ์ผู้ใช้งาน</p>
+                    <p class="text-xs text-indigo-200">ศูนย์นำเข้าข้อมูล Excel/PDF/รูปภาพ • เพิ่มรายวิชา/กิจกรรมเสริม • เช็คชื่อกิจกรรม • กำหนดสิทธิ์</p>
                 </div>
             </div>
 
@@ -107,29 +107,133 @@
             </div>
         </section>
 
-        <!-- แถบเมนูหลัก 5 โหมดการทำงาน -->
+        <!-- แถบเมนูหลัก 6 โหมดการทำงาน -->
         <nav class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             <button type="button" id="btnTabSchedules" onclick="window.switchAdminTab('schedules')" class="tab-btn active shrink-0 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
-                <i class="fa-solid fa-file-pdf text-rose-500"></i> 1. ตารางเรียน/สอน (PDF &amp; รูปภาพ)
+                <i class="fa-solid fa-file-pdf text-rose-500"></i> 1. ตารางเรียน &amp; เพิ่มวิชา/กิจกรรม
+            </button>
+            <button type="button" id="btnTabActivityCheck" onclick="window.switchAdminTab('activityCheck')" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
+                <i class="fa-solid fa-clipboard-check text-emerald-600"></i> 2. เช็คชื่อกิจกรรม / รายวิชาพิเศษ
             </button>
             <button type="button" id="btnTabImport" onclick="window.switchAdminTab('import')" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
-                <i class="fa-solid fa-file-excel text-emerald-500"></i> 2. นำเข้า Excel / CSV
+                <i class="fa-solid fa-file-excel text-emerald-500"></i> 3. นำเข้า Excel / CSV
             </button>
             <button type="button" id="btnTabStudents" onclick="window.switchAdminTab('students')" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
-                <i class="fa-solid fa-users-gear text-indigo-500"></i> 3. จัดการนักเรียน &amp; ครูที่ปรึกษา
+                <i class="fa-solid fa-users-gear text-indigo-500"></i> 4. จัดการนักเรียน &amp; ครูที่ปรึกษา
             </button>
             <button type="button" id="btnTabStaff" onclick="window.switchAdminTab('staff')" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
-                <i class="fa-solid fa-user-shield text-amber-500"></i> 4. จัดการครู &amp; สิทธิ์ผู้ใช้งาน
+                <i class="fa-solid fa-user-shield text-amber-500"></i> 5. จัดการครู &amp; สิทธิ์ผู้ใช้งาน
             </button>
             <button type="button" id="btnTabAvatars" onclick="window.switchAdminTab('avatars')" class="tab-btn shrink-0 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
-                <i class="fa-solid fa-camera text-sky-500"></i> 5. อัปโหลดรูปโปรไฟล์
+                <i class="fa-solid fa-camera text-sky-500"></i> 6. อัปโหลดรูปโปรไฟล์
             </button>
         </nav>
 
-        <!-- ==================== TAB 1 (NEW): ตารางเรียน/สอนจาก PDF & รูปภาพ + เปลี่ยนครูกลางเทอม ==================== -->
+        <!-- ==================== TAB 1: ตารางเรียน/สอน + เพิ่มรายวิชา/กิจกรรมทีละรายการ ==================== -->
         <section id="panelSchedules" class="space-y-6">
 
-            <!-- ส่วนที่ 1A: อัปโหลด PDF หรือรูปภาพตารางสอน/ตารางเรียน -->
+            <!-- ส่วนที่ 1A (ใหม่): เพิ่มรายวิชา / กิจกรรมเสริมทีละรายการ (เสาธง ลูกเสือ กีฬาสี คริสต์มาส ฯลฯ) -->
+            <div class="bg-white rounded-3xl border-2 border-emerald-300 p-5 sm:p-7 shadow-sm space-y-4">
+                <div class="flex flex-wrap justify-between items-start gap-3 border-b border-slate-100 pb-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-folder-plus"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">เพิ่มรายวิชา / กิจกรรมเสริมทีละรายการ (สำหรับเช็คชื่อหน้าเสาธง &amp; กิจกรรมโรงเรียน)</h2>
+                            <p class="text-xs text-slate-600 mt-0.5">สร้างรายวิชาหรือกิจกรรมที่ไม่มีในไฟล์รูปตารางเรียน เช่น <strong>กิจกรรมหน้าเสาธง, ลูกเสือ, กีฬาสี, วันคริสต์มาส</strong> เพื่อให้ครูและผู้ดูแลเช็คชื่อได้ทันที</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.switchAdminTab('activityCheck')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-clipboard-check"></i> ไปหน้าเช็คชื่อกิจกรรม
+                    </button>
+                </div>
+
+                <!-- ปุ่มเลือกเทมเพลตกิจกรรมด่วน -->
+                <div class="space-y-1.5">
+                    <span class="text-xs font-bold text-slate-600 block">เลือกเทมเพลตด่วน (คลิกเพื่อเติมข้อมูลอัตโนมัติ):</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="window.applyActivityPreset('flag')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold cursor-pointer">🇹🇭 กิจกรรมหน้าเสาธง</button>
+                        <button type="button" onclick="window.applyActivityPreset('scout')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold cursor-pointer">⛺ ลูกเสือ-เนตรนารี</button>
+                        <button type="button" onclick="window.applyActivityPreset('sports')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 text-xs font-bold cursor-pointer">🏆 กิจกรรมกีฬาสี</button>
+                        <button type="button" onclick="window.applyActivityPreset('christmas')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 text-xs font-bold cursor-pointer">🎄 กิจกรรมวันคริสต์มาส</button>
+                        <button type="button" onclick="window.applyActivityPreset('homeroom')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-xs font-bold cursor-pointer">🏫 กิจกรรมโฮมรูม</button>
+                        <button type="button" onclick="window.applyActivityPreset('other')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">✏️ กิจกรรมอื่นๆ / วิชาเพิ่มเติม</button>
+                    </div>
+                </div>
+
+                <form onsubmit="window.saveSingleCourseOrActivity(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1 text-xs sm:text-sm">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">รหัสวิชา / รหัสกิจกรรม *</label>
+                        <input type="text" id="singleCourseCode" value="ACT-001" required placeholder="เช่น ACT-001 หรือ ว22104" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-indigo-900 outline-none focus:border-indigo-600">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อวิชา / ชื่อกิจกรรม *</label>
+                        <input type="text" id="singleSubjectName" value="กิจกรรมหน้าเสาธง" required placeholder="ระบุชื่อวิชาหรือชื่อกิจกรรม เช่น กิจกรรมวันคริสต์มาส" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 outline-none focus:border-indigo-600">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ประเภท</label>
+                        <select id="singleCourseType" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 outline-none">
+                            <option value="ACTIVITY">🎯 กิจกรรมเสริม / กิจกรรมโรงเรียน</option>
+                            <option value="REGULAR">📚 รายวิชาปกติ / วิชาเพิ่มเติม</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ขอบเขตห้องเรียนที่เข้าร่วม *</label>
+                        <select id="singleTargetScope" onchange="window.toggleSingleRoomInput()" class="w-full p-2.5 bg-amber-50 border border-amber-300 rounded-xl font-bold text-amber-950 outline-none">
+                            <option value="SINGLE_ROOM">ระบุห้องเรียนเฉพาะ (1 ห้อง)</option>
+                            <option value="ALL_SCHOOL">🏫 ทั้งโรงเรียน (สร้างให้ทุกห้อง ม.1–ม.6)</option>
+                            <option value="GRADE_1">ระดับชั้น ม.1 ทุกห้อง</option>
+                            <option value="GRADE_2">ระดับชั้น ม.2 ทุกห้อง</option>
+                            <option value="GRADE_3">ระดับชั้น ม.3 ทุกห้อง</option>
+                            <option value="GRADE_4">ระดับชั้น ม.4 ทุกห้อง</option>
+                            <option value="GRADE_5">ระดับชั้น ม.5 ทุกห้อง</option>
+                            <option value="GRADE_6">ระดับชั้น ม.6 ทุกห้อง</option>
+                        </select>
+                    </div>
+
+                    <div id="singleRoomBox">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">เลือกห้องเรียน *</label>
+                        <select id="singleClassroomSelect" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 outline-none">
+                            <option value="ม.1/1">ม.1/1</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">วัน และ คาบเรียน</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <select id="singleDaySelect" class="p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 outline-none">
+                                <option value="ทุกวัน">ทุกวัน (จ.-ศ.)</option>
+                                <option value="จันทร์">วันจันทร์</option>
+                                <option value="อังคาร">วันอังคาร</option>
+                                <option value="พุธ">วันพุธ</option>
+                                <option value="พฤหัสบดี">วันพฤหัสบดี</option>
+                                <option value="ศุกร์">วันศุกร์</option>
+                            </select>
+                            <input type="number" id="singlePeriodInput" value="0" min="0" max="10" title="0 = เช้า/หน้าเสาธง" class="p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-center text-slate-800 outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ครูผู้รับผิดชอบ / ผู้สอน</label>
+                        <select id="singleTeacherSelect" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 outline-none">
+                            <option value="">-- ฝ่ายกิจการนักเรียน / ครูที่ปรึกษา --</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-4 pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+                        <span class="text-[11px] text-slate-500">💡 ระบบจะบันทึกเข้าทะเบียนรายวิชา (`subjects`) และตารางสอน (`schedules`) พร้อมเปิดให้เช็คชื่อทันที</span>
+                        <button type="submit" id="btnSaveSingleActivity" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-2.5 rounded-xl shadow transition text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-plus-circle"></i> บันทึกเพิ่มรายวิชา / กิจกรรม
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ส่วนที่ 1B: อัปโหลด PDF หรือรูปภาพตารางสอน/ตารางเรียน -->
             <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm space-y-5">
                 <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4">
                     <div>
@@ -167,13 +271,11 @@
                     </div>
                 </div>
 
-                <!-- แถบสถานะการประมวลผล PDF / OCR -->
                 <div id="scheduleParseStatus" class="hidden bg-indigo-50 border border-indigo-200 p-3.5 rounded-2xl text-xs font-bold text-indigo-900 flex items-center gap-2.5">
                     <i class="fa-solid fa-spinner fa-spin text-base text-indigo-600"></i>
                     <span id="scheduleParseStatusText">กำลังอ่านโครงสร้างตาราง...</span>
                 </div>
 
-                <!-- ตารางตรวจสอบข้อมูลก่อนกดบันทึก (Interactive Preview) -->
                 <div id="schedulePreviewContainer" class="hidden space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <div>
@@ -215,7 +317,7 @@
                 </div>
             </div>
 
-            <!-- ส่วนที่ 1B: เครื่องมือโอนย้ายรายวิชา / เปลี่ยนครูผู้สอนกลางเทอม -->
+            <!-- ส่วนที่ 1C: เครื่องมือโอนย้ายรายวิชา / เปลี่ยนครูผู้สอนกลางเทอม -->
             <div class="bg-white rounded-3xl border border-amber-300/80 p-5 sm:p-7 shadow-sm space-y-4">
                 <div class="flex items-start gap-3 border-b border-slate-100 pb-3">
                     <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">
@@ -256,7 +358,91 @@
 
         </section>
 
-        <!-- ==================== TAB 2: นำเข้าข้อมูล EXCEL / CSV ==================== -->
+        <!-- ==================== TAB 2 (ใหม่): เช็คชื่อกิจกรรม / รายวิชาพิเศษในหน้านี้ได้เลย ==================== -->
+        <section id="panelActivityCheck" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-emerald-600"></i> ระบบเช็คชื่อเข้าร่วมกิจกรรมและรายวิชาพิเศษ
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">เช็คชื่อกิจกรรมหน้าเสาธง ลูกเสือ กีฬาสี วันคริสต์มาส หรือรายวิชาเพิ่มเติม (ซิงก์ยอดกับหน้ากิจการนักเรียนทันที)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.markAllActivityStatus('present')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer">
+                        <i class="fa-solid fa-check-double mr-1"></i> เช็ค "มา" ทั้งหมด
+                    </button>
+                    <button type="button" id="btnSaveActivityAttendance" onclick="window.saveActivityAttendanceLogs()" class="bg-indigo-900 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold shadow cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i> บันทึกผลการเช็คชื่อ
+                    </button>
+                </div>
+            </div>
+
+            <!-- ตัวกรองเลือกวันที่ กิจกรรม และห้องเรียน -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">1. วันที่จัดกิจกรรม</label>
+                    <input type="date" id="attActivityDate" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">2. เลือกกิจกรรม / รายวิชา</label>
+                    <select id="attActivitySubjectSelect" onchange="window.onActivitySubjectChange()" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-indigo-900 outline-none">
+                        <option value="ACT-001||กิจกรรมหน้าเสาธง||0">🇹🇭 ACT-001 : กิจกรรมหน้าเสาธง</option>
+                        <option value="ACT-002||ลูกเสือ-เนตรนารี||8">⛺ ACT-002 : ลูกเสือ-เนตรนารี</option>
+                        <option value="ACT-003||กิจกรรมกีฬาสี||0">🏆 ACT-003 : กิจกรรมกีฬาสี</option>
+                        <option value="ACT-004||กิจกรรมวันคริสต์มาส||0">🎄 ACT-004 : กิจกรรมวันคริสต์มาส</option>
+                        <option value="ACT-005||กิจกรรมโฮมรูม||1">🏫 ACT-005 : กิจกรรมโฮมรูม</option>
+                        <option value="CUSTOM">✏️ ระบุชื่อกิจกรรมอื่นๆ เอง...</option>
+                    </select>
+                </div>
+
+                <div id="customActivityNameBox" class="hidden">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อกิจกรรมที่กำหนดเอง *</label>
+                    <input type="text" id="attCustomActivityName" placeholder="เช่น กิจกรรมวันแม่ / เข้าค่าย" class="w-full p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-xs sm:text-sm font-bold text-slate-900 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">3. เลือกห้องเรียน</label>
+                    <select id="attActivityClassroom" onchange="window.loadStudentsForActivityCheck()" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800 outline-none">
+                        <option value="">-- กำลังโหลดห้องเรียน --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">4. ค้นหานักเรียนด่วน (รหัส/ชื่อ)</label>
+                    <input type="text" id="attActivitySearch" oninput="window.renderActivityAttendanceTable()" placeholder="พิมพ์รหัส หรือ ชื่อนักเรียน..." class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-medium outline-none">
+                </div>
+            </div>
+
+            <!-- แถบสรุปยอดเรียลไทม์ของห้องที่กำลังเช็คชื่อ -->
+            <div class="grid grid-cols-5 gap-2 text-center text-xs font-extrabold">
+                <div class="bg-emerald-50 border border-emerald-200 py-2 rounded-xl text-emerald-800">มา: <span id="cntActPresent">0</span></div>
+                <div class="bg-amber-50 border border-amber-200 py-2 rounded-xl text-amber-800">สาย: <span id="cntActLate">0</span></div>
+                <div class="bg-rose-50 border border-rose-200 py-2 rounded-xl text-rose-800">ขาด: <span id="cntActAbsent">0</span></div>
+                <div class="bg-sky-50 border border-sky-200 py-2 rounded-xl text-sky-800">ลา: <span id="cntActLeave">0</span></div>
+                <div class="bg-purple-50 border border-purple-200 py-2 rounded-xl text-purple-800">หนี: <span id="cntActTruant">0</span></div>
+            </div>
+
+            <!-- ตารางรายชื่อนักเรียนสำหรับเช็คชื่อ -->
+            <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[600px]">
+                    <thead class="bg-indigo-950 text-white font-bold">
+                        <tr>
+                            <th class="py-3 px-3 text-center w-14">เลขที่</th>
+                            <th class="py-3 px-3 w-28">รหัสนักเรียน</th>
+                            <th class="py-3 px-3">ชื่อ - นามสกุล</th>
+                            <th class="py-3 px-3 text-center w-24">ห้อง</th>
+                            <th class="py-3 px-3 text-center">สถานะการเข้าร่วมกิจกรรม</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activityAttendanceTableBody" class="divide-y divide-slate-200 font-medium">
+                        <tr><td colspan="5" class="text-center py-8 text-slate-400">กรุณาเลือกห้องเรียนด้านบนเพื่อแสดงรายชื่อนักเรียน</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: นำเข้าข้อมูล EXCEL / CSV ==================== -->
         <section id="panelImport" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm space-y-6">
             <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4">
                 <div>
@@ -315,7 +501,7 @@
             </button>
         </section>
 
-        <!-- ==================== TAB 3: จัดการนักเรียนรายบุคคล & ครูที่ปรึกษา ==================== -->
+        <!-- ==================== TAB 4: จัดการนักเรียนรายบุคคล & ครูที่ปรึกษา ==================== -->
         <section id="panelStudents" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4">
                 <div>
@@ -365,7 +551,7 @@
             </div>
         </section>
 
-        <!-- ==================== TAB 4: จัดการครูและสิทธิ์ผู้ใช้งาน ==================== -->
+        <!-- ==================== TAB 5: จัดการครูและสิทธิ์ผู้ใช้งาน ==================== -->
         <section id="panelStaff" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-4">
                 <div>
@@ -414,7 +600,7 @@
             </div>
         </section>
 
-        <!-- ==================== TAB 5: อัปโหลดรูปโปรไฟล์ (BULK AVATARS) ==================== -->
+        <!-- ==================== TAB 6: อัปโหลดรูปโปรไฟล์ (BULK AVATARS) ==================== -->
         <section id="panelAvatars" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm space-y-5">
             <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-xs sm:text-sm space-y-1">
                 <p class="font-extrabold text-amber-900"><i class="fa-solid fa-lightbulb mr-1"></i> คำแนะนำในการอัปโหลดรูปภาพโปรไฟล์จำนวนมาก</p>
@@ -574,12 +760,15 @@
         let parsedScheduleScope = { mode: '', classroom: '', teacher_id: '', teacher_name: '', schedule_code: '' };
         let cachedTeachersList = [];
         let cachedSubjectsMap = new Map();
-        window.ACTIVE_TEACHER_TABLE = null;
+        let cachedUniqueClassrooms = [];
+        let activityCheckStudents = [];
+        let activityStatusMap = {};
 
         // 1. สลับแท็บการทำงานหลัก
         window.switchAdminTab = async function(tabName) {
             const map = {
                 schedules: ['btnTabSchedules', 'panelSchedules'],
+                activityCheck: ['btnTabActivityCheck', 'panelActivityCheck'],
                 import: ['btnTabImport', 'panelImport'],
                 students: ['btnTabStudents', 'panelStudents'],
                 staff: ['btnTabStaff', 'panelStaff'],
@@ -599,7 +788,13 @@
                 }
             });
 
-            if (tabName === 'schedules') await window.loadReferenceMasters();
+            if (tabName === 'schedules') {
+                await window.loadReferenceMasters();
+                await window.loadDynamicClassrooms();
+            }
+            if (tabName === 'activityCheck') {
+                await window.initActivityCheckTab();
+            }
             if (tabName === 'students') {
                 await window.loadDynamicClassrooms();
                 window.loadStudentsTable();
@@ -607,8 +802,310 @@
             if (tabName === 'staff') window.loadStaffTable();
         };
 
+        // 1.1 เทมเพลตด่วนสำหรับการเพิ่มรายวิชา / กิจกรรมทีละรายการ
+        window.applyActivityPreset = function(type) {
+            const presets = {
+                flag: { code: 'ACT-001', name: 'กิจกรรมหน้าเสาธง', period: 0, day: 'ทุกวัน', type: 'ACTIVITY', scope: 'ALL_SCHOOL' },
+                scout: { code: 'ACT-002', name: 'ลูกเสือ-เนตรนารี', period: 8, day: 'พุธ', type: 'ACTIVITY', scope: 'GRADE_1' },
+                sports: { code: 'ACT-003', name: 'กิจกรรมกีฬาสี', period: 0, day: 'ทุกวัน', type: 'ACTIVITY', scope: 'ALL_SCHOOL' },
+                christmas: { code: 'ACT-004', name: 'กิจกรรมวันคริสต์มาส', period: 0, day: 'ศุกร์', type: 'ACTIVITY', scope: 'ALL_SCHOOL' },
+                homeroom: { code: 'ACT-005', name: 'กิจกรรมโฮมรูม', period: 1, day: 'จันทร์', type: 'ACTIVITY', scope: 'SINGLE_ROOM' },
+                other: { code: 'ACT-' + String(Math.floor(100 + Math.random() * 899)), name: '', period: 0, day: 'ทุกวัน', type: 'ACTIVITY', scope: 'SINGLE_ROOM' }
+            };
+            const p = presets[type] || presets.other;
+            document.getElementById('singleCourseCode').value = p.code;
+            document.getElementById('singleSubjectName').value = p.name;
+            document.getElementById('singlePeriodInput').value = p.period;
+            document.getElementById('singleDaySelect').value = p.day;
+            document.getElementById('singleCourseType').value = p.type;
+            document.getElementById('singleTargetScope').value = p.scope;
+            window.toggleSingleRoomInput();
+            if (type === 'other') document.getElementById('singleSubjectName').focus();
+        };
 
-// 2. โหลดข้อมูลอ้างอิง (ดึงรายชื่อครูจากตาราง users เป็นหลัก + ทะเบียนรายวิชา subjects)
+        window.toggleSingleRoomInput = function() {
+            const scope = document.getElementById('singleTargetScope').value;
+            const roomBox = document.getElementById('singleRoomBox');
+            if (roomBox) {
+                roomBox.classList.toggle('opacity-40', scope !== 'SINGLE_ROOM');
+                document.getElementById('singleClassroomSelect').disabled = (scope !== 'SINGLE_ROOM');
+            }
+        };
+
+        window.saveSingleCourseOrActivity = async function(e) {
+            e.preventDefault();
+            if (!db) return;
+
+            const courseCode = document.getElementById('singleCourseCode').value.trim().toUpperCase();
+            const subjectName = document.getElementById('singleSubjectName').value.trim();
+            const courseType = document.getElementById('singleCourseType').value;
+            const scope = document.getElementById('singleTargetScope').value;
+            const selectedRoom = document.getElementById('singleClassroomSelect').value;
+            const dayVal = document.getElementById('singleDaySelect').value;
+            const periodVal = Number(document.getElementById('singlePeriodInput').value) || 0;
+            const teacherId = document.getElementById('singleTeacherSelect').value;
+            const teacherObj = cachedTeachersList.find(t => t.teacher_id === teacherId);
+
+            if (!courseCode || !subjectName) return alert('กรุณากรอกรหัสวิชา/กิจกรรม และชื่อกิจกรรมครับ');
+
+            let targetRooms = [];
+            if (scope === 'SINGLE_ROOM') {
+                targetRooms = [selectedRoom];
+            } else if (scope === 'ALL_SCHOOL') {
+                targetRooms = cachedUniqueClassrooms.length ? cachedUniqueClassrooms : ['ม.1/1'];
+            } else if (scope.startsWith('GRADE_')) {
+                const gNum = scope.replace('GRADE_', '');
+                targetRooms = cachedUniqueClassrooms.filter(r => r.startsWith(`ม.${gNum}/`));
+            }
+
+            if (!targetRooms.length) {
+                return alert('ไม่พบข้อมูลห้องเรียนในระบบ กรุณานำเข้าข้อมูลนักเรียนก่อนครับ');
+            }
+
+            const btn = document.getElementById('btnSaveSingleActivity');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึกข้อมูล...`;
+
+            try {
+                // 1. บันทึกลงทะเบียนรายวิชา (subjects) เพื่อให้ค้นหาเจอทั้งระบบ
+                await db.from('subjects').upsert({
+                    course_code: courseCode,
+                    subject_name: subjectName,
+                    subject_group: courseType === 'ACTIVITY' ? 'กิจกรรมพัฒนาผู้เรียน/โรงเรียน' : 'รายวิชาเพิ่มเติม',
+                    grade_level: scope === 'SINGLE_ROOM' ? selectedRoom.split('/')[0] : 'ทุกระดับชั้น'
+                }, { onConflict: 'course_code' });
+
+                // 2. สร้างรายการในตารางสอน (schedules) ตามห้องเรียนที่เลือก
+                const schedulePayloads = targetRooms.map(rm => ({
+                    classroom: rm,
+                    day: dayVal,
+                    period: periodVal,
+                    course_code: courseCode,
+                    subject_name: subjectName,
+                    room: courseType === 'ACTIVITY' ? 'ลานกิจกรรม/สนาม' : rm,
+                    teacher_name: teacherObj ? teacherObj.full_name : 'ฝ่ายกิจการนักเรียน / ครูที่ปรึกษา',
+                    teacher_id: teacherObj ? teacherObj.teacher_id : null,
+                    schedule_code: teacherObj ? (teacherObj.schedule_code || null) : null,
+                    academic_year: '2569',
+                    semester: '2',
+                    course_type: courseType
+                }));
+
+                const { error } = await db.from('schedules').insert(schedulePayloads);
+                if (error) throw error;
+
+                alert(`✅ เพิ่ม "${subjectName}" (${courseCode}) ให้ ${targetRooms.length} ห้องเรียนเรียบร้อยแล้ว!\nสามารถเข้าเช็คชื่อในแท็บ "2. เช็คชื่อกิจกรรม / รายวิชาพิเศษ" ได้ทันที`);
+                await window.refreshAllAdminData();
+            } catch (err) {
+                alert('❌ เกิดข้อผิดพลาดในการบันทึก: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-plus-circle"></i> บันทึกเพิ่มรายวิชา / กิจกรรม`;
+            }
+        };
+
+        // 1.2 ระบบเช็คชื่อกิจกรรม / รายวิชาพิเศษในหน้าแอดมินโดยตรง
+        window.initActivityCheckTab = async function() {
+            const dateInput = document.getElementById('attActivityDate');
+            if (dateInput && !dateInput.value) {
+                dateInput.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+            }
+
+            await window.loadReferenceMasters();
+            await window.loadDynamicClassrooms();
+
+            // เติมรายการกิจกรรมจาก subjects ที่ขึ้นต้นด้วย ACT- หรือ ACTIVITY เพิ่มเติมเข้าไปใน dropdown
+            const subSel = document.getElementById('attActivitySubjectSelect');
+            if (subSel) {
+                const existingValues = new Set(Array.from(subSel.options).map(o => o.value.split('||')[0]));
+                const extraOptions = [];
+                cachedSubjectsMap.forEach((s, code) => {
+                    if (!existingValues.has(code) && (code.startsWith('ACT') || s.subject_group?.includes('กิจกรรม'))) {
+                        extraOptions.push(`<option value="${code}||${s.subject_name}||0">🎯 ${code} : ${s.subject_name}</option>`);
+                    }
+                });
+                if (extraOptions.length) {
+                    const customOpt = subSel.querySelector('option[value="CUSTOM"]');
+                    customOpt.insertAdjacentHTML('beforebegin', extraOptions.join(''));
+                }
+            }
+
+            const roomSel = document.getElementById('attActivityClassroom');
+            if (roomSel && roomSel.value) {
+                await window.loadStudentsForActivityCheck();
+            }
+        };
+
+        window.onActivitySubjectChange = function() {
+            const val = document.getElementById('attActivitySubjectSelect').value;
+            const customBox = document.getElementById('customActivityNameBox');
+            if (customBox) {
+                customBox.classList.toggle('hidden', val !== 'CUSTOM');
+                if (val === 'CUSTOM') document.getElementById('attCustomActivityName').focus();
+            }
+        };
+
+        window.loadStudentsForActivityCheck = async function() {
+            const classroom = document.getElementById('attActivityClassroom')?.value;
+            const tbody = document.getElementById('activityAttendanceTableBody');
+            if (!classroom || !tbody || !db) return;
+
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังดึงรายชื่อนักเรียนห้อง ${classroom}...</td></tr>`;
+
+            try {
+                const { data, error } = await db.from('students').select('*').eq('classroom', classroom);
+                if (error) throw error;
+
+                activityCheckStudents = (data || [])
+                    .filter(s => (s.status || 'active') === 'active')
+                    .sort((a, b) => Number(a.student_no || a.no || 0) - Number(b.student_no || b.no || 0));
+
+                activityStatusMap = {};
+                activityCheckStudents.forEach(s => {
+                    activityStatusMap[String(s.student_id).trim()] = 'present';
+                });
+
+                window.renderActivityAttendanceTable();
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-rose-600">เกิดข้อผิดพลาด: ${err.message}</td></tr>`;
+            }
+        };
+
+        window.setStudentActivityStatus = function(studentId, status) {
+            activityStatusMap[studentId] = status;
+            window.renderActivityAttendanceTable();
+        };
+
+        window.markAllActivityStatus = function(status) {
+            activityCheckStudents.forEach(s => {
+                activityStatusMap[String(s.student_id).trim()] = status;
+            });
+            window.renderActivityAttendanceTable();
+        };
+
+        window.renderActivityAttendanceTable = function() {
+            const tbody = document.getElementById('activityAttendanceTableBody');
+            const keyword = (document.getElementById('attActivitySearch')?.value || '').trim().toLowerCase();
+
+            // อัปเดตตัวเลขสรุปยอด
+            let cPresent = 0, cLate = 0, cAbsent = 0, cLeave = 0, cTruant = 0;
+            Object.values(activityStatusMap).forEach(st => {
+                if (st === 'present') cPresent++;
+                else if (st === 'late') cLate++;
+                else if (st === 'absent') cAbsent++;
+                else if (st === 'leave') cLeave++;
+                else if (st === 'truant') cTruant++;
+            });
+            document.getElementById('cntActPresent').innerText = cPresent;
+            document.getElementById('cntActLate').innerText = cLate;
+            document.getElementById('cntActAbsent').innerText = cAbsent;
+            document.getElementById('cntActLeave').innerText = cLeave;
+            document.getElementById('cntActTruant').innerText = cTruant;
+
+            const filtered = activityCheckStudents.filter(s => {
+                if (!keyword) return true;
+                const txt = `${s.student_id || ''} ${s.prefix || ''}${s.first_name || ''} ${s.last_name || ''}`.toLowerCase();
+                return txt.includes(keyword);
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400">ไม่พบรายชื่อนักเรียนในห้องนี้</td></tr>`;
+                return;
+            }
+
+            const statusButtons = [
+                { key: 'present', label: 'มา', activeCls: 'bg-emerald-600 text-white border-emerald-600', idleCls: 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50' },
+                { key: 'late', label: 'สาย', activeCls: 'bg-amber-500 text-white border-amber-500', idleCls: 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50' },
+                { key: 'absent', label: 'ขาด', activeCls: 'bg-rose-600 text-white border-rose-600', idleCls: 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50' },
+                { key: 'leave', label: 'ลา', activeCls: 'bg-sky-600 text-white border-sky-600', idleCls: 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50' },
+                { key: 'truant', label: 'หนี', activeCls: 'bg-purple-600 text-white border-purple-600', idleCls: 'bg-white text-purple-700 border-purple-200 hover:bg-purple-50' }
+            ];
+
+            tbody.innerHTML = filtered.map((s, idx) => {
+                const sid = String(s.student_id).trim();
+                const curStatus = activityStatusMap[sid] || 'present';
+                const fullName = `${s.prefix || ''}${s.first_name || ''} ${s.last_name || ''}`.trim();
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-500">${s.student_no || s.no || (idx + 1)}</td>
+                        <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${sid}</td>
+                        <td class="py-2.5 px-3 font-bold text-slate-900">${fullName}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-indigo-700">${s.classroom || '-'}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center justify-center gap-1.5">
+                                ${statusButtons.map(b => `
+                                    <button type="button" onclick="window.setStudentActivityStatus('${sid}', '${b.key}')"
+                                        class="px-2.5 py-1 rounded-lg border text-xs font-extrabold transition cursor-pointer ${curStatus === b.key ? b.activeCls : b.idleCls}">
+                                        ${b.label}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.saveActivityAttendanceLogs = async function() {
+            if (!activityCheckStudents.length) return alert('กรุณาเลือกห้องเรียนที่มีรายชื่อนักเรียนก่อนครับ');
+            const dateVal = document.getElementById('attActivityDate').value;
+            const rawSubj = document.getElementById('attActivitySubjectSelect').value;
+            const classroom = document.getElementById('attActivityClassroom').value;
+
+            let subjectCode = 'ACT-999';
+            let subjectName = '';
+            let periodNo = 0;
+
+            if (rawSubj === 'CUSTOM') {
+                subjectName = document.getElementById('attCustomActivityName').value.trim();
+                if (!subjectName) return alert('กรุณากรอกชื่อกิจกรรมที่กำหนดเองครับ');
+            } else {
+                const parts = rawSubj.split('||');
+                subjectCode = parts[0];
+                subjectName = parts[1];
+                periodNo = Number(parts[2]) || 0;
+            }
+
+            const btn = document.getElementById('btnSaveActivityAttendance');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึกผลการเช็คชื่อ...`;
+
+            try {
+                // ลบข้อมูลเช็คชื่อเดิมของห้องนี้ ในกิจกรรมนี้ และวันที่นี้ก่อน (ป้องกันการบันทึกซ้ำซ้อน)
+                await db.from('attendance_logs')
+                    .delete()
+                    .eq('date', dateVal)
+                    .eq('classroom', classroom)
+                    .eq('subject_name', subjectName);
+
+                const logsPayload = activityCheckStudents.map(s => {
+                    const sid = String(s.student_id).trim();
+                    return {
+                        student_id: sid,
+                        classroom: classroom,
+                        subject_code: subjectCode,
+                        subject_name: subjectName,
+                        period_no: periodNo,
+                        date: dateVal,
+                        status: activityStatusMap[sid] || 'present',
+                        created_at: new Date().toISOString()
+                    };
+                });
+
+                const { error } = await db.from('attendance_logs').insert(logsPayload);
+                if (error) throw error;
+
+                alert(`✅ บันทึกการเช็คชื่อ "${subjectName}" ห้อง ${classroom} (${logsPayload.length} คน) เรียบร้อยแล้ว!\nข้อมูลซิงก์เข้าหน้ากิจการนักเรียนอัตโนมัติ`);
+            } catch (err) {
+                alert('❌ เกิดข้อผิดพลาดในการบันทึกเช็คชื่อ: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> บันทึกผลการเช็คชื่อ`;
+            }
+        };
+
+        // 2. โหลดข้อมูลอ้างอิง (ดึงรายชื่อครูจากตาราง users เป็นหลัก + ทะเบียนรายวิชา subjects)
         window.loadReferenceMasters = async function() {
             if (!db) return;
             try {
@@ -650,71 +1147,51 @@
                     }
                 });
 
-                // เติมรายชื่อครูใน Dropdown โอนย้ายรายวิชากลางเทอม
+                const optionsHtml = cachedTeachersList.map(t =>
+                    `<option value="${t.teacher_id}">${t.full_name} (${t.teacher_id}${t.schedule_code ? ' / ' + t.schedule_code : ''})</option>`
+                ).join('');
+
                 const fromSel = document.getElementById('transferFromTeacher');
                 const toSel = document.getElementById('transferToTeacher');
-                if (fromSel && toSel) {
-                    const optionsHtml = cachedTeachersList.map(t =>
-                        `<option value="${t.teacher_id}">${t.full_name} (${t.teacher_id}${t.schedule_code ? ' / ' + t.schedule_code : ''})</option>`
-                    ).join('');
-                    fromSel.innerHTML = `<option value="">-- เลือกครูผู้สอนเดิม --</option>` + optionsHtml;
-                    toSel.innerHTML = `<option value="">-- เลือกครูผู้สอนคนใหม่ --</option>` + optionsHtml;
-                }
+                const singleTeacherSel = document.getElementById('singleTeacherSelect');
+
+                if (fromSel) fromSel.innerHTML = `<option value="">-- เลือกครูผู้สอนเดิม --</option>` + optionsHtml;
+                if (toSel) toSel.innerHTML = `<option value="">-- เลือกครูผู้สอนคนใหม่ --</option>` + optionsHtml;
+                if (singleTeacherSel) singleTeacherSel.innerHTML = `<option value="">-- ฝ่ายกิจการนักเรียน / ครูที่ปรึกษา --</option>` + optionsHtml;
             } catch (err) {
                 console.warn('Reference masters warning:', err);
             }
         };
 
-        // 3. ระบบสกัดตารางเรียนและตารางสอนจาก PDF และรูปภาพ (BCW Smart Schedule Parser)
-        // รองรับทั้งไฟล์ PDF (ทุกหน้า) และไฟล์รูปภาพ (.jpg, .png) อย่างแม่นยำ 100%
-// 3. ระบบสกัดตารางเรียนและตารางสอนทั้งโรงเรียน (รองรับ ม.1 - ม.6 และรหัสวิชาทุกกลุ่มสาระ)
+        // 3. ระบบสกัดตารางเรียนและตารางสอนจาก PDF และรูปภาพ
         const BCWScheduleParser = {
             daysList: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'],
             ignoreKeywords: ['พักกลางวัน', 'พัก', 'PLC', 'ว่าง', 'หน้าที่', 'พลเมือง', 'จิตสาธารณ'],
 
-            // กฎทำความสะอาดรหัสวิชาทั้งโรงเรียน (ม.1 - ม.6) + เทียบฐานข้อมูล subjects อัตโนมัติ
             sanitizeCourseCode(raw) {
                 let code = String(raw || '').replace(/[^ก-ฮa-zA-Z0-9]/g, '').trim();
                 if (!code) return '';
 
-                // 1. แก้อักษรกลุ่มสาระตัวแรกที่ OCR มักอ่านเพี้ยนเป็นตัวเลข
-                // (ว มักเพี้ยนเป็น 7, 2, 1 | อ มักเพี้ยนเป็น 8 | ส มักเพี้ยนเป็น 6)
                 if (/^[721าจ](\d{5})$/.test(code)) code = 'ว' + code.slice(1);
                 else if (/^8(\d{5})$/.test(code)) code = 'อ' + code.slice(1);
 
-                // 2. กรณีตัวเลขเกิน 6 หลัก (OCR อ่านเบิ้ลหลักที่ 2-3) ให้บีบกลับเป็น 6 หลัก
                 if (/^([ก-ฮa-zA-Z])\d{6}$/.test(code)) {
                     code = code[0] + code.slice(1, 3) + code.slice(4);
                 }
 
-                // 3. แก้ตัวเลขเพี้ยนตามกฎหลักสูตรแกนกลาง (รองรับทั้ง ม.ต้น 2xx และ ม.ปลาย 3xx)
                 const m = code.match(/^([ก-ฮa-zA-Z])(\d)(\d)(\d)(\d)(\d)$/);
                 if (m) {
                     let [, subj, d1, d2, d3, d4, d5] = m;
-
-                    // หลักที่ 2: ช่วงชั้นมีเฉพาะ 2 (ม.ต้น) หรือ 3 (ม.ปลาย)
                     if (d1 === '9' || d1 === '8') d1 = '2';
-
-                    // หลักที่ 3: ชั้นปีมีเฉพาะ 1, 2, 3 (ไม่มี 9)
                     if (d2 === '9') d2 = '2';
                     else if (d2 === '8') d2 = '3';
-
-                    // หลักที่ 4: ประเภทวิชา (ถ้าไม่ใช่กิจกรรม 'ก' จะเป็น 1 พื้นฐาน หรือ 2 เพิ่มเติม)
                     if (subj !== 'ก' && d3 === '9') d3 = '1';
-
-                    // หลักที่ 5: หลักสิบของลำดับวิชา (01-39) ถ้า OCR อ่าน 0 เป็น 9 ให้แก้เป็น 0
                     if (d4 === '9') d4 = '0';
-
-                    // หลักที่ 6: เลขท้ายรายวิชา (มักลงท้ายด้วยเลขคู่ตามภาคเรียน หรือเลขลำดับ)
                     if (d5 === '9' && subj !== 'ก') d5 = '2';
-
                     code = `${subj}${d1}${d2}${d3}${d4}${d5}`;
                 }
 
-                // 4. เทียบกับทะเบียนรายวิชาทั้งโรงเรียนในตาราง subjects (Fuzzy Match 5 จาก 6 ตัวอักษร)
-                if (cachedSubjectsMap.has(code)) {
-                    return code;
-                }
+                if (cachedSubjectsMap.has(code)) return code;
                 if (code.length === 6 && cachedSubjectsMap.size > 0) {
                     let bestMatch = null;
                     let bestScore = 0;
@@ -724,7 +1201,6 @@
                         for (let i = 0; i < 6; i++) {
                             if (code[i] === dbCode[i]) matchChars++;
                         }
-                        // ถ้าตรงกัน 5 ใน 6 ตำแหน่ง (เช่น ต่างกันแค่ตัวเลขที่ OCR อ่านเพี้ยน 1 ตัว) ให้ใช้รหัสจริงของโรงเรียน
                         if (matchChars >= 5 && matchChars > bestScore) {
                             bestScore = matchChars;
                             bestMatch = dbCode;
@@ -732,18 +1208,15 @@
                     }
                     if (bestMatch) return bestMatch;
                 }
-
                 return code;
             },
 
-            // ปรับมาตรฐานห้องเรียนทุกระดับชั้น ม.1/1 ถึง ม.6/15 (รองรับห้องโครงการพิเศษ เช่น 4/12stem, 5/1gifted)
             normalizeClassroom(raw) {
                 let clean = String(raw || '').replace(/\s+/g, '').replace(/^ชั้น/, '');
                 const m = clean.match(/([1-6])\/(\d{1,2})/);
                 if (!m) return clean;
-                const grade = m[1]; // ชั้น ม.1 - ม.6
+                const grade = m[1];
                 let roomNo = m[2];
-                // ห้องเรียนแต่ละระดับชั้นมีไม่เกิน 15 ห้อง หาก OCR อ่านเลข 7 ติดเส้นตารางหน้าเลขห้องเดียว (เช่น 72 -> 2)
                 if (roomNo.length === 2 && parseInt(roomNo, 10) > 15 && roomNo.startsWith('7')) {
                     roomNo = roomNo.slice(1);
                 }
@@ -777,7 +1250,6 @@
                     };
                 }
 
-                // รองรับหัวตารางนักเรียนทุกชั้น ม.1/X ถึง ม.6/X
                 const studentMatch = cleanText.match(/(?:ชั้น\s*)?ม\.?\s*([1-6]\s*\/\s*\d{1,2})/);
                 if (studentMatch) {
                     return {
@@ -1137,7 +1609,6 @@
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึกลงฐานข้อมูล...`;
 
             try {
-                // หากเลือกโหมดอัปเดตเฉพาะครูหรือเฉพาะห้อง ให้ล้างตารางเก่าเฉพาะขอบเขตนั้นก่อน
                 if (saveMode === 'SCOPED_REPLACE') {
                     if (parsedScheduleScope.mode === 'TEACHER' && parsedScheduleScope.teacher_name) {
                         await db.from('schedules').delete().eq('teacher_name', parsedScheduleScope.teacher_name);
@@ -1238,8 +1709,7 @@
 
         // 5. ดึงรายชื่อห้องเรียนทั้งหมดที่มีจริงในฐานข้อมูล
         window.loadDynamicClassrooms = async function() {
-            const selectEl = document.getElementById('filterClassroomSelect');
-            if (!selectEl || !db) return;
+            if (!db) return;
 
             try {
                 const [r1, r2, r3] = await Promise.all([
@@ -1251,12 +1721,28 @@
                 const allRows = [...(r1.data || []), ...(r2.data || []), ...(r3.data || [])];
                 const uniqueRooms = [...new Set(allRows.map(r => String(r.classroom || '').trim()).filter(Boolean))];
                 uniqueRooms.sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+                cachedUniqueClassrooms = uniqueRooms;
 
-                const currentVal = selectEl.value;
-                selectEl.innerHTML = `<option value="ALL">ทุกห้องเรียน (${uniqueRooms.length} ห้อง)</option>` +
-                    uniqueRooms.map(room => `<option value="${room}">${room}</option>`).join('');
+                const roomOptionsHtml = uniqueRooms.map(room => `<option value="${room}">${room}</option>`).join('');
 
-                if (uniqueRooms.includes(currentVal)) selectEl.value = currentVal;
+                const selectEl = document.getElementById('filterClassroomSelect');
+                if (selectEl) {
+                    const currentVal = selectEl.value;
+                    selectEl.innerHTML = `<option value="ALL">ทุกห้องเรียน (${uniqueRooms.length} ห้อง)</option>` + roomOptionsHtml;
+                    if (uniqueRooms.includes(currentVal)) selectEl.value = currentVal;
+                }
+
+                const singleRoomSel = document.getElementById('singleClassroomSelect');
+                if (singleRoomSel && roomOptionsHtml) {
+                    singleRoomSel.innerHTML = roomOptionsHtml;
+                }
+
+                const attRoomSel = document.getElementById('attActivityClassroom');
+                if (attRoomSel && roomOptionsHtml) {
+                    const prevAttRoom = attRoomSel.value;
+                    attRoomSel.innerHTML = `<option value="">-- เลือกห้องเรียน (${uniqueRooms.length} ห้อง) --</option>` + roomOptionsHtml;
+                    if (uniqueRooms.includes(prevAttRoom)) attRoomSel.value = prevAttRoom;
+                }
             } catch (err) {
                 console.warn('Load classrooms warning:', err);
             }
@@ -1293,7 +1779,7 @@
             if (cat === 'subjects') {
                 sampleData = [
                     { course_code: 'ว22104', subject_name: 'วิทยาการคำนวณ 4', subject_group: 'วิทยาศาสตร์และเทคโนโลยี', grade_level: 'ม.2' },
-                    { course_code: 'ค22202', subject_name: 'คณิตศาสตร์เพิ่มเติม 4', subject_group: 'คณิตศาสตร์', grade_level: 'ม.2' }
+                    { course_code: 'ACT-001', subject_name: 'กิจกรรมหน้าเสาธง', subject_group: 'กิจกรรมพัฒนาผู้เรียน/โรงเรียน', grade_level: 'ทุกระดับชั้น' }
                 ];
             } else if (cat === 'teacher_schedule_codes') {
                 sampleData = [
@@ -1363,7 +1849,7 @@
             document.getElementById('previewBox').classList.add('hidden');
         };
 
-        // 9. นำเข้าข้อมูล Excel / CSV ลงฐานข้อมูล (รองรับการอัปเดตครูที่ปรึกษาและรหัสตารางสอน)
+        // 9. นำเข้าข้อมูล Excel / CSV ลงฐานข้อมูล
         window.executeBulkImport = async function() {
             if (!parsedImportRows.length) return alert('กรุณาเลือกไฟล์ Excel หรือ CSV ก่อนครับ');
             const category = document.getElementById('importCategory').value;
@@ -1373,7 +1859,6 @@
 
             try {
                 if (category === 'class_advisors') {
-                    // อัปเดตชื่อครูที่ปรึกษาลงให้นักเรียนทั้งห้องอัตโนมัติ
                     for (const r of parsedImportRows) {
                         const room = String(r.classroom || r['ห้องเรียน'] || '').trim();
                         const adv = String(r.advisor_name || r['ครูที่ปรึกษา'] || '').trim();
@@ -1383,7 +1868,6 @@
                     }
                     alert(`🎉 อัปเดตครูที่ปรึกษาประจำห้องสำเร็จ ${parsedImportRows.length} ห้องเรียน!`);
                 } else if (category === 'teacher_schedule_codes') {
-                    // อัปเดตรหัสตารางสอน 4 หลักลงในตาราง teachers และ users
                     for (const r of parsedImportRows) {
                         const tid = String(r.teacher_id || '').trim();
                         const sCode = String(r.schedule_code || '').trim();
