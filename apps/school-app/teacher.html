@@ -287,6 +287,9 @@
 
     <main class="max-w-7xl mx-auto w-full px-2.5 sm:px-4 pt-2 pb-4 sm:py-3 space-y-2.5 flex-1">
         
+        <!-- แถบประกาศกิจกรรมพิเศษส่วนกลางวันนี้ (school_events) -->
+        <div id="specialSchoolEventsBanner" class="hidden space-y-2"></div>
+
         <!-- Desktop Navigation Bar -->
         <div class="hidden md:flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200 shadow-xs gap-2">
             <div class="flex items-center gap-2 shrink-0">
@@ -297,7 +300,7 @@
                     <i class="fa-solid fa-chart-pie text-amber-600"></i> รายงาน
                 </a>
                 <a href="../../modules/registration/teacher-offering.html" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-medium px-3.5 py-2 rounded-xl border border-indigo-200 flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-book-open-reader text-indigo-600"></i> วิชาเลือกเสรี & ชุมนุม
+                    <i class="fa-solid fa-book-open-reader text-indigo-600"></i> วิชาเลือกเสรี &amp; ชุมนุม
                 </a>
             </div>
 
@@ -393,6 +396,15 @@
                         <input type="date" id="attendanceDateInput" onchange="onAttendanceDateChange()" class="bg-transparent text-xs font-medium text-slate-800 outline-none cursor-pointer w-[108px] shrink-0">
                         <span id="mobileDateModeTag" class="hidden md:inline-block text-[10px] font-medium px-2 py-0.5 rounded-md truncate"></span>
                     </div>
+                </div>
+
+                <!-- แถบแจ้งสถานะการเช็คชื่อร่วมกันของครูที่ปรึกษาหลายคน -->
+                <div id="sharedCheckStatusBanner" class="hidden rounded-xl px-3 py-2 text-xs bg-indigo-50 text-indigo-900 border border-indigo-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <i class="fa-solid fa-user-check text-indigo-600 shrink-0"></i>
+                        <span id="sharedCheckStatusText" class="truncate font-medium">บันทึกข้อมูลห้องนี้แล้ว</span>
+                    </div>
+                    <span class="text-[10px] text-indigo-700 shrink-0">แก้ไขร่วมกันได้ทันที</span>
                 </div>
 
                 <div class="flex items-center justify-between gap-1.5">
@@ -575,7 +587,7 @@
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
                 <h3 class="font-medium text-slate-800 text-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-calendar-week text-emerald-600"></i> ตารางสอนทั้งหมดของฉัน (สัปดาห์นี้)
+                    <i class="fa-solid fa-calendar-week text-emerald-600"></i> ตารางสอน / กิจกรรมหน้าเสาธงของฉัน
                 </h3>
                 <button type="button" onclick="toggleSubjectModal()" class="text-slate-400 hover:text-slate-600 p-1 text-base cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -600,8 +612,10 @@
     let IS_CHECKING_ACTIVE = false;
     let DB_STATUS_SAMPLE = '';
     let FILTER_RISK_ONLY = false;
+    let MY_ADVISOR_ROOMS = [];
 
     const BCW_PERIOD_TIMES = [
+        { period: 0, start: 7 * 60 + 30, end: 8 * 60 + 20, label: '07.45-08.20 (หน้าเสาธง)' },
         { period: 1, start: 8 * 60 + 20, end: 9 * 60 + 20, label: '08.30-09.20' },
         { period: 2, start: 9 * 60 + 20, end: 10 * 60 + 20, label: '09.20-10.10' },
         { period: 3, start: 10 * 60 + 20, end: 11 * 60 + 10, label: '10.20-11.10' },
@@ -623,10 +637,9 @@
         const now = new Date();
         const mins = now.getHours() * 60 + now.getMinutes();
         const found = BCW_PERIOD_TIMES.find(p => mins >= p.start && mins < p.end);
-        return found ? found.period : null;
+        return found !== undefined ? found.period : null;
     }
 
-    /* ฟังก์ชันเล่นเสียงและแสดงแจ้งเตือนด่วนบนหน้าจอครู */
     window.playTeacherAlertChime = function() {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -676,7 +689,6 @@
         }, 7000);
     };
 
-    /* ฟังก์ชันสำหรับครูกดรับนักเรียนกลับเข้าเรียนจากห้องพยาบาลโดยตรง */
     window.returnStudentFromClinicByTeacher = async function(studentId, studentName) {
         const client = window.supabaseClient || window.db || window.supabase;
         if (!client) return;
@@ -694,10 +706,8 @@
                 .eq('student_id', cleanId)
                 .in('status', ['resting', 'in_clinic']);
 
-            // ลบป้ายห้องพยาบาลบนการ์ด/ตารางของนักเรียนทันที
             document.querySelectorAll(`[data-clinic-badge="${cleanId}"]`).forEach(el => el.remove());
 
-            // ล้างหมายเหตุ "พักห้องพยาบาล..." และปรับสถานะเป็น "มา"
             const mNote = document.getElementById(`note_mobile_${cleanId}`);
             const dNote = document.getElementById(`note_${cleanId}`);
             if (mNote && mNote.value.includes('พักห้องพยาบาล')) mNote.value = '';
@@ -766,7 +776,6 @@
         }
     });
 
-    /* เชื่อมต่อ Real-time จากห้องพยาบาล: รีเฟรชรายชื่อและเด้งแจ้งเตือนครูทันทีเมื่อนักเรียนเข้า/ออกห้องพยาบาล */
     function setupTeacherClinicRealtimeSync() {
         const client = window.supabaseClient || window.db || window.supabase;
         if (!client || !client.channel) return;
@@ -851,7 +860,7 @@
         if (banner) {
             if (status.isRealtime) {
                 banner.className = 'hidden md:flex text-xs font-normal px-3 py-1.5 rounded-xl items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
-                banner.innerHTML = `<i class="fa-solid fa-tower-broadcast text-emerald-600"></i> <span>โหมด Realtime ในเวลาเรียน: ระบบรวมคาบคู่/คาบต่อเนื่องให้อัตโนมัติ เช็กครั้งเดียวบันทึกครบทุกคาบ</span>`;
+                banner.innerHTML = `<i class="fa-solid fa-tower-broadcast text-emerald-600"></i> <span>โหมด Realtime ในเวลาเรียน: รองรับคาบหน้าเสาธง (คาบ 0) ร่วมกับครูที่ปรึกษาหลายคน และรวมคาบคู่ให้อัตโนมัติ</span>`;
             } else {
                 banner.className = 'hidden md:flex text-xs font-normal px-3 py-1.5 rounded-xl items-center gap-2 bg-amber-50 text-amber-800 border border-amber-200';
                 banner.innerHTML = `<i class="fa-solid fa-clock-rotate-left text-amber-600"></i> <span>โหมดบันทึกย้อนหลัง / นอกเวลาเรียน (${status.reason}): บันทึกสถิติเข้าฐานข้อมูลตามปกติ</span>`;
@@ -951,6 +960,73 @@
         window.location.replace(prefix + '/login.html?logout=1');
     }
 
+    // แสดงแถบประกาศกิจกรรมพิเศษส่วนกลางวันนี้ (school_events)
+    function renderSpecialEventsBanner(eventsList, advisorRooms) {
+        const container = document.getElementById('specialSchoolEventsBanner');
+        if (!container) return;
+
+        if (!eventsList || eventsList.length === 0) {
+            container.classList.add('hidden');
+            container.innerHTML = '';
+            return;
+        }
+
+        const defaultRoom = (advisorRooms && advisorRooms.length > 0) ? advisorRooms[0] : 'ม.1/1';
+
+        container.classList.remove('hidden');
+        container.innerHTML = eventsList.map(ev => {
+            const safeName = String(ev.event_name || '').replace(/'/g, "\\'");
+            const safeCode = String(ev.event_code || 'EVT-SPECIAL').replace(/'/g, "\\'");
+            return `
+                <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 text-slate-950 p-3 rounded-2xl shadow-md border-2 border-amber-600 flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center text-base shrink-0">
+                            <i class="fa-solid fa-bullhorn"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="bg-slate-950 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📢 กิจกรรมพิเศษวันนี้</span>
+                                ${ev.replace_regular_classes ? '<span class="bg-rose-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">งดการเรียนการสอนปกติ</span>' : ''}
+                            </div>
+                            <div class="text-sm font-extrabold text-slate-950 mt-0.5 truncate">${ev.event_name} (${ev.event_code})</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.activateSpecialEventCheck('${safeCode}', '${safeName}', '${defaultRoom}')"
+                        class="bg-slate-950 hover:bg-slate-800 text-amber-300 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition active:scale-95">
+                        <i class="fa-solid fa-clipboard-check"></i> เช็คชื่อกิจกรรมนี้
+                    </button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    window.activateSpecialEventCheck = async function(eventCode, eventName, defaultRoom) {
+        let targetRoom = defaultRoom;
+        if (MY_ADVISOR_ROOMS.length > 1) {
+            const picked = prompt(`กรุณาระบุห้องเรียนที่ต้องการเช็คชื่อกิจกรรม "${eventName}":\n(ห้องที่ปรึกษาของคุณ: ${MY_ADVISOR_ROOMS.join(', ')})`, MY_ADVISOR_ROOMS[0]);
+            if (!picked) return;
+            targetRoom = picked.trim();
+        } else if (MY_ADVISOR_ROOMS.length === 0) {
+            const picked = prompt(`กรุณาระบุห้องเรียนที่ต้องการเช็คชื่อกิจกรรม "${eventName}" (เช่น ม.2/2):`, 'ม.1/1');
+            if (!picked) return;
+            targetRoom = picked.trim();
+        }
+
+        const val = `${eventCode}|${targetRoom}|${eventName}|0|SPECIAL_EVENT|`;
+        const label = `📢 กิจกรรมพิเศษ: ${eventName} (ห้อง ${targetRoom})`;
+
+        document.getElementById('subjectSelect').value = val;
+        document.getElementById('customSubjectText').innerText = label;
+        const liveBadge = document.getElementById('livePeriodBadge');
+        if (liveBadge) {
+            liveBadge.classList.remove('hidden');
+            liveBadge.innerText = 'กิจกรรมพิเศษ';
+        }
+
+        await renderStudents();
+        document.getElementById('section-attendance')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
     async function loadRealSubjectSchedules(teacherInfo) {
         const modalList = document.getElementById('subjectModalList');
         const customText = document.getElementById('customSubjectText');
@@ -962,10 +1038,14 @@
             const client = window.supabaseClient || window.db || window.supabase;
             if (!client) return;
 
-            const [resSched, resSubjects, resOfferings] = await Promise.all([
+            const selectedDateStr = document.getElementById('attendanceDateInput')?.value || getLocalTodayStr();
+            const selectedDayName = getThaiDayName(selectedDateStr);
+
+            const [resSched, resSubjects, resOfferings, resEvents] = await Promise.all([
                 client.from('schedules').select('*'),
                 client.from('subjects').select('*'),
-                client.from('registration_offerings').select('*').order('created_at', { ascending: false })
+                client.from('registration_offerings').select('*').order('created_at', { ascending: false }),
+                client.from('school_events').select('*').eq('event_date', selectedDateStr)
             ]);
 
             const subjectDict = new Map();
@@ -981,29 +1061,49 @@
             const tName = String(teacherInfo?.full_name || '').trim();
             const firstNameOnly = tName.replace(/^(นางสาว|ว่าที่ร้อยตรี|นาย|นาง)\s*/g, '').split(/\s+/)[0] || '';
 
+            // ดึงทั้งคาบสอนปกติของครู + คาบหน้าเสาธง/กิจกรรมที่ครูเป็นหนึ่งใน advisor_ids (ครูที่ปรึกษาหลายคน)
             const mySchedules = rawList.filter(s => {
                 const rowTid = String(s.teacher_id || '').trim().toLowerCase();
                 const rowSCode = String(s.schedule_code || '').trim().toLowerCase();
                 const rowName = String(s.teacher_name || '').trim();
+                const advArray = Array.isArray(s.advisor_ids)
+                    ? s.advisor_ids.map(id => String(id).trim().toLowerCase())
+                    : [];
+
                 return (tid && rowTid === tid) ||
+                       (tid && advArray.includes(tid)) ||
                        (sCode && rowSCode === sCode) ||
                        (tName && rowName === tName) ||
                        (firstNameOnly && firstNameOnly.length >= 3 && rowName.includes(firstNameOnly));
             });
 
+            // เก็บรายชื่อห้องที่ครูคนนี้เป็นที่ปรึกษา (จากคาบ 0 / ACT-001)
+            MY_ADVISOR_ROOMS = [...new Set(
+                mySchedules
+                    .filter(s => Number(s.period ?? s.period_no ?? 1) === 0 || String(s.course_code || '').startsWith('ACT'))
+                    .map(s => String(s.classroom || '').trim())
+                    .filter(Boolean)
+            )];
+
+            // แสดงแถบประกาศกิจกรรมพิเศษวันนี้ (ถ้ามี)
+            renderSpecialEventsBanner(resEvents.data || [], MY_ADVISOR_ROOMS);
+
             const myOfferings = tid
                 ? allOfferings.filter(o => String(o.teacher_id || '').trim().toLowerCase() === tid)
                 : [];
 
-            const dayOrder = { 'จันทร์': 1, 'อังคาร': 2, 'พุธ': 3, 'พฤหัสบดี': 4, 'ศุกร์': 5 };
-            mySchedules.sort((a, b) => (dayOrder[a.day] || 9) - (dayOrder[b.day] || 9) || (Number(a.period || a.period_no || 0) - Number(b.period || b.period_no || 0)));
+            const dayOrder = { 'ทุกวัน': 0, 'จันทร์': 1, 'อังคาร': 2, 'พุธ': 3, 'พฤหัสบดี': 4, 'ศุกร์': 5 };
+            mySchedules.sort((a, b) =>
+                (dayOrder[a.day] ?? 9) - (dayOrder[b.day] ?? 9) ||
+                (Number(a.period ?? a.period_no ?? 0) - Number(b.period ?? b.period_no ?? 0))
+            );
 
             const mergedBlocks = [];
             for (const s of mySchedules) {
                 const cCode = String(s.course_code || s.subject_code || 'วิชา').trim();
                 const cRoom = String(s.classroom || s.class_name || '-').trim();
                 const fullSubjName = subjectDict.get(cCode.toUpperCase()) || s.subject_name || s.course_name || cCode;
-                const pNo = Number(s.period || s.period_no || 1);
+                const pNo = Number(s.period ?? s.period_no ?? 1);
                 const dayStr = String(s.day || '').trim();
 
                 const prev = mergedBlocks[mergedBlocks.length - 1];
@@ -1011,6 +1111,7 @@
 
                 if (
                     prev &&
+                    pNo > 0 &&
                     prev.day === dayStr &&
                     prev.course_code === cCode &&
                     prev.classroom === cRoom &&
@@ -1023,13 +1124,12 @@
                         course_code: cCode,
                         classroom: cRoom,
                         subject_name: fullSubjName,
-                        periods: [pNo]
+                        periods: [pNo],
+                        isFlagOrActivity: pNo === 0 || cCode.startsWith('ACT') || s.course_type === 'ACTIVITY'
                     });
                 }
             }
 
-            const selectedDateStr = document.getElementById('attendanceDateInput')?.value || getLocalTodayStr();
-            const selectedDayName = getThaiDayName(selectedDateStr);
             const activePeriodNow = getCurrentSchoolPeriodNumber();
 
             const allOptions = [];
@@ -1039,19 +1139,46 @@
                 const pCount = blk.periods.length;
                 const periodsCsv = blk.periods.join(',');
 
-                const periodRangeText = pCount > 1 ? `คาบ ${pStart}–${pEnd} (${pCount} คาบ)` : `คาบ ${pStart}`;
-                const shortPeriodText = pCount > 1 ? `คาบ ${pStart}–${pEnd}` : `คาบ ${pStart}`;
-                const displaySubj = (blk.subject_name && blk.subject_name !== blk.course_code)
-                    ? `${blk.course_code} ${blk.subject_name}`
-                    : blk.course_code;
+                const isZeroPeriod = pStart === 0;
+                const periodRangeText = isZeroPeriod
+                    ? 'หน้าเสาธง (คาบ 0)'
+                    : (pCount > 1 ? `คาบ ${pStart}–${pEnd} (${pCount} คาบ)` : `คาบ ${pStart}`);
+                const shortPeriodText = isZeroPeriod
+                    ? '🇹🇭 หน้าเสาธง'
+                    : (pCount > 1 ? `คาบ ${pStart}–${pEnd}` : `คาบ ${pStart}`);
+
+                const displaySubj = isZeroPeriod
+                    ? blk.subject_name
+                    : ((blk.subject_name && blk.subject_name !== blk.course_code)
+                        ? `${blk.course_code} ${blk.subject_name}`
+                        : blk.course_code);
+
+                const dayLabelPrefix = blk.day === 'ทุกวัน' ? 'ทุกวัน • ' : (blk.day ? 'วัน' + blk.day + ' ' : '');
 
                 allOptions.push({
                     day: blk.day,
                     periods: blk.periods,
-                    val: `${blk.course_code}|${blk.classroom}|${blk.subject_name}|${periodsCsv}|REGULAR|`,
-                    label: `${blk.day ? 'วัน' + blk.day + ' ' + periodRangeText + ' • ' : ''}${displaySubj} (ห้อง ${blk.classroom})`,
-                    shortLabel: `${shortPeriodText}: ${blk.course_code} (${blk.classroom})`,
-                    badgeHtml: `<span class="text-[10px] ${pCount > 1 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-800'} px-1.5 py-0.5 rounded font-semibold shrink-0">วัน${blk.day || '-'} ${shortPeriodText}</span>`
+                    isZeroPeriod,
+                    val: `${blk.course_code}|${blk.classroom}|${blk.subject_name}|${periodsCsv}|${isZeroPeriod ? 'ACTIVITY' : 'REGULAR'}|`,
+                    label: `${dayLabelPrefix}${periodRangeText} • ${displaySubj} (ห้อง ${blk.classroom})`,
+                    shortLabel: isZeroPeriod ? `🇹🇭 หน้าเสาธง (${blk.classroom})` : `${shortPeriodText}: ${blk.course_code} (${blk.classroom})`,
+                    badgeHtml: isZeroPeriod
+                        ? `<span class="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded font-semibold shrink-0">🇹🇭 หน้าเสาธง</span>`
+                        : `<span class="text-[10px] ${pCount > 1 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-800'} px-1.5 py-0.5 rounded font-semibold shrink-0">วัน${blk.day || '-'} ${shortPeriodText}</span>`
+                });
+            }
+
+            // เพิ่มกิจกรรมพิเศษวันนี้เข้าไปใน Modal ตัวเลือกด้วย
+            for (const ev of (resEvents.data || [])) {
+                const roomForEv = MY_ADVISOR_ROOMS[0] || 'ม.1/1';
+                allOptions.push({
+                    day: selectedDayName,
+                    periods: [0],
+                    isSpecialEvent: true,
+                    val: `${ev.event_code}|${roomForEv}|${ev.event_name}|0|SPECIAL_EVENT|`,
+                    label: `📢 กิจกรรมพิเศษ: ${ev.event_name} (ห้อง ${roomForEv})`,
+                    shortLabel: `📢 ${ev.event_name}`,
+                    badgeHtml: `<span class="text-[10px] bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded font-bold shrink-0">📢 กิจกรรมพิเศษ</span>`
                 });
             }
 
@@ -1078,17 +1205,22 @@
                 return;
             }
 
-            const todaysOptions = allOptions.filter(o => o.day === selectedDayName);
+            // กรองรายการของวันนี้ (รวมรายการที่ตั้งเป็น "ทุกวัน" เช่น หน้าเสาธง ในวันจันทร์-ศุกร์)
+            const isWeekday = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'].includes(selectedDayName);
+            const todaysOptions = allOptions.filter(o =>
+                o.day === selectedDayName || (o.day === 'ทุกวัน' && isWeekday)
+            );
+
             let defaultPick = null;
             let isLiveMatch = false;
 
             if (todaysOptions.length > 0) {
-                if (activePeriodNow) {
+                if (activePeriodNow !== null) {
                     defaultPick = todaysOptions.find(o => o.periods.includes(activePeriodNow));
                     if (defaultPick) isLiveMatch = true;
                 }
                 if (!defaultPick) {
-                    defaultPick = todaysOptions.find(o => o.periods[o.periods.length - 1] >= (activePeriodNow || 1)) || todaysOptions[0];
+                    defaultPick = todaysOptions.find(o => o.periods[o.periods.length - 1] >= (activePeriodNow ?? 0)) || todaysOptions[0];
                 }
             } else {
                 defaultPick = allOptions[0];
@@ -1100,7 +1232,7 @@
                     quickBar.innerHTML = `<span class="text-[11px] text-slate-500 font-medium shrink-0 mr-1">วัน${selectedDayName}:</span>` +
                         todaysOptions.map(opt => {
                             const isSelected = opt.val === defaultPick.val;
-                            const hasLiveNow = activePeriodNow && opt.periods.includes(activePeriodNow);
+                            const hasLiveNow = activePeriodNow !== null && opt.periods.includes(activePeriodNow);
                             return `
                                 <button type="button" data-quick-val="${opt.val}" onclick="selectQuickPeriod('${opt.val}', '${opt.label.replace(/'/g, "\\'")}', ${hasLiveNow})"
                                     class="quick-period-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${isSelected ? 'bg-emerald-700 text-white border-emerald-700 shadow-2xs' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-emerald-50'}">
@@ -1127,7 +1259,10 @@
 
             if (subjectInput) subjectInput.value = defaultPick.val;
             if (customText) customText.innerText = defaultPick.label;
-            if (liveBadge) liveBadge.classList.toggle('hidden', !isLiveMatch);
+            if (liveBadge) {
+                liveBadge.innerText = defaultPick.isZeroPeriod ? 'หน้าเสาธง' : 'คาบปัจจุบัน';
+                liveBadge.classList.toggle('hidden', !isLiveMatch);
+            }
 
             await renderStudents();
             await loadHomeworkHistory();
@@ -1140,7 +1275,10 @@
         document.getElementById('subjectSelect').value = val;
         document.getElementById('customSubjectText').innerText = labelText;
         const liveBadge = document.getElementById('livePeriodBadge');
-        if (liveBadge) liveBadge.classList.toggle('hidden', !isLive);
+        if (liveBadge) {
+            liveBadge.innerText = val.includes('|0|') ? 'หน้าเสาธง' : 'คาบปัจจุบัน';
+            liveBadge.classList.toggle('hidden', !isLive);
+        }
 
         document.querySelectorAll('.quick-period-pill').forEach(btn => {
             const active = btn.getAttribute('data-quick-val') === val;
@@ -1382,6 +1520,8 @@
     async function renderStudents() {
         const tbody = document.getElementById('studentList');
         const mobileList = document.getElementById('mobileStudentList');
+        const sharedBanner = document.getElementById('sharedCheckStatusBanner');
+        const sharedText = document.getElementById('sharedCheckStatusText');
 
         const selectEl = document.getElementById('subjectSelect');
         const selectedVal = selectEl?.value;
@@ -1396,21 +1536,25 @@
 
         const [courseCode, className, courseName, periodStr, subjectMode, offeringId] = selectedVal.split('|');
         const isOfferingMode = subjectMode === 'OFFERING' && offeringId;
-        const periodList = String(periodStr || '1').split(',').map(n => Number(n.trim())).filter(n => n > 0);
+        const periodList = String(periodStr || '1').split(',').map(n => Number(n.trim())).filter(n => !isNaN(n) && n >= 0);
         if (periodList.length === 0) periodList.push(1);
 
-        const periodTitleLabel = periodList.length > 1
-            ? `คาบที่ ${periodList[0]}–${periodList[periodList.length - 1]} (${periodList.length} คาบ)`
-            : `คาบที่ ${periodList[0]}`;
+        const isZeroPeriod = periodList.length === 1 && periodList[0] === 0;
+        const periodTitleLabel = isZeroPeriod
+            ? `${courseName} (คาบ 0)`
+            : (periodList.length > 1
+                ? `คาบที่ ${periodList[0]}–${periodList[periodList.length - 1]} (${periodList.length} คาบ)`
+                : `คาบที่ ${periodList[0]}`);
 
         const headerTitle = document.getElementById('tableHeaderTitle');
-        if (headerTitle) headerTitle.innerText = isOfferingMode ? `${courseName}` : `ห้อง ${className} (${periodTitleLabel})`;
+        if (headerTitle) headerTitle.innerText = isOfferingMode ? `${courseName}` : `ห้อง ${className} • ${periodTitleLabel}`;
 
         const hwClassTag = document.getElementById('homeworkClassTag');
         if (hwClassTag) hwClassTag.innerText = isOfferingMode ? `${courseName}` : `${courseCode} • ห้อง ${className}`;
 
         if (tbody) tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-sm text-slate-400 font-normal">กำลังดึงรายชื่อนักเรียน...</td></tr>';
         if (mobileList) mobileList.innerHTML = '<div class="text-center py-6 text-sm text-slate-400 font-normal">กำลังดึงรายชื่อนักเรียน...</div>';
+        if (sharedBanner) sharedBanner.classList.add('hidden');
 
         try {
             const client = window.supabaseClient || window.db || window.supabase;
@@ -1459,10 +1603,9 @@
             const [resNurse, resAffairs, resLogs] = await Promise.all([
                 client.from('clinic_records').select('*').order('created_at', { ascending: false }).limit(200),
                 client.from('gate_pass_logs').select('*').order('created_at', { ascending: false }).limit(200),
-                client.from('attendance_logs').select('*').order('recorded_at', { ascending: false }).limit(2000)
+                client.from('attendance_logs').select('*').order('recorded_at', { ascending: false }).limit(2500)
             ]);
 
-            /* กรองเฉพาะเคสห้องพยาบาลของวันที่เลือก และยังมีสถานะนอนพักฟื้นอยู่เท่านั้น (ถ้ากลับเข้าเรียนแล้วป้ายจะหายทันที) */
             const activeClinicList = (resNurse.data || []).filter(n => {
                 const st = String(n.status || '').trim().toLowerCase();
                 if (!['resting', 'in_clinic'].includes(st)) return false;
@@ -1474,6 +1617,23 @@
             const allLogs = resLogs.data || [];
             if (allLogs.length > 0 && allLogs[0].status) {
                 DB_STATUS_SAMPLE = String(allLogs[0].status).trim();
+            }
+
+            // ตรวจสอบว่ามีครูที่ปรึกษาท่านอื่นบันทึกข้อมูลของห้อง+รหัสวิชา/กิจกรรมนี้ในวันนี้ไว้แล้วหรือยัง
+            const roomExistingLogs = allLogs.filter(l =>
+                (l.date || String(l.recorded_at || '').split('T')[0]) === targetDateStr &&
+                String(l.classroom || '').trim() === String(className || '').trim() &&
+                periodList.includes(Number(l.period_no)) &&
+                String(l.subject_code || '').trim() === String(courseCode || '').trim()
+            );
+
+            if (roomExistingLogs.length > 0 && sharedBanner && sharedText) {
+                const latestLog = roomExistingLogs[0];
+                const recorder = latestLog.recorded_by || 'ครูที่ปรึกษา/ผู้สอน';
+                const tStamp = latestLog.recorded_at || latestLog.created_at;
+                const timeStr = tStamp ? new Date(tStamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+                sharedText.innerText = `บันทึกแล้วโดย "${recorder}" ${timeStr ? 'เวลา ' + timeStr + ' น.' : ''}`;
+                sharedBanner.classList.remove('hidden');
             }
 
             CURRENT_STUDENTS_CACHE = students;
@@ -1530,7 +1690,7 @@
                 );
 
                 const thisSubjectLogs = studentLogs.filter(l => {
-                    if (!l.period_no || l.period_no <= 0) return false;
+                    if (l.period_no === null || l.period_no === undefined) return false;
                     const subjStr = String(l.subject_name || '');
                     const subjCodeStr = String(l.subject_code || '');
                     if (isOfferingMode) return subjStr.includes(courseName);
@@ -1560,12 +1720,12 @@
                         attendancePctBadge = `<span title="เวลาเรียน ${attendedSessions}/${totalSubjectSessions} คาบ" class="shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium px-2 py-0.5 rounded-full">${pct}%</span>`;
                     }
                 } else if (totalSubjectSessions > 0) {
-                    attendancePctBadge = `<span title="เพิ่งเปิดเรียน ${totalSubjectSessions} คาบ" class="shrink-0 bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-normal px-2 py-0.5 rounded-full">มา ${attendedSessions}/${totalSubjectSessions}</span>`;
+                    attendancePctBadge = `<span title="เช็คชื่อแล้ว ${totalSubjectSessions} ครั้ง" class="shrink-0 bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-normal px-2 py-0.5 rounded-full">มา ${attendedSessions}/${totalSubjectSessions}</span>`;
                 }
 
                 const gateScanLog = dateLogs.find(l => {
                     const st = normalizeDbStatus(l.status);
-                    return (l.method === 'ai_gate' || l.method === 'gate_scan' || l.period_no === 0) && (st === 'present' || st === 'late');
+                    return (l.method === 'ai_gate' || l.method === 'gate_scan') && (st === 'present' || st === 'late');
                 });
                 let gateScanTimeStr = '';
                 if (gateScanLog && gateScanLog.recorded_at) {
@@ -1595,7 +1755,7 @@
                 let defaultStatus = existingThisPeriodLog ? (normalizeDbStatus(existingThisPeriodLog.status) || 'present') : 'present';
 
                 if (existingThisPeriodLog) {
-                    specialTagHtml += `<span class="bg-indigo-50 text-indigo-700 text-[11px] font-normal px-1.5 py-0.5 rounded border border-indigo-200">✓ บันทึกคาบนี้แล้ว</span> `;
+                    specialTagHtml += `<span class="bg-indigo-50 text-indigo-700 text-[11px] font-normal px-1.5 py-0.5 rounded border border-indigo-200">✓ บันทึกแล้ว</span> `;
                     const noteMatch = String(existingThisPeriodLog.subject_name || '').split('| หมายเหตุ: ')[1];
                     if (noteMatch) autoNoteText = noteMatch;
                 }
@@ -1726,7 +1886,7 @@
             const riskText = document.getElementById('riskAlertText');
             const btnRisk = document.getElementById('btnFilterRisk');
             if (riskBanner && riskText && btnRisk) {
-                if (maxSubjectSessions >= 4) {
+                if (!isZeroPeriod && maxSubjectSessions >= 4) {
                     riskBanner.classList.remove('hidden');
                     if (riskStudentCount > 0) {
                         riskBanner.className = 'rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 bg-rose-50 text-rose-800 border border-rose-200';
@@ -1832,13 +1992,15 @@
         const selectVal = document.getElementById('subjectSelect')?.value || '';
         const [courseCode, className, courseName, periodStr, subjectMode] = selectVal.split('|');
         const isOfferingMode = subjectMode === 'OFFERING';
+        const isSpecialEventMode = subjectMode === 'SPECIAL_EVENT';
         const targetDateStr = document.getElementById('attendanceDateInput')?.value || getLocalTodayStr();
         const modeStatus = checkIsRealtimeSchoolHours(targetDateStr);
 
-        const periodList = String(periodStr || '1').split(',').map(n => Number(n.trim())).filter(n => n > 0);
+        // รองรับ period_no = 0 (กิจกรรมหน้าเสาธง / กิจกรรมพิเศษ) ด้วย
+        const periodList = String(periodStr || '1').split(',').map(n => Number(n.trim())).filter(n => !isNaN(n) && n >= 0);
         if (periodList.length === 0) periodList.push(1);
 
-        const recorderId = CURRENT_TEACHER_USER?.teacher_id || CURRENT_TEACHER_USER?.full_name || 'TEACHER';
+        const recorderName = CURRENT_TEACHER_USER?.full_name || CURRENT_TEACHER_USER?.teacher_id || 'TEACHER';
         const recordedTimestamp = (targetDateStr === getLocalTodayStr())
             ? new Date().toISOString()
             : `${targetDateStr}T12:00:00+07:00`;
@@ -1863,10 +2025,10 @@
                         classroom: roomLabel,
                         subject_code: courseCode || 'GENERAL',
                         status: formatStatusForEnum(rawStatus, enumMode),
-                        method: modeStatus.isRealtime ? 'teacher_realtime' : 'teacher_backdated',
+                        method: isSpecialEventMode ? 'special_event' : (modeStatus.isRealtime ? 'teacher_realtime' : 'teacher_backdated'),
                         period_no: pNo,
                         recorded_at: recordedTimestamp,
-                        recorded_by: String(recorderId),
+                        recorded_by: String(recorderName),
                         subject_name: `${courseName || courseCode || 'รายวิชา'} (${courseCode || '-'}) - ${roomLabel}${noteVal ? ' | หมายเหตุ: ' + noteVal : ''}`
                     });
                 }
@@ -1896,7 +2058,6 @@
 
             if (!savedSuccess && lastError) throw lastError;
 
-            /* หากครูเช็ก "มา" ให้นักเรียนที่เคยค้างอยู่ในห้องพยาบาลวันนี้ ให้ปิดเคสห้องพยาบาลเป็นกลับเข้าเรียนแล้วอัตโนมัติ */
             const presentStudentIds = CURRENT_STUDENTS_CACHE
                 .map(s => String(s.student_id || s.id).trim())
                 .filter(sid => (ATTENDANCE_STATE[sid] || 'present') === 'present');
@@ -1915,9 +2076,11 @@
             IS_CHECKING_ACTIVE = false;
             hideMobileFloatingStats();
 
-            const periodSummaryText = periodList.length > 1
-                ? `คาบที่ ${periodList[0]}–${periodList[periodList.length - 1]} (ครบทั้ง ${periodList.length} คาบ)`
-                : `คาบที่ ${periodList[0]}`;
+            const periodSummaryText = (periodList.length === 1 && periodList[0] === 0)
+                ? `${courseName}`
+                : (periodList.length > 1
+                    ? `คาบที่ ${periodList[0]}–${periodList[periodList.length - 1]} (ครบทั้ง ${periodList.length} คาบ)`
+                    : `คาบที่ ${periodList[0]}`);
 
             alert(`✅ บันทึกเช็กชื่อ ${isOfferingMode ? courseName : 'ห้อง ' + className} ${periodSummaryText} (${CURRENT_STUDENTS_CACHE.length} คน) เรียบร้อยแล้ว!`);
             await renderStudents();
@@ -2201,7 +2364,6 @@
 </script>
 <script src="../../core/bcw-profile-modal.js?v=3"></script>
     <script>
-  // 1. ลงทะเบียน Service Worker เพื่อให้ Chrome ยอมให้ติดตั้งหน้าย่อยเป็นแอปแยกได้
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('../../sw.js').catch(() => {
@@ -2210,7 +2372,6 @@
     });
   }
 
-  // 2. จับเหตุการณ์ติดตั้งแอป (สามารถผูกกับปุ่มติดตั้งในหน้าแอปได้ทันที)
   let deferredRolePrompt = null;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -2234,7 +2395,6 @@
     let deferredRolePrompt = null;
     const btnInstallRole = document.getElementById('btnInstallRoleApp');
 
-    // ตรวจสอบทุกโหมดการเปิดแอปแบบติดตั้งแล้ว (ทั้งมือถือและคอมพิวเตอร์)
     const isInstalledAppMode =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: minimal-ui)').matches ||
@@ -2249,7 +2409,6 @@
       btnInstallRole.style.setProperty('display', 'none', 'important');
     }
 
-    // ซ่อนปุ่มทันทีเมื่อเปิดในหน้าต่างแอป
     if (isInstalledAppMode) {
       hideInstallRoleButton();
     }
@@ -2275,7 +2434,6 @@
       }
     };
 
-    // ซ่อนปุ่มทันทีหลังติดตั้งเสร็จสิ้น
     window.addEventListener('appinstalled', () => {
       hideInstallRoleButton();
       deferredRolePrompt = null;
