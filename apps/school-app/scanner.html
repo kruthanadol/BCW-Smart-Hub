@@ -10,8 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <!-- เพิ่ม jsQR เพื่อให้อ่าน QR Code บัตรนักเรียนได้บนมือถือทุกรุ่นรวมถึง iPhone Safari -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
-    <!-- Supabase SDK & Global Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../core/supabase-client.js?v=600"></script>
 
@@ -28,34 +29,19 @@
             width: 100%;
             height: 100%;
         }
-        .mirror-mode {
-            transform: scaleX(-1);
-        }
-        #gateVideo {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        #gateCanvas {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-        }
+        .mirror-mode { transform: scaleX(-1); }
+        #gateVideo { width: 100%; height: 100%; object-fit: cover; }
+        #gateCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
         @keyframes flashGreen {
             0% { box-shadow: inset 0 0 0 0 rgba(16, 185, 129, 0); }
             35% { box-shadow: inset 0 0 65px 18px rgba(16, 185, 129, 0.75); }
             100% { box-shadow: inset 0 0 0 0 rgba(16, 185, 129, 0); }
         }
-        .scan-flash-active {
-            animation: flashGreen 0.65s ease-out;
-        }
+        .scan-flash-active { animation: flashGreen 0.65s ease-out; }
     </style>
 </head>
 <body class="flex flex-col justify-between p-3 sm:p-4 select-none" onclick="window.unlockGateAudio()">
 
-    <!-- กรอบแฟลชสีเขียวเมื่อสแกนติด -->
     <div id="scanScreenFlash" class="fixed inset-0 z-30 pointer-events-none"></div>
 
     <!-- 1. TOP HEADER BAR -->
@@ -74,18 +60,21 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-            <!-- ปุ่มเปิด/ปิดเสียงพูดแจ้งเตือน -->
+            <!-- ปุ่มไปหน้าลงทะเบียนใบหน้าสด -->
+            <a href="face-enroll.html" title="ลงทะเบียนใบหน้าสด" class="h-8 px-2.5 rounded-xl bg-indigo-900/90 hover:bg-indigo-800 border border-indigo-500/60 text-amber-300 flex items-center gap-1 text-xs font-bold shrink-0">
+                <i class="fa-solid fa-user-plus"></i>
+                <span class="hidden sm:inline">เก็บใบหน้า</span>
+            </a>
+
             <button type="button" id="btnSoundToggle" onclick="window.toggleGateSound(event)" title="เปิด/ปิดเสียงแจ้งเตือน" class="w-8 h-8 rounded-xl bg-emerald-900/80 border border-emerald-600/50 text-amber-300 flex items-center justify-center text-xs cursor-pointer transition">
                 <i id="soundToggleIcon" class="fa-solid fa-volume-high"></i>
             </button>
 
-            <!-- แสดงจำนวนนักเรียนที่สแกนเข้าโรงเรียนแล้ววันนี้ -->
-            <div id="scannedCountBadge" title="จำนวนนักเรียนที่สแกนเข้าโรงเรียนแล้ววันนี้" class="bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+            <div id="scannedCountBadge" class="bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1">
                 <i class="fa-solid fa-user-check text-[10px]"></i>
                 <span id="scannedCountText">0</span> คน
             </div>
 
-            <!-- ปุ่มเลือกห้องเรียนจากฐานข้อมูลจริง -->
             <button type="button" onclick="window.openRoomModal()" id="btnSelectedRoom" class="bg-emerald-900/80 hover:bg-emerald-800 border border-emerald-600/50 text-emerald-200 text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer">
                 <span id="selectedRoomText">ทุกห้อง</span>
                 <i class="fa-solid fa-chevron-down text-[10px]"></i>
@@ -100,7 +89,6 @@
             <canvas id="gateCanvas"></canvas>
         </div>
 
-        <!-- กรอบเล็งสแกน 4 มุม -->
         <div class="absolute inset-8 sm:inset-12 pointer-events-none z-10">
             <div class="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-amber-400 rounded-tl-2xl"></div>
             <div class="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-amber-400 rounded-tr-2xl"></div>
@@ -108,17 +96,15 @@
             <div class="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-amber-400 rounded-br-2xl"></div>
         </div>
 
-        <!-- กล่องแจ้งเตือนตรงกลางเมื่อยังไม่เปิดกล้องหรือพบข้อผิดพลาด -->
         <div id="cameraPlaceholderBox" class="relative z-10 bg-[#0b1926]/95 border border-slate-700/80 rounded-2xl p-6 mx-6 text-center max-w-xs shadow-2xl">
             <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center mx-auto mb-3 text-xl shadow-lg">
                 <i class="fa-solid fa-camera"></i>
             </div>
             <p id="cameraErrorText" class="text-xs sm:text-sm font-bold text-slate-200 leading-relaxed">
-                กดปุ่ม "เปิดกล้อง AI" ด้านล่างเพื่อเริ่มสแกนใบหน้าหรือ QR Code
+                กดปุ่ม "เปิดกล้อง AI" ด้านล่างเพื่อเริ่มสแกนบัตร QR Code หรือใบหน้า
             </p>
         </div>
 
-        <!-- แถบแจ้งผลเมื่อสแกนติด -->
         <div id="scanResultToast" class="hidden absolute bottom-4 inset-x-4 z-20 bg-emerald-950/95 border-2 border-emerald-400 rounded-2xl p-3 text-center shadow-2xl">
             <div id="toastName" class="text-base font-extrabold text-emerald-300">-</div>
             <div id="toastDetail" class="text-xs text-slate-200 mt-0.5">-</div>
@@ -127,15 +113,13 @@
 
     <!-- 3. BOTTOM CONTROLS -->
     <footer class="max-w-xl mx-auto w-full space-y-2.5 z-20">
-        <!-- ช่องพิมพ์รหัสนักเรียน / ยิงบาร์โค้ด -->
         <form onsubmit="window.handleManualSubmit(event)" class="bg-[#06241c] border border-emerald-800/70 rounded-2xl p-1.5 flex items-center gap-2">
-            <input type="text" id="manualCodeInput" placeholder="สแกน QR หรือพิมพ์รหัสนักเรียน..." class="w-full bg-transparent px-3 py-2 text-sm text-white placeholder-slate-400 outline-none font-bold" autocomplete="off">
+            <input type="text" id="manualCodeInput" placeholder="สแกนบัตร QR หรือพิมพ์รหัสนักเรียน..." class="w-full bg-transparent px-3 py-2 text-sm text-white placeholder-slate-400 outline-none font-bold" autocomplete="off">
             <button type="submit" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-xs shrink-0 cursor-pointer transition">
                 เช็คชื่อ
             </button>
         </form>
 
-        <!-- ปุ่มเปิดกล้อง AI + ปุ่มสลับกล้อง -->
         <div class="flex items-center gap-2">
             <button type="button" id="btnStartCamera" onclick="window.toggleAiCamera()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition">
                 <i class="fa-solid fa-camera"></i>
@@ -148,13 +132,13 @@
         </div>
     </footer>
 
-    <!-- MODAL เลือกห้องเรียนจากฐานข้อมูลจริง -->
+    <!-- MODAL เลือกห้องเรียน -->
     <div id="roomSelectModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
         <div class="bg-white text-slate-900 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
             <div class="bg-[#06241c] text-white px-4 py-3.5 flex items-center justify-between">
                 <div class="font-extrabold text-sm flex items-center gap-2">
                     <i class="fa-solid fa-door-open text-amber-400"></i>
-                    <span>เลือกห้องเรียนที่ต้องการสแกน (ข้อมูลจริง)</span>
+                    <span>เลือกห้องเรียนที่ต้องการสแกน</span>
                 </div>
                 <button type="button" onclick="window.closeRoomModal()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
@@ -165,7 +149,7 @@
                     🌐 สแกนทุกห้องเรียน (<span id="totalRealStudents">0</span> คน)
                 </button>
                 <div id="realRoomsGrid" class="grid grid-cols-3 gap-2">
-                    <div class="col-span-3 text-center py-6 text-xs text-slate-400">กำลังโหลดรายชื่อห้องจากฐานข้อมูล...</div>
+                    <div class="col-span-3 text-center py-6 text-xs text-slate-400">กำลังโหลดรายชื่อห้อง...</div>
                 </div>
             </div>
         </div>
@@ -189,7 +173,13 @@
         let detectTimer = null;
         let isSoundEnabled = true;
         let sharedAudioCtx = null;
+
+        // ตัวแปรป้องกันจับใบหน้ามั่ว (ต้องตรงคนเดิม 2 เฟรมติดกันจึงจะบันทึก)
+        let consecutiveMatchId = null;
+        let consecutiveMatchCount = 0;
         const recentCheckMap = new Map();
+        const offscreenQrCanvas = document.createElement('canvas');
+        const offscreenQrCtx = offscreenQrCanvas.getContext('2d', { willReadFrequently: true });
 
         function getLocalTodayStr() {
             const now = new Date();
@@ -197,19 +187,12 @@
             return new Date(now.getTime() - offsetMs).toISOString().split('T')[0];
         }
 
-        // ปลดล็อกระบบเสียงของเบราว์เซอร์เมื่อผู้ใช้แตะหน้าจอหรือกดปุ่ม
         window.unlockGateAudio = function() {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (AudioCtx && !sharedAudioCtx) {
-                    sharedAudioCtx = new AudioCtx();
-                }
-                if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-                    sharedAudioCtx.resume();
-                }
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.getVoices();
-                }
+                if (AudioCtx && !sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+                if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+                if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
             } catch (e) {}
         };
 
@@ -218,15 +201,10 @@
             window.unlockGateAudio();
             isSoundEnabled = !isSoundEnabled;
             const icon = document.getElementById('soundToggleIcon');
-            if (icon) {
-                icon.className = isSoundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-400';
-            }
-            if (isSoundEnabled) {
-                playScanSuccessFeedback('ทดสอบเสียง');
-            }
+            if (icon) icon.className = isSoundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-400';
+            if (isSoundEnabled) playScanSuccessFeedback('ทดสอบเสียง');
         };
 
-        // เล่นเสียงบี๊บ + เสียงพูดภาษาไทย "สแกนเรียบร้อย ขอบคุณครับ"
         function playScanSuccessFeedback(studentFirstName = '') {
             const flashEl = document.getElementById('scanScreenFlash');
             if (flashEl) {
@@ -237,10 +215,8 @@
             if ('vibrate' in navigator) {
                 try { navigator.vibrate([120, 60, 120]); } catch (e) {}
             }
-
             if (!isSoundEnabled) return;
 
-            // 1. เสียงบี๊บ 2 จังหวะ
             try {
                 window.unlockGateAudio();
                 if (sharedAudioCtx) {
@@ -261,30 +237,22 @@
                 }
             } catch (e) {}
 
-            // 2. เสียงพูดภาษาไทย "สแกนเรียบร้อย ขอบคุณครับ"
             try {
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.cancel();
                     const cleanName = String(studentFirstName || '').replace(/^(เด็กชาย|เด็กหญิง|นาย|นางสาว|ด\.ช\.|ด\.ญ\.)\s*/g, '').trim();
-                    const speechText = cleanName
-                        ? `${cleanName} สแกนเรียบร้อย ขอบคุณครับ`
-                        : 'สแกนเรียบร้อย ขอบคุณครับ';
+                    const speechText = cleanName ? `${cleanName} สแกนเรียบร้อย ขอบคุณครับ` : 'สแกนเรียบร้อย ขอบคุณครับ';
                     const utter = new SpeechSynthesisUtterance(speechText);
                     utter.lang = 'th-TH';
                     utter.rate = 1.08;
-                    utter.pitch = 1.05;
-                    utter.volume = 1.0;
-
                     const voices = window.speechSynthesis.getVoices();
                     const thaiVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('th'));
                     if (thaiVoice) utter.voice = thaiVoice;
-
                     window.speechSynthesis.speak(utter);
                 }
             } catch (e) {}
         }
 
-        // โหลดยอดจำนวนนักเรียนที่สแกนผ่านประตูโรงเรียนแล้ววันนี้
         async function loadTodayGateCount() {
             if (!db) return;
             const todayStr = getLocalTodayStr();
@@ -294,17 +262,13 @@
                     .select('student_id')
                     .eq('date', todayStr)
                     .in('method', ['ai_gate', 'gate_scan']);
-
-                if (data && data.length > 0) {
-                    data.forEach(row => {
-                        if (row.student_id) scannedTodaySet.add(String(row.student_id).trim());
-                    });
+                if (data) {
+                    data.forEach(row => { if (row.student_id) scannedTodaySet.add(String(row.student_id).trim()); });
                     document.getElementById('scannedCountText').innerText = scannedTodaySet.size;
                 }
             } catch (e) {}
         }
 
-        // 1. โหลดโมเดล AI
         async function initAiModels() {
             try {
                 await Promise.all([
@@ -313,19 +277,13 @@
                     faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
                 ]);
                 isModelsReady = true;
-            } catch (e) {
-                console.error('AI Model Error:', e);
-            }
+            } catch (e) {}
         }
 
-        // 2. ดึงฐานข้อมูลนักเรียนจริงจาก Supabase
         async function loadRealStudentsFromSupabase() {
             const subText = document.getElementById('statusSubText');
             const dot = document.getElementById('statusDot');
-            if (!db) {
-                subText.innerText = 'ไม่พบการเชื่อมต่อ Supabase';
-                return;
-            }
+            if (!db) return;
 
             try {
                 const [r1, r2, r3] = await Promise.all([
@@ -336,13 +294,10 @@
 
                 const raw = [...(r1.data || []), ...(r2.data || []), ...(r3.data || [])];
                 allStudents = raw.filter(s => !s.status || s.status === 'active' || s.status === 'กำลังศึกษา');
-
                 document.getElementById('totalRealStudents').innerText = allStudents.length;
 
                 const rooms = [...new Set(
-                    allStudents
-                        .map(s => String(s.classroom || s.class_room || s.room || '').trim())
-                        .filter(Boolean)
+                    allStudents.map(s => String(s.classroom || s.class_room || s.room || '').trim()).filter(Boolean)
                 )].sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
 
                 const grid = document.getElementById('realRoomsGrid');
@@ -352,19 +307,15 @@
                             ${rm}
                         </button>
                     `).join('');
-                } else {
-                    grid.innerHTML = `<div class="col-span-3 text-center py-4 text-xs text-rose-500">ไม่พบข้อมูลห้องเรียนในตาราง students</div>`;
                 }
 
                 await buildFaceMatcherForRoom('ALL');
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
             } catch (err) {
-                console.error('Load students error:', err);
-                subText.innerText = 'โหลดฐานข้อมูลไม่สำเร็จ: ' + err.message;
+                subText.innerText = 'โหลดฐานข้อมูลไม่สำเร็จ';
             }
         }
 
-        // 3. สร้างตัวเทียบใบหน้าจากข้อมูลจริง (รองรับทั้งโหมดทุกห้องและเลือกห้อง)
         async function buildFaceMatcherForRoom(roomName) {
             if (!isModelsReady) await initAiModels();
             const targetList = roomName === 'ALL'
@@ -372,9 +323,6 @@
                 : allStudents.filter(s => String(s.classroom || s.class_room || s.room || '').trim() === roomName);
 
             const descriptors = [];
-            const needEncodeQueue = [];
-            const subText = document.getElementById('statusSubText');
-
             for (const stu of targetList) {
                 const sid = String(stu.student_id || stu.student_code || stu.id || '').trim();
                 if (!sid) continue;
@@ -385,67 +333,25 @@
                 }
                 if (Array.isArray(desc) && desc.length === 128) {
                     descriptors.push(new faceapi.LabeledFaceDescriptors(sid, [new Float32Array(desc)]));
-                } else {
-                    const photoUrl = stu.avatar_url || stu.photo_url || stu.image_url || stu.profile_image || stu.picture_url;
-                    if (photoUrl && String(photoUrl).startsWith('http')) {
-                        needEncodeQueue.push({ stu, sid, photoUrl });
-                    }
                 }
             }
 
-            faceMatcher = descriptors.length > 0 ? new faceapi.FaceMatcher(descriptors, 0.58) : null;
-            subText.innerText = descriptors.length > 0
-                ? `พร้อมสแกนใบหน้า (${descriptors.length} ใบหน้า) + QR Code`
-                : `พร้อมสแกน QR / พิมพ์รหัส (${targetList.length} คน ในระบบ)`;
-
-            // แปลงรูปโปรไฟล์นักเรียนที่ยังไม่มีค่า face_descriptor ในพื้นหลัง (สูงสุด 60 คนต่อรอบ)
-            if (needEncodeQueue.length > 0) {
-                const batch = needEncodeQueue.slice(0, 60);
-                (async () => {
-                    let addedCount = 0;
-                    for (const item of batch) {
-                        try {
-                            const img = await faceapi.fetchImage(item.photoUrl);
-                            const det = await faceapi
-                                .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 }))
-                                .withFaceLandmarks(true)
-                                .withFaceDescriptor();
-                            if (det) {
-                                descriptors.push(new faceapi.LabeledFaceDescriptors(item.sid, [det.descriptor]));
-                                addedCount++;
-                                if (db) {
-                                    db.from('students').update({ face_descriptor: Array.from(det.descriptor) }).eq('student_id', item.sid).then(() => {});
-                                }
-                            }
-                        } catch (e) {}
-                    }
-                    if (addedCount > 0 && descriptors.length > 0) {
-                        faceMatcher = new faceapi.FaceMatcher(descriptors, 0.58);
-                        subText.innerText = `พร้อมสแกนใบหน้า (${descriptors.length} ใบหน้า) + QR Code`;
-                    }
-                })();
-            }
+            // ใช้เกณฑ์ความแม่นยำ 0.42 (เข้มงวดสูง เพื่อไม่จับใบหน้าสลับคน)
+            faceMatcher = descriptors.length > 0 ? new faceapi.FaceMatcher(descriptors, 0.42) : null;
+            document.getElementById('statusSubText').innerText = descriptors.length > 0
+                ? `พร้อมสแกน QR บัตร + ใบหน้าสด (${descriptors.length} คน)`
+                : `พร้อมสแกน QR บัตรนักเรียน (${targetList.length} คน ในระบบ)`;
         }
 
-        // 4. เปิดกล้องแบบปลอดภัย
         window.toggleAiCamera = async function() {
             window.unlockGateAudio();
-            if (currentStream) {
-                stopCamera();
-                return;
-            }
+            if (currentStream) { stopCamera(); return; }
             await startCameraSafe();
         };
 
         function stopCamera() {
-            if (detectTimer) {
-                clearInterval(detectTimer);
-                detectTimer = null;
-            }
-            if (currentStream) {
-                currentStream.getTracks().forEach(t => t.stop());
-                currentStream = null;
-            }
+            if (detectTimer) { clearInterval(detectTimer); detectTimer = null; }
+            if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
             const video = document.getElementById('gateVideo');
             video.pause();
             video.srcObject = null;
@@ -466,21 +372,13 @@
 
             try {
                 btnText.innerText = 'กำลังเชื่อมต่อกล้อง...';
-
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error('เบราว์เซอร์ไม่รองรับการเปิดกล้อง (ต้องเปิดผ่าน HTTPS)');
-                }
-
                 const devices = await navigator.mediaDevices.enumerateDevices();
                 cameraList = devices.filter(d => d.kind === 'videoinput');
-
-                if (cameraList.length === 0) {
-                    throw new Error('ไม่พบอุปกรณ์กล้องในเครื่องนี้ (กรุณาเสียบสายกล้อง USB หรือเปิดผ่านมือถือ)');
-                }
+                if (cameraList.length === 0) throw new Error('ไม่พบอุปกรณ์กล้องในเครื่องนี้');
 
                 if (!specificDeviceId && cameraList.length > 0) {
-                    const usbIdx = cameraList.findIndex(c => /hikvision|ds-u|logitech|usb|web\s?cam|uvc|back|environment/i.test(c.label));
-                    if (usbIdx >= 0) currentCamIndex = usbIdx;
+                    const backOrUsbIdx = cameraList.findIndex(c => /hikvision|ds-u|logitech|usb|web\s?cam|back|environment/i.test(c.label));
+                    if (backOrUsbIdx >= 0) currentCamIndex = backOrUsbIdx;
                 }
 
                 const chosenCam = specificDeviceId
@@ -488,40 +386,31 @@
                     : cameraList[currentCamIndex];
 
                 const tryConstraints = [];
-                if (chosenCam && chosenCam.deviceId) {
+                if (chosenCam?.deviceId) {
                     tryConstraints.push({ video: { deviceId: { exact: chosenCam.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
                     tryConstraints.push({ video: { deviceId: { exact: chosenCam.deviceId } }, audio: false });
                 }
-                tryConstraints.push({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+                tryConstraints.push({ video: { facingMode: 'environment' }, audio: false });
                 tryConstraints.push({ video: true, audio: false });
 
                 let stream = null;
-                let lastErr = null;
                 for (const c of tryConstraints) {
                     try {
                         stream = await navigator.mediaDevices.getUserMedia(c);
                         if (stream) break;
-                    } catch (e) {
-                        lastErr = e;
-                    }
+                    } catch (e) {}
                 }
-
-                if (!stream) throw lastErr || new Error('ไม่สามารถเข้าถึงกล้องได้');
+                if (!stream) throw new Error('ไม่สามารถเข้าถึงกล้องได้');
 
                 const updatedDevices = await navigator.mediaDevices.enumerateDevices();
                 cameraList = updatedDevices.filter(d => d.kind === 'videoinput');
 
                 currentStream = stream;
                 video.srcObject = stream;
-
-                await new Promise((resolve) => {
-                    if (video.readyState >= 1) return resolve();
-                    video.onloadedmetadata = () => resolve();
-                });
+                await new Promise(r => { if (video.readyState >= 1) return r(); video.onloadedmetadata = () => r(); });
                 await video.play();
 
-                const activeTrack = stream.getVideoTracks()[0];
-                const trackLabel = activeTrack ? activeTrack.label : '';
+                const trackLabel = stream.getVideoTracks()[0]?.label || '';
                 isMirrored = /front|user|integrated/i.test(trackLabel);
                 document.getElementById('videoWrapper').classList.toggle('mirror-mode', isMirrored);
 
@@ -533,7 +422,6 @@
                 startAiDetectionLoop();
             } catch (err) {
                 if (err.name !== 'AbortError') {
-                    console.error('AI Gate Camera Error:', err);
                     errText.innerText = `ไม่สามารถเปิดกล้องได้ (${err.message || err.name})`;
                     document.getElementById('cameraPlaceholderBox').classList.remove('hidden');
                     btnText.innerText = 'เปิดกล้อง AI';
@@ -551,90 +439,115 @@
                 return;
             }
             currentCamIndex = (currentCamIndex + 1) % cameraList.length;
-            const nextId = cameraList[currentCamIndex].deviceId;
-            if (currentStream) {
-                currentStream.getTracks().forEach(t => t.stop());
-                currentStream = null;
-            }
-            await startCameraSafe(nextId);
+            if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+            await startCameraSafe(cameraList[currentCamIndex].deviceId);
         };
 
-        // 5. ตรวจจับใบหน้า + QR Code และบันทึกลง attendance_logs ให้ซิงค์กับ teacher.html
+        // อ่าน QR Code ผ่าน jsQR (รองรับมือถือทุกรุ่นรวมถึง iPhone Safari)
+        function scanQrFromVideoFrame(video) {
+            if (!window.jsQR || video.videoWidth === 0) return null;
+            const w = Math.min(480, video.videoWidth);
+            const h = Math.round((video.videoHeight / video.videoWidth) * w);
+            offscreenQrCanvas.width = w;
+            offscreenQrCanvas.height = h;
+            offscreenQrCtx.drawImage(video, 0, 0, w, h);
+            const imgData = offscreenQrCtx.getImageData(0, 0, w, h);
+            const code = jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+            return code && code.data ? String(code.data).trim() : null;
+        }
+
         function startAiDetectionLoop() {
             const video = document.getElementById('gateVideo');
             const canvas = document.getElementById('gateCanvas');
-            const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 });
-            const qrReader = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] }) : null;
+            const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
 
             detectTimer = setInterval(async () => {
-                if (!video || video.paused || video.readyState < 2) return;
+                if (!video || video.paused || video.readyState < 2 || video.videoWidth === 0) return;
 
-                if (qrReader) {
-                    try {
-                        const codes = await qrReader.detect(video);
-                        if (codes && codes.length > 0 && codes[0].rawValue) {
-                            await processStudentCheckIn(codes[0].rawValue.trim(), 'QR Code');
-                        }
-                    } catch (e) {}
+                // 1. สแกน QR Code บัตรนักเรียนก่อนเสมอ (แม่นยำ 100% ทุกอุปกรณ์)
+                const qrValue = scanQrFromVideoFrame(video);
+                if (qrValue) {
+                    // รองรับทั้ง QR ที่เป็นรหัสนักเรียนตรงๆ หรือลิงก์ที่มีรหัสนักเรียนต่อท้าย
+                    const extractedId = qrValue.includes('=') ? qrValue.split('=').pop().trim() : qrValue;
+                    await processStudentCheckIn(extractedId, 'QR บัตรนักเรียน');
+                    return;
                 }
 
-                if (!isModelsReady || video.videoWidth === 0) return;
+                // 2. ตรวจจับใบหน้าเฉพาะเมื่อมีฐานข้อมูลใบหน้าสดที่ลงทะเบียนไว้แล้ว
+                if (!isModelsReady || !faceMatcher) return;
+
                 const size = { width: video.videoWidth, height: video.videoHeight };
                 faceapi.matchDimensions(canvas, size);
 
-                const detections = await faceapi
-                    .detectAllFaces(video, options)
+                const detection = await faceapi
+                    .detectSingleFace(video, options)
                     .withFaceLandmarks(true)
-                    .withFaceDescriptors();
+                    .withFaceDescriptor();
 
                 const ctx = canvas.getContext('2d');
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                const resized = faceapi.resizeResults(detections, size);
-                for (const det of resized) {
-                    const box = det.detection.box;
-                    let text = 'กำลังตรวจจับใบหน้า...';
-                    let color = '#fbbf24';
-
-                    if (faceMatcher) {
-                        const match = faceMatcher.findBestMatch(det.descriptor);
-                        if (match && match.label !== 'unknown') {
-                            const stu = findStudentById(match.label);
-                            const name = formatStudentName(stu) || match.label;
-                            text = `${name} (${Math.round((1 - match.distance) * 100)}%)`;
-                            color = '#34d399';
-                            await processStudentCheckIn(match.label, 'Face AI');
-                        } else {
-                            text = 'ไม่พบข้อมูลใบหน้า';
-                            color = '#f43f5e';
-                        }
-                    }
-
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = 3;
-                    ctx.strokeRect(box.x, box.y, box.width, box.height);
-
-                    // วาดป้ายชื่อบนกรอบใบหน้า
-                    ctx.save();
-                    ctx.font = 'bold 14px Kanit, sans-serif';
-                    const textW = ctx.measureText(text).width + 16;
-                    const labelY = Math.max(24, box.y - 8);
-                    if (isMirrored) {
-                        ctx.translate(box.x + box.width, labelY);
-                        ctx.scale(-1, 1);
-                        ctx.fillStyle = color;
-                        ctx.fillRect(0, -20, textW, 24);
-                        ctx.fillStyle = '#020617';
-                        ctx.fillText(text, 8, -3);
-                    } else {
-                        ctx.fillStyle = color;
-                        ctx.fillRect(box.x, labelY - 20, textW, 24);
-                        ctx.fillStyle = '#020617';
-                        ctx.fillText(text, box.x + 8, labelY - 3);
-                    }
-                    ctx.restore();
+                if (!detection) {
+                    consecutiveMatchId = null;
+                    consecutiveMatchCount = 0;
+                    return;
                 }
-            }, 420);
+
+                const resized = faceapi.resizeResults(detection, size);
+                const box = resized.detection.box;
+
+                // กรองเฉพาะใบหน้าที่ยืนใกล้กล้องพอสมควร (กว้าง > 110px) ป้องกันจับหน้าคนเดินผ่านไกลๆ
+                if (box.width < 110) return;
+
+                const match = faceMatcher.findBestMatch(resized.descriptor);
+                let text = 'ไม่พบใบหน้าในระบบ';
+                let color = '#f43f5e';
+
+                if (match && match.label !== 'unknown') {
+                    const stu = findStudentById(match.label);
+                    const name = formatStudentName(stu) || match.label;
+                    text = `${name} (${Math.round((1 - match.distance) * 100)}%)`;
+                    color = '#34d399';
+
+                    // ยืนยันตรงคนเดิม 2 เฟรมติดกันจึงจะบันทึก (กันจับผิดคน)
+                    if (consecutiveMatchId === match.label) {
+                        consecutiveMatchCount++;
+                        if (consecutiveMatchCount >= 2) {
+                            await processStudentCheckIn(match.label, 'Face AI');
+                            consecutiveMatchCount = 0;
+                        }
+                    } else {
+                        consecutiveMatchId = match.label;
+                        consecutiveMatchCount = 1;
+                    }
+                } else {
+                    consecutiveMatchId = null;
+                    consecutiveMatchCount = 0;
+                }
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+                ctx.save();
+                ctx.font = 'bold 14px Kanit, sans-serif';
+                const textW = ctx.measureText(text).width + 16;
+                const labelY = Math.max(24, box.y - 8);
+                if (isMirrored) {
+                    ctx.translate(box.x + box.width, labelY);
+                    ctx.scale(-1, 1);
+                    ctx.fillStyle = color;
+                    ctx.fillRect(0, -20, textW, 24);
+                    ctx.fillStyle = '#020617';
+                    ctx.fillText(text, 8, -3);
+                } else {
+                    ctx.fillStyle = color;
+                    ctx.fillRect(box.x, labelY - 20, textW, 24);
+                    ctx.fillStyle = '#020617';
+                    ctx.fillText(text, box.x + 8, labelY - 3);
+                }
+                ctx.restore();
+            }, 350);
         }
 
         function findStudentById(id) {
@@ -660,14 +573,12 @@
 
             const stu = findStudentById(sid);
             if (!stu) {
-                showToast(`❌ ไม่พบรหัสนักเรียน "${sid}" ในฐานข้อมูล`, 'กรุณาตรวจสอบรหัสนักเรียนอีกครั้ง', false);
+                showToast(`❌ ไม่พบรหัสนักเรียน "${sid}"`, 'กรุณาตรวจสอบบัตรหรือรหัสนักเรียนอีกครั้ง', false);
                 return;
             }
 
             const room = String(stu.classroom || stu.class_room || stu.room || '-').trim();
-            if (selectedRoom !== 'ALL' && room !== selectedRoom) {
-                return;
-            }
+            if (selectedRoom !== 'ALL' && room !== selectedRoom) return;
 
             const fullName = formatStudentName(stu);
             const firstName = stu.first_name || fullName;
@@ -675,14 +586,11 @@
             const todayStr = getLocalTodayStr();
             const nowIso = new Date().toISOString();
 
-            // อัปเดตตัวเลข + เล่นเสียงบี๊บ + เสียงพูด "ขอบคุณครับ" ทันที
             scannedTodaySet.add(sid);
             document.getElementById('scannedCountText').innerText = scannedTodaySet.size;
             playScanSuccessFeedback(firstName);
-
             showToast(`✅ ${fullName} (${room})`, `สแกนผ่าน [${scanType}] เวลา ${timeStr} น. • ขอบคุณครับ`, true);
 
-            // บันทึกลงตาราง attendance_logs (method: 'ai_gate', period_no: 0) เพื่อให้ปรากฏในรายวิชาของครูทันที
             if (db) {
                 const payload = {
                     student_id: sid,
@@ -696,14 +604,9 @@
                     recorded_by: `ประตูโรงเรียน (${scanType})`,
                     subject_name: `สแกนประตูโรงเรียน (${scanType}) - ${room}`
                 };
-
                 try {
-                    const { error } = await db
-                        .from('attendance_logs')
-                        .upsert([payload], { onConflict: 'student_id,date,period_no' });
-                    if (error) {
-                        await db.from('attendance_logs').insert([payload]);
-                    }
+                    const { error } = await db.from('attendance_logs').upsert([payload], { onConflict: 'student_id,date,period_no' });
+                    if (error) await db.from('attendance_logs').insert([payload]);
                 } catch (e) {}
             }
         }
@@ -730,7 +633,6 @@
             window._scannerToastTimer = setTimeout(() => box.classList.add('hidden'), 4000);
         }
 
-        // Modal เลือกห้องเรียน
         window.openRoomModal = () => document.getElementById('roomSelectModal').classList.remove('hidden');
         window.closeRoomModal = () => document.getElementById('roomSelectModal').classList.add('hidden');
         window.selectClassroom = async function(room) {
