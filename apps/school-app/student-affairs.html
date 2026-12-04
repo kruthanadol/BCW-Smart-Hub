@@ -2516,8 +2516,7 @@ async function submitBehaviorRecord({ studentCode, action, points, note, onSucce
             const newScore = Math.max(0, Math.min(100, currentScore + points));
             st.behavior_score = newScore;
 
-            // เตรียมข้อมูลสำหรับแสดงผลบนหน้าจอทันที
-            const uiLogRecord = {
+            const logRecord = {
                 student_id: getStuCode(st),
                 student_name: getStuFullName(st),
                 classroom: st.classroom || '-',
@@ -2530,36 +2529,29 @@ async function submitBehaviorRecord({ studentCode, action, points, note, onSucce
                 created_at: new Date().toISOString()
             };
 
-            // ข้อมูลสำหรับบันทึกลง Supabase (ตัดฟิลด์ที่ไม่มีใน schema cache ออกเพื่อป้องกัน Error 400)
-            const dbLogRecord = {
-                student_id: getStuCode(st),
-                student_name: getStuFullName(st),
-                type: points >= 0 ? 'add' : 'deduct',
-                points: points,
-                remaining_score: newScore,
-                reason: note ? `${action} (${note})` : action,
-                recorder_name: 'ฝ่ายปกครอง (ห้องกิจการนักเรียน)',
-                date: getThaiTodayISO()
-            };
-
             try {
                 if (db) {
+                    // 1. อัปเดตคะแนนล่าสุดลงตาราง students (เพื่อให้หน้าเด็กและผู้ปกครองดึงไปแสดงทันที)
                     if (st.student_id) {
                         await db.from('students').update({ behavior_score: newScore }).eq('student_id', st.student_id);
                     } else if (st.student_code) {
                         await db.from('students').update({ behavior_score: newScore }).eq('student_code', st.student_code);
                     }
-                    const { error } = await db.from('behavior_logs').insert([dbLogRecord]);
-                    if (error) console.warn('Insert behavior_logs warning:', error.message);
+
+                    // 2. บันทึกประวัติลงตาราง behavior_logs เพื่อใช้ดูย้อนหลังทั้งฝ่ายปกครอง เด็ก และผู้ปกครอง
+                    const { error } = await db.from('behavior_logs').insert([logRecord]);
+                    if (error) {
+                        alert('⚠️ แจ้งเตือนฐานข้อมูลประวัติ: ' + error.message);
+                    }
                 }
             } catch (err) {
                 console.warn('Sync discipline error:', err);
             }
 
-            window.BCW_APP_DATA.behaviorLogs.unshift(uiLogRecord);
+            window.BCW_APP_DATA.behaviorLogs.unshift(logRecord);
             updateAllUI();
             if (onSuccess) onSuccess();
-            alert(`✅ บันทึกข้อมูลเรียบร้อย! คะแนนคงเหลือของ ${uiLogRecord.student_name} คือ ${newScore} คะแนน`);
+            alert(`✅ บันทึกข้อมูลเรียบร้อย! คะแนนคงเหลือของ ${logRecord.student_name} คือ ${newScore} คะแนน`);
         }
 
         // ฟังก์ชันกลางสำหรับรับการกดบันทึกฟอร์ม (ป้องกันหน้าเว็บรีโหลดกลับไปหน้ายืนยันตัวตน 100%)
@@ -2736,7 +2728,7 @@ window.handleDesktopBehaviorSubmit = async function(e) {
                     db.from('students').select('*').range(0, 999),
                     db.from('students').select('*').range(1000, 1999),
                     db.from('students').select('*').range(2000, 2999),
-                    db.from('behavior_logs').select('*').order('created_at', { ascending: false }).limit(200),
+                    db.from('behavior_logs').select('*').limit(500),
                     db.from('gate_pass_logs').select('*').order('created_at', { ascending: false }).limit(200),
                     db.from('attendance_logs').select('*').gte('date', range.startStr).lte('date', range.endStr).limit(10000),
                     db.from('clinic_records').select('*').order('created_at', { ascending: false }).limit(200),
