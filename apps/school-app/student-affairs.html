@@ -2559,8 +2559,16 @@ async function submitBehaviorRecord({ studentCode, action, points, note, onSucce
         }
 
         // ฟังก์ชันกลางสำหรับรับการกดบันทึกฟอร์ม (ป้องกันหน้าเว็บรีโหลดกลับไปหน้ายืนยันตัวตน 100%)
-        window.handleDesktopBehaviorSubmit = async function(e) {
-            if (e) e.preventDefault();
+window.handleDesktopBehaviorSubmit = async function(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+            }
+            // สั่งซ่อนม่านเปลี่ยนหน้าทันที เผื่อสคริปต์เปลี่ยนหน้าเปิดค้างไว้
+            if (window.hideBCWCurtain) window.hideBCWCurtain();
+            document.getElementById('bcw-page-curtain')?.remove();
+
             const code = document.getElementById('studentCodeInput')?.value.trim();
             if (!code) return alert('กรุณากรอกรหัสนักเรียน');
             await submitBehaviorRecord({
@@ -2582,7 +2590,14 @@ async function submitBehaviorRecord({ studentCode, action, points, note, onSucce
         };
 
         window.handleMobileBehaviorSubmit = async function(e) {
-            if (e) e.preventDefault();
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+            }
+            if (window.hideBCWCurtain) window.hideBCWCurtain();
+            document.getElementById('bcw-page-curtain')?.remove();
+
             const code = document.getElementById('mStudentCodeInput')?.value.trim();
             if (!code) return alert('กรุณากรอกรหัสนักเรียน');
             await submitBehaviorRecord({
