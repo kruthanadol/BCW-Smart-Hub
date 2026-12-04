@@ -692,7 +692,7 @@
                         <button type="button" id="btnTabRepair" onclick="window.switchFormMode('repair')" class="form-tab flex-1 py-2 rounded-lg text-center text-slate-600 transition cursor-pointer"><i class="fa-solid fa-star mr-1"></i> ทำความดี (+คะแนน)</button>
                     </div>
 
-                    <form id="deductForm" class="space-y-3 text-sm">
+                    <form id="deductForm" onsubmit="return window.handleDesktopBehaviorSubmit(event)" ...>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">กรอกรหัสนักเรียน</label>
                             <input type="text" id="studentCodeInput" placeholder="กรอกรหัสนักเรียน เช่น 13174" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-amber-600" required autocomplete="off">
@@ -967,7 +967,7 @@
                     <button type="button" id="mBtnTabRepair" onclick="syncMobileFormMode('repair')" class="form-tab flex-1 py-2 rounded-lg text-center text-slate-600 transition cursor-pointer"><i class="fa-solid fa-star mr-1"></i> ทำความดี (+คะแนน)</button>
                 </div>
 
-                <form id="mobileDeductForm" class="space-y-3">
+                <form id="mobileDeductForm" onsubmit="return window.handleMobileBehaviorSubmit(event)" ...>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">กรอกรหัสนักเรียน</label>
                         <input type="text" id="mStudentCodeInput" placeholder="กรอกรหัสนักเรียน เช่น 13174" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900" required autocomplete="off">
@@ -2501,15 +2501,19 @@
             adjustHeaderOffset();
         }
 
-        async function submitBehaviorRecord({ studentCode, action, points, note, onSuccess }) {
+async function submitBehaviorRecord({ studentCode, action, points, note, onSuccess }) {
             const st = window.BCW_APP_DATA.students.find(s => getStuCode(s) === studentCode);
-            if (!st) return alert(`ไม่พบรหัสนักเรียน "${studentCode}" กรุณาตรวจสอบอีกครั้ง`);
+            if (!st) {
+                alert(`ไม่พบรหัสนักเรียน "${studentCode}" กรุณาตรวจสอบอีกครั้ง`);
+                return;
+            }
 
             const currentScore = Number(st.behavior_score ?? 100);
             const newScore = Math.max(0, Math.min(100, currentScore + points));
             st.behavior_score = newScore;
 
-            const logRecord = {
+            // เตรียมข้อมูลสำหรับแสดงผลบนหน้าจอทันที
+            const uiLogRecord = {
                 student_id: getStuCode(st),
                 student_name: getStuFullName(st),
                 classroom: st.classroom || '-',
@@ -2522,6 +2526,18 @@
                 created_at: new Date().toISOString()
             };
 
+            // ข้อมูลสำหรับบันทึกลง Supabase (ตัดฟิลด์ที่ไม่มีใน schema cache ออกเพื่อป้องกัน Error 400)
+            const dbLogRecord = {
+                student_id: getStuCode(st),
+                student_name: getStuFullName(st),
+                type: points >= 0 ? 'add' : 'deduct',
+                points: points,
+                remaining_score: newScore,
+                reason: note ? `${action} (${note})` : action,
+                recorder_name: 'ฝ่ายปกครอง (ห้องกิจการนักเรียน)',
+                date: getThaiTodayISO()
+            };
+
             try {
                 if (db) {
                     if (st.student_id) {
@@ -2529,16 +2545,64 @@
                     } else if (st.student_code) {
                         await db.from('students').update({ behavior_score: newScore }).eq('student_code', st.student_code);
                     }
-                    const { error } = await db.from('behavior_logs').insert([logRecord]);
+                    const { error } = await db.from('behavior_logs').insert([dbLogRecord]);
                     if (error) console.warn('Insert behavior_logs warning:', error.message);
                 }
-            } catch (err) { console.warn('Sync discipline error:', err); }
+            } catch (err) {
+                console.warn('Sync discipline error:', err);
+            }
 
-            window.BCW_APP_DATA.behaviorLogs.unshift(logRecord);
+            window.BCW_APP_DATA.behaviorLogs.unshift(uiLogRecord);
             updateAllUI();
             if (onSuccess) onSuccess();
-            alert(`✅ บันทึกข้อมูลเรียบร้อย! คะแนนคงเหลือของ ${logRecord.student_name} คือ ${newScore} คะแนน`);
+            alert(`✅ บันทึกข้อมูลเรียบร้อย! คะแนนคงเหลือของ ${uiLogRecord.student_name} คือ ${newScore} คะแนน`);
         }
+
+        // ฟังก์ชันกลางสำหรับรับการกดบันทึกฟอร์ม (ป้องกันหน้าเว็บรีโหลดกลับไปหน้ายืนยันตัวตน 100%)
+        window.handleDesktopBehaviorSubmit = async function(e) {
+            if (e) e.preventDefault();
+            const code = document.getElementById('studentCodeInput')?.value.trim();
+            if (!code) return alert('กรุณากรอกรหัสนักเรียน');
+            await submitBehaviorRecord({
+                studentCode: code,
+                action: currentFormMode === 'deduct'
+                    ? document.getElementById('reasonSelect').value
+                    : document.getElementById('repairReasonSelect').value,
+                points: currentFormMode === 'deduct'
+                    ? -Math.abs(Number(document.getElementById('deductPoints').value || 10))
+                    : Math.abs(Number(document.getElementById('addPoints').value || 10)),
+                note: document.getElementById('noteInput')?.value || '',
+                onSuccess: () => {
+                    document.getElementById('deductForm')?.reset();
+                    const disp = document.getElementById('studentNameDisplay');
+                    if (disp) disp.value = '';
+                }
+            });
+            return false;
+        };
+
+        window.handleMobileBehaviorSubmit = async function(e) {
+            if (e) e.preventDefault();
+            const code = document.getElementById('mStudentCodeInput')?.value.trim();
+            if (!code) return alert('กรุณากรอกรหัสนักเรียน');
+            await submitBehaviorRecord({
+                studentCode: code,
+                action: mobileFormMode === 'deduct'
+                    ? document.getElementById('mReasonSelect').value
+                    : document.getElementById('mRepairReasonSelect').value,
+                points: mobileFormMode === 'deduct'
+                    ? -Math.abs(Number(document.getElementById('mDeductPoints').value || 10))
+                    : Math.abs(Number(document.getElementById('mAddPoints').value || 10)),
+                note: document.getElementById('mNoteInput')?.value || '',
+                onSuccess: () => {
+                    document.getElementById('mobileDeductForm')?.reset();
+                    const disp = document.getElementById('mStudentNameDisplay');
+                    if (disp) disp.value = '';
+                    if (typeof closeAffairsSheet === 'function') closeAffairsSheet('behaviorFormDrawer');
+                }
+            });
+            return false;
+        };
 
         function bindAllEvents() {
             document.getElementById('reasonSelect')?.addEventListener('change', (e) => {
@@ -2560,48 +2624,29 @@
                     const nameDisplay = document.getElementById(nameDisplayId);
                     const scorePreview = document.getElementById(scorePreviewId);
                     if (st) {
-                        nameDisplay.value = `${getStuFullName(st)} (${st.classroom || '-'})`;
+                        if (nameDisplay) nameDisplay.value = `${getStuFullName(st)} (${st.classroom || '-'})`;
                         const sc = Number(st.behavior_score ?? 100);
-                        scorePreview.innerText = `คะแนนปัจจุบัน: ${sc} / 100 คะแนน ${sc >= 80 ? '🟢 (ปกติ)' : '🔴 (ติดเงื่อนไข)'}`;
-                        scorePreview.className = `text-xs font-bold mt-1 ${sc >= 80 ? 'text-emerald-600' : 'text-rose-600'}`;
+                        if (scorePreview) {
+                            scorePreview.innerText = `คะแนนปัจจุบัน: ${sc} / 100 คะแนน ${sc >= 80 ? '🟢 (ปกติ)' : '🔴 (ติดเงื่อนไข)'}`;
+                            scorePreview.className = `text-xs font-bold mt-1 ${sc >= 80 ? 'text-emerald-600' : 'text-rose-600'}`;
+                        }
                     } else {
-                        nameDisplay.value = '';
-                        scorePreview.innerText = code ? '⚠️ ไม่พบรหัสนักเรียนในระบบ' : 'คะแนนปัจจุบัน: 100 / 100 คะแนน 🟢 (ปกติ)';
-                        scorePreview.className = `text-xs font-bold mt-1 ${code ? 'text-amber-600' : 'text-emerald-600'}`;
+                        if (nameDisplay) nameDisplay.value = '';
+                        if (scorePreview) {
+                            scorePreview.innerText = code ? '⚠️ ไม่พบรหัสนักเรียนในระบบ' : 'คะแนนปัจจุบัน: 100 / 100 คะแนน 🟢 (ปกติ)';
+                            scorePreview.className = `text-xs font-bold mt-1 ${code ? 'text-amber-600' : 'text-emerald-600'}`;
+                        }
                     }
                 });
             };
             bindStudentLookup('studentCodeInput', 'studentNameDisplay', 'studentScorePreview');
             bindStudentLookup('mStudentCodeInput', 'mStudentNameDisplay', 'mStudentScorePreview');
 
-            document.getElementById('deductForm')?.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                await submitBehaviorRecord({
-                    studentCode: document.getElementById('studentCodeInput').value.trim(),
-                    action: currentFormMode === 'deduct' ? document.getElementById('reasonSelect').value : document.getElementById('repairReasonSelect').value,
-                    points: currentFormMode === 'deduct' ? -Math.abs(Number(document.getElementById('deductPoints').value || 10)) : Math.abs(Number(document.getElementById('addPoints').value || 10)),
-                    note: document.getElementById('noteInput').value,
-                    onSuccess: () => {
-                        document.getElementById('deductForm').reset();
-                        document.getElementById('studentNameDisplay').value = '';
-                    }
-                });
-            });
+            const dForm = document.getElementById('deductForm');
+            if (dForm) dForm.onsubmit = window.handleDesktopBehaviorSubmit;
 
-            document.getElementById('mobileDeductForm')?.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                await submitBehaviorRecord({
-                    studentCode: document.getElementById('mStudentCodeInput').value.trim(),
-                    action: mobileFormMode === 'deduct' ? document.getElementById('mReasonSelect').value : document.getElementById('mRepairReasonSelect').value,
-                    points: mobileFormMode === 'deduct' ? -Math.abs(Number(document.getElementById('mDeductPoints').value || 10)) : Math.abs(Number(document.getElementById('mAddPoints').value || 10)),
-                    note: document.getElementById('mNoteInput').value,
-                    onSuccess: () => {
-                        document.getElementById('mobileDeductForm').reset();
-                        document.getElementById('mStudentNameDisplay').value = '';
-                        closeAffairsSheet('behaviorFormDrawer');
-                    }
-                });
-            });
+            const mForm = document.getElementById('mobileDeductForm');
+            if (mForm) mForm.onsubmit = window.handleMobileBehaviorSubmit;
 
             document.getElementById('btnSearchGateStudent')?.addEventListener('click', () => {
                 const code = document.getElementById('gateStudentId').value.trim();
@@ -2625,35 +2670,39 @@
                 }
             });
 
-            document.getElementById('gatepassForm')?.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                if (!selectedStudentForGatepass) return;
+            const gpForm = document.getElementById('gatepassForm');
+            if (gpForm) {
+                gpForm.onsubmit = async (e) => {
+                    e.preventDefault();
+                    if (!selectedStudentForGatepass) return false;
 
-                const newRecord = {
-                    student_id: getStuCode(selectedStudentForGatepass),
-                    student_name: getStuFullName(selectedStudentForGatepass),
-                    classroom: selectedStudentForGatepass.classroom || '-',
-                    reason: document.getElementById('gateReason').value,
-                    exit_time: document.getElementById('gateExitTime').value,
-                    return_time: document.getElementById('gateReturnTime').value,
-                    approved_by: document.getElementById('gateApprovedBy').value,
-                    status: 'approved',
-                    created_at: new Date().toISOString()
+                    const newRecord = {
+                        student_id: getStuCode(selectedStudentForGatepass),
+                        student_name: getStuFullName(selectedStudentForGatepass),
+                        classroom: selectedStudentForGatepass.classroom || '-',
+                        reason: document.getElementById('gateReason').value,
+                        exit_time: document.getElementById('gateExitTime').value,
+                        return_time: document.getElementById('gateReturnTime').value,
+                        approved_by: document.getElementById('gateApprovedBy').value,
+                        status: 'approved',
+                        created_at: new Date().toISOString()
+                    };
+
+                    try {
+                        if (db) {
+                            const { error } = await db.from('gate_pass_logs').insert([newRecord]);
+                            if (error) console.warn('Insert gate_pass_logs warning:', error.message);
+                        }
+                    } catch (err) {}
+
+                    window.BCW_APP_DATA.gatePassLogs.unshift(newRecord);
+                    updateAllUI();
+                    window.toggleModal('gatepassModal', false);
+                    gpForm.reset();
+                    alert(`✅ บันทึกใบขออนุญาตออกนอกสถานศึกษาของ ${newRecord.student_name} เรียบร้อยแล้ว`);
+                    return false;
                 };
-
-                try {
-                    if (db) {
-                        const { error } = await db.from('gate_pass_logs').insert([newRecord]);
-                        if (error) console.warn('Insert gate_pass_logs warning:', error.message);
-                    }
-                } catch (err) {}
-
-                window.BCW_APP_DATA.gatePassLogs.unshift(newRecord);
-                updateAllUI();
-                window.toggleModal('gatepassModal', false);
-                document.getElementById('gatepassForm').reset();
-                alert(`✅ บันทึกใบขออนุญาตออกนอกสถานศึกษาของ ${newRecord.student_name} เรียบร้อยแล้ว`);
-            });
+            }
         }
 
         window.reloadAffairsData = async function() {
