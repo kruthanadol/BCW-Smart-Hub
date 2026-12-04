@@ -1185,8 +1185,26 @@
     let LAST_ALERT_SIGNATURE = '';
     let parentAudioCtx = null;
 
+// เก็บรายการแจ้งเตือนจากพฤติกรรมวันนี้ไว้รวมยอดกับ Smart Alerts
+    window.TODAY_BEHAVIOR_ALERTS = [];
+
     window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         const count = Math.max(0, Number(unreadCount) || 0);
+
+        // 1. อัปเดตจุดแดงตัวเลขภายในหน้าแอป (ทั้งการ์ดแจ้งเตือนและเมนูบาร์ด้านล่าง)
+        const badgeEl = document.getElementById('alertCountBadge');
+        const navBadgeEl = document.getElementById('navAlertBadge');
+        [badgeEl, navBadgeEl].forEach(el => {
+            if (!el) return;
+            if (count > 0) {
+                el.textContent = count > 99 ? '99+' : count;
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+
+        // 2. อัปเดตตัวเลข Badge บนไอคอนแอปหน้าจอโฮมมือถือ (Android / iOS PWA)
         try {
             if ('setAppBadge' in navigator) {
                 if (count > 0) await navigator.setAppBadge(count);
@@ -1204,7 +1222,27 @@
             }
         } catch (err) {}
     };
-    
+
+    // ฟังก์ชันกลางสำหรับรวมยอดแจ้งเตือนที่ยังไม่อ่านทั้งหมด (Smart Alerts + พฤติกรรมวันนี้)
+    window.syncCombinedUnreadBadge = function() {
+        const readSet = getReadAlertIdsSet();
+        const combinedMap = new Map();
+
+        (window.LATEST_ALERTS_LIST || []).forEach(a => {
+            if (a && a.id) combinedMap.set(String(a.id), a);
+        });
+        (window.TODAY_BEHAVIOR_ALERTS || []).forEach(b => {
+            if (b && b.id) combinedMap.set(String(b.id), b);
+        });
+
+        const allAlerts = Array.from(combinedMap.values());
+        const unreadAlerts = allAlerts.filter(a => !readSet.has(String(a.id)));
+        const latestTitle = unreadAlerts.length > 0 ? (unreadAlerts[0].title || unreadAlerts[0].message || '') : '';
+
+        window.updateHomeAppBadge(unreadAlerts.length, latestTitle);
+        return unreadAlerts.length;
+    };
+
     window.playLineLikeChime = function() {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1244,6 +1282,7 @@
         }
         const labelEl = document.getElementById('soundAlertLabel');
         if (labelEl) labelEl.textContent = 'เสียงพร้อมทำงาน';
+        window.syncCombinedUnreadBadge();
         alert('🔔 เปิดระบบเสียงแจ้งเตือนและตัวเลขบนไอคอนหน้า Home เรียบร้อยแล้ว');
     };
 
@@ -1275,15 +1314,12 @@
 
     window.markAllAlertsAsRead = function(silent = false) {
         const readSet = getReadAlertIdsSet();
-        LATEST_ALERTS_LIST.forEach(a => readSet.add(a.id));
+        (window.LATEST_ALERTS_LIST || []).forEach(a => readSet.add(String(a.id)));
+        (window.TODAY_BEHAVIOR_ALERTS || []).forEach(b => readSet.add(String(b.id)));
         try {
             localStorage.setItem(getReadAlertsStorageKey(), JSON.stringify(Array.from(readSet)));
         } catch (e) {}
 
-        const badgeEl = document.getElementById('alertCountBadge');
-        const navBadgeEl = document.getElementById('navAlertBadge');
-        if (badgeEl) badgeEl.classList.add('hidden');
-        if (navBadgeEl) navBadgeEl.classList.add('hidden');
         window.updateHomeAppBadge(0);
 
         if (!silent) {
@@ -2413,6 +2449,28 @@ function renderBehaviorStatusAndLogs(logs) {
             }
         });
     }
+
+    // อัปเดตตัวเลข Badge ทั้งบนไอคอนแอปหน้าจอมือถือ (PWA) และจุดแดงในหน้าเว็บ
+    function updateBCWAppBadge(unreadCount) {
+        const count = Math.max(0, Number(unreadCount) || 0);
+    
+        // 1. อัปเดตตัวเลขบนไอคอนแอปหน้าจอมือถือ (รองรับ Android Chrome / Edge / iOS 16.4+)
+        if ('setAppBadge' in navigator) {
+            if (count > 0) {
+                navigator.setAppBadge(count).catch(() => {});
+            } else {
+                navigator.clearAppBadge().catch(() => {});
+            }
+        }
+    
+        // 2. อัปเดตตัวเลขบนปุ่มกระดิ่งแจ้งเตือนภายในแอป
+        const badgeEls = document.querySelectorAll('#notifBadgeCount, .notif-badge-count');
+        badgeEls.forEach(el => {
+            el.textContent = count > 99 ? '99+' : count;
+            el.classList.toggle('hidden', count === 0);
+        });
+    }    
+
 
         /* ลงทะเบียน Service Worker (PWA) */
         if ('serviceWorker' in navigator) {
