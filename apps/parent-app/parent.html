@@ -1186,12 +1186,11 @@
     let parentAudioCtx = null;
 
 // เก็บรายการแจ้งเตือนจากพฤติกรรมวันนี้ไว้รวมยอดกับ Smart Alerts
-    window.TODAY_BEHAVIOR_ALERTS = [];
+window.TODAY_BEHAVIOR_ALERTS = [];
 
     window.updateHomeAppBadge = async function(unreadCount, latestTitle = '') {
         const count = Math.max(0, Number(unreadCount) || 0);
 
-        // 1. อัปเดตจุดแดงตัวเลขภายในหน้าแอป (ทั้งการ์ดแจ้งเตือนและเมนูบาร์ด้านล่าง)
         const badgeEl = document.getElementById('alertCountBadge');
         const navBadgeEl = document.getElementById('navAlertBadge');
         [badgeEl, navBadgeEl].forEach(el => {
@@ -1204,7 +1203,6 @@
             }
         });
 
-        // 2. อัปเดตตัวเลข Badge บนไอคอนแอปหน้าจอโฮมมือถือ (Android / iOS PWA)
         try {
             if ('setAppBadge' in navigator) {
                 if (count > 0) await navigator.setAppBadge(count);
@@ -1223,24 +1221,53 @@
         } catch (err) {}
     };
 
-    // ฟังก์ชันกลางสำหรับรวมยอดแจ้งเตือนที่ยังไม่อ่านทั้งหมด (Smart Alerts + พฤติกรรมวันนี้)
     window.syncCombinedUnreadBadge = function() {
         const readSet = getReadAlertIdsSet();
-        const combinedMap = new Map();
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
 
-        (window.LATEST_ALERTS_LIST || []).forEach(a => {
+        // ดึงรายการพฤติกรรมของวันนี้จาก CACHED_BEHAVIOR_LOGS มารวมให้อัตโนมัติ
+        const todayBehaviors = (typeof CACHED_BEHAVIOR_LOGS !== 'undefined' ? CACHED_BEHAVIOR_LOGS : []).filter(l => {
+            if (l.date && String(l.date).startsWith(todayStr)) return true;
+            if (l.created_at) {
+                return new Date(l.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) === todayStr;
+            }
+            return false;
+        }).map((item, idx) => {
+            const rawPts = Number(item.points ?? item.score ?? 0);
+            const isAdd = item.type === 'add' || item.type === 'merit' || rawPts > 0;
+            const titleText = item.reason || item.behavior_name || item.action || item.note || 'บันทึกพฤติกรรม';
+            return {
+                id: `beh_${item.id || idx}_${item.created_at || todayStr}`,
+                title: `${isAdd ? '🌟 เพิ่มคะแนนความดี' : '⚠️ ตัดคะแนนความประพฤติ'}: ${titleText} (${isAdd ? '+' : '-'}${Math.abs(rawPts)} คะแนน)`
+            };
+        });
+
+        window.TODAY_BEHAVIOR_ALERTS = todayBehaviors;
+
+        const combinedMap = new Map();
+        (typeof LATEST_ALERTS_LIST !== 'undefined' ? LATEST_ALERTS_LIST : []).forEach(a => {
             if (a && a.id) combinedMap.set(String(a.id), a);
         });
-        (window.TODAY_BEHAVIOR_ALERTS || []).forEach(b => {
-            if (b && b.id) combinedMap.set(String(b.id), b);
-        });
+        todayBehaviors.forEach(b => combinedMap.set(String(b.id), b));
 
-        const allAlerts = Array.from(combinedMap.values());
-        const unreadAlerts = allAlerts.filter(a => !readSet.has(String(a.id)));
+        const unreadAlerts = Array.from(combinedMap.values()).filter(a => !readSet.has(String(a.id)));
         const latestTitle = unreadAlerts.length > 0 ? (unreadAlerts[0].title || unreadAlerts[0].message || '') : '';
 
-        window.updateHomeAppBadge(unreadAlerts.length, latestTitle);
-        return unreadAlerts.length;
+        // อัปเดตตัวเลขจริงผ่านฟังก์ชันเดิมของเบราว์เซอร์
+        const count = unreadAlerts.length;
+        const badgeEl = document.getElementById('alertCountBadge');
+        const navBadgeEl = document.getElementById('navAlertBadge');
+        [badgeEl, navBadgeEl].forEach(el => {
+            if (!el) return;
+            el.textContent = count > 99 ? '99+' : count;
+            el.classList.toggle('hidden', count === 0);
+        });
+        try {
+            if ('setAppBadge' in navigator) {
+                if (count > 0) navigator.setAppBadge(count).catch(() => {});
+                else navigator.clearAppBadge().catch(() => {});
+            }
+        } catch (e) {}
     };
 
     window.playLineLikeChime = function() {
@@ -1314,7 +1341,7 @@
 
     window.markAllAlertsAsRead = function(silent = false) {
         const readSet = getReadAlertIdsSet();
-        (window.LATEST_ALERTS_LIST || []).forEach(a => readSet.add(String(a.id)));
+        (typeof LATEST_ALERTS_LIST !== 'undefined' ? LATEST_ALERTS_LIST : []).forEach(a => readSet.add(String(a.id)));
         (window.TODAY_BEHAVIOR_ALERTS || []).forEach(b => readSet.add(String(b.id)));
         try {
             localStorage.setItem(getReadAlertsStorageKey(), JSON.stringify(Array.from(readSet)));
@@ -1330,6 +1357,9 @@
         }
     };
 
+    // สั่งซิงก์ตัวเลขแจ้งเตือนรวมอัตโนมัติทุกครั้งที่โหลดหน้าเสร็จ
+    setTimeout(() => { if (window.syncCombinedUnreadBadge) window.syncCombinedUnreadBadge(); }, 1500);
+    
     const PERIOD_TIME_SLOTS = [
         { p: 1, start: '08:30', end: '09:20' },
         { p: 2, start: '09:20', end: '10:10' },
