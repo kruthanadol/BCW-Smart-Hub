@@ -1860,10 +1860,21 @@
         } catch (e) {}
     }
 
-    function renderBehaviorStatusAndLogs(logs) {
-        CACHED_BEHAVIOR_LOGS = logs || [];
+function renderBehaviorStatusAndLogs(logs) {
+        const sortedLogs = [...(logs || [])].sort((a, b) =>
+            new Date(b.created_at || b.date || 0) - new Date(a.created_at || a.date || 0)
+        );
+        CACHED_BEHAVIOR_LOGS = sortedLogs;
+
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-        const todayLogs = (logs || []).filter(l => String(l.created_at || '').startsWith(todayStr));
+        const todayLogs = sortedLogs.filter(l => {
+            if (l.date && String(l.date).startsWith(todayStr)) return true;
+            if (l.created_at) {
+                const thaiDate = new Date(l.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+                return thaiDate === todayStr;
+            }
+            return false;
+        });
 
         const cardEl = document.getElementById('todayBehaviorCard');
         const iconBoxEl = document.getElementById('todayBehaviorIconBox');
@@ -1876,13 +1887,15 @@
             if (iconEl) iconEl.className = "fa-solid fa-shield-heart";
             if (statusTextEl) {
                 statusTextEl.className = "text-xs sm:text-sm font-bold text-emerald-950 truncate leading-snug";
-                statusTextEl.textContent = "✅ พฤติกรรมปกติ (ไม่พบเหตุการณ์ผิดปกติ)";
+                statusTextEl.textContent = "✅ พฤติกรรมปกติ (ไม่พบเหตุการณ์ผิดปกติวันนี้)";
             }
         } else {
             const latest = todayLogs[0];
-            const isAdd = latest.type === 'add' || latest.type === 'merit';
-            const pts = Math.abs(Number(latest.points ?? latest.score ?? 0));
-            const reason = latest.behavior_name || latest.action || latest.note || 'บันทึกพฤติกรรม';
+            const rawPts = Number(latest.points ?? latest.score ?? 0);
+            const isAdd = latest.type === 'add' || latest.type === 'merit' || rawPts > 0;
+            const pts = Math.abs(rawPts);
+            const reason = latest.reason || latest.behavior_name || latest.action || latest.note || 'บันทึกพฤติกรรม';
+
             if (cardEl) cardEl.className = `${isAdd ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50 border-rose-300'} border rounded-2xl px-3 py-2 flex items-center justify-between gap-2 cursor-pointer active:scale-98 transition shrink-0 shadow-2xs`;
             if (iconBoxEl) iconBoxEl.className = `w-8 h-8 rounded-xl ${isAdd ? 'bg-emerald-600' : 'bg-rose-600'} text-white flex items-center justify-center text-sm shrink-0`;
             if (iconEl) iconEl.className = isAdd ? "fa-solid fa-award" : "fa-solid fa-triangle-exclamation";
@@ -1892,19 +1905,24 @@
             }
         }
 
-        const logsHtml = (!logs || logs.length === 0)
+        const logsHtml = sortedLogs.length === 0
             ? `<div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-center text-emerald-900 font-medium">✅ พฤติกรรมปกติ ยังไม่มีประวัติการบันทึกพฤติกรรมผิดปกติ</div>`
-            : logs.map(item => {
-                const isAdd = item.type === 'add' || item.type === 'merit';
-                const pts = Math.abs(Number(item.points ?? item.score ?? 0));
-                const dateDisplay = item.created_at ? new Date(item.created_at).toLocaleDateString('th-TH') : '-';
+            : sortedLogs.map(item => {
+                const rawPts = Number(item.points ?? item.score ?? 0);
+                const isAdd = item.type === 'add' || item.type === 'merit' || rawPts > 0;
+                const pts = Math.abs(rawPts);
+                const titleText = item.reason || item.behavior_name || item.action || item.note || 'บันทึกพฤติกรรม';
+                const dateDisplay = item.created_at
+                    ? new Date(item.created_at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit' })
+                    : (item.date || '-');
+
                 return `
                     <div class="p-3 ${isAdd ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'} border rounded-xl flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <span class="font-bold text-xs sm:text-sm ${isAdd ? 'text-emerald-950' : 'text-rose-950'} block truncate">
-                                <i class="fa-solid ${isAdd ? 'fa-plus-circle' : 'fa-minus-circle'} mr-1"></i>${item.behavior_name || item.action || item.note || 'บันทึกพฤติกรรม'}
+                                <i class="fa-solid ${isAdd ? 'fa-plus-circle' : 'fa-minus-circle'} mr-1"></i>${titleText}
                             </span>
-                            <span class="text-xs text-slate-600">วันที่: ${dateDisplay}</span>
+                            <span class="text-xs text-slate-600">วันที่: ${dateDisplay}${item.recorder_name ? ` • โดย ${item.recorder_name}` : ''}</span>
                         </div>
                         <span class="text-xs font-bold px-2.5 py-1 rounded-lg text-white ${isAdd ? 'bg-emerald-600' : 'bg-rose-600'} shrink-0">${isAdd ? '+' : '-'}${pts} คะแนน</span>
                     </div>
