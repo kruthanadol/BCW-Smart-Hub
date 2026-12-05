@@ -982,15 +982,27 @@
             </div>
 
             <form id="gatepassForm" class="space-y-3 text-xs sm:text-sm">
-                <div>
-                    <label for="requestReasonSelect" class="font-semibold text-slate-700 block mb-1">เหตุผลในการขอออกนอกโรงเรียน <span class="text-rose-500">*</span></label>
-                    <select id="requestReasonSelect" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-medium text-xs sm:text-sm">
-                        <option value="">-- เลือกเหตุผล --</option>
-                        <option value="ผู้ปกครองมารับกลับบ้าน/ทำธุระ">ผู้ปกครองมารับกลับบ้าน / ทำธุระครอบครัว</option>
-                        <option value="ไปพบแพทย์/โรงพยาบาล">ไปพบแพทย์ / ทำหัตถการโรงพยาบาล</option>
-                        <option value="เป็นตัวแทนโรงเรียนร่วมกิจกรรมภายนอก">เป็นตัวแทนโรงเรียนร่วมกิจกรรมภายนอก</option>
-                        <option value="other">อื่นๆ (ระบุเพิ่มเติม)</option>
-                    </select>
+            <div>
+                    <label class="font-semibold text-slate-700 block mb-1.5">เหตุผลในการขอออกนอกโรงเรียน <span class="text-rose-500">*</span></label>
+                    <input type="hidden" id="requestReasonSelect" required value="">
+                    <div id="reasonOptionCards" class="space-y-1.5">
+                        <button type="button" onclick="selectGatepassReason(this, 'ผู้ปกครองมารับกลับบ้าน/ทำธุระ')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                            <span>🏠 ผู้ปกครองมารับกลับบ้าน / ทำธุระครอบครัว</span>
+                            <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
+                        </button>
+                        <button type="button" onclick="selectGatepassReason(this, 'ไปพบแพทย์/โรงพยาบาล')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                            <span>🏥 ไปพบแพทย์ / ทำหัตถการโรงพยาบาล</span>
+                            <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
+                        </button>
+                        <button type="button" onclick="selectGatepassReason(this, 'เป็นตัวแทนโรงเรียนร่วมกิจกรรมภายนอก')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                            <span>🏆 เป็นตัวแทนโรงเรียนร่วมกิจกรรมภายนอก</span>
+                            <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
+                        </button>
+                        <button type="button" onclick="selectGatepassReason(this, 'other')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                            <span>✏️ อื่นๆ (ระบุเพิ่มเติม)</span>
+                            <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div id="customReasonBox" class="hidden">
@@ -1126,6 +1138,33 @@ window.switchStudentTab = function(tab) {
         if (modal) modal.classList.add('hidden');
     }
 
+    function selectGatepassReason(btnEl, val) {
+        const hiddenInput = document.getElementById('requestReasonSelect');
+        if (hiddenInput) hiddenInput.value = val;
+
+        document.querySelectorAll('.reason-opt-btn').forEach(btn => {
+            btn.classList.remove('border-orange-500', 'bg-orange-50', 'text-orange-950', 'font-bold');
+            btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-800', 'font-medium');
+            const icon = btn.querySelector('.check-icon');
+            if (icon) icon.className = 'fa-regular fa-circle text-slate-400 check-icon';
+        });
+
+        btnEl.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-800', 'font-medium');
+        btnEl.classList.add('border-orange-500', 'bg-orange-50', 'text-orange-950', 'font-bold');
+        const activeIcon = btnEl.querySelector('.check-icon');
+        if (activeIcon) activeIcon.className = 'fa-solid fa-circle-check text-orange-600 check-icon';
+
+        const customBox = document.getElementById('customReasonBox');
+        const customInput = document.getElementById('customReasonInput');
+        if (val === 'other') {
+            customBox?.classList.remove('hidden');
+            if (customInput) { customInput.required = true; customInput.focus(); }
+        } else {
+            customBox?.classList.add('hidden');
+            if (customInput) customInput.required = false;
+        }
+    }
+    
     function openDayPickerModal() {
         const modal = document.getElementById('day-picker-modal');
         if (modal) modal.classList.remove('hidden');
