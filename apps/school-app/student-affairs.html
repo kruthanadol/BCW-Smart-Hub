@@ -6,14 +6,6 @@
     <title>ระบบกิจการนักเรียนและฝ่ายปกครอง - โรงเรียนบัวเชดวิทยา (BCW)</title>
     <link rel="icon" type="image/png" href="../../assets/images/logo_bcw.png">
 
-    <!-- รองรับโหมดเต็มจอไร้แถบ URL (PWA Standalone Mode) -->
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="BCW กิจการนักเรียน">
-    <meta name="theme-color" content="#421a04">
-    <link id="dynamicManifest" rel="manifest" href="">
-
     <!-- Tailwind CSS, Chart.js & SheetJS (Excel Export) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -26,26 +18,6 @@
     <script src="../../core/supabase-client.js?v=500"></script>
 
     <script>
-        (function() {
-            const manifest = {
-                name: "BCW Smart Hub - กิจการนักเรียน",
-                short_name: "กิจการนักเรียน",
-                start_url: window.location.href,
-                display: "standalone",
-                background_color: "#421a04",
-                theme_color: "#421a04",
-                orientation: "portrait",
-                icons: [{
-                    src: "https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png",
-                    sizes: "512x512",
-                    type: "image/png"
-                }]
-            };
-            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-            const manifestEl = document.getElementById('dynamicManifest');
-            if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
-        })();
-
         tailwind.config = {
             theme: {
                 extend: {
@@ -73,24 +45,28 @@
     </script>
 
     <style>
-        html, body {
-            height: auto !important;
-            min-height: 100vh !important;
-            overflow-x: clip !important;
-            overflow-y: auto !important;
-            -webkit-overflow-scrolling: touch;
-            touch-action: manipulation;
-        }
-
-        body.affairs-app-body {
-            padding-top: 76px;
-            padding-bottom: calc(92px + env(safe-area-inset-bottom));
-        }
-
-        @media (min-width: 1024px) {
+        @media (max-width: 1023px) {
+            html, body {
+                height: 100dvh !important;
+                max-height: 100dvh !important;
+                width: 100vw !important;
+                overflow: hidden !important;
+                overscroll-behavior: none !important;
+                touch-action: manipulation;
+            }
             body.affairs-app-body {
-                padding-top: 88px;
-                padding-bottom: 32px;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: flex-start !important;
+                padding-top: max(8px, env(safe-area-inset-top)) !important;
+                padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+            }
+        }
+        @media (min-width: 1024px) {
+            html, body {
+                height: auto !important;
+                min-height: 100vh !important;
+                overflow-y: auto !important;
             }
         }
 
@@ -100,19 +76,6 @@
             color: #0f172a;
             -webkit-text-size-adjust: 100%;
             -webkit-tap-highlight-color: transparent;
-        }
-
-        /* ล็อคเฉพาะส่วนหัวเว็บไซต์ไว้ด้านบนสุด (Fixed Top) */
-        .fixed-app-header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 9990;
-            background: linear-gradient(90deg, #421a04 0%, #5c2406 50%, #2e1203 100%);
-            padding-top: env(safe-area-inset-top);
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
-            border-bottom: 2px solid #fbbf24;
         }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -150,10 +113,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 15px;
+            font-size: 16px;
         }
         .mobile-app-label {
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 700;
             color: #1e293b;
             line-height: 1.15;
@@ -175,24 +138,19 @@
         .form-tab.active-deduct { background-color: #e11d48; color: white; }
         .form-tab.active-repair { background-color: #10b981; color: white; }
 
-        /* Bottom Sheet Drawer (60fps Smooth GPU Animation) */
+        /* Bottom Sheet Drawer */
         .bottom-sheet-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.52);
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
             z-index: 10020;
             opacity: 0;
-            visibility: hidden;
             pointer-events: none;
-            transition: opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.36s ease;
+            transition: opacity 0.28s ease;
         }
-        .bottom-sheet-backdrop.active {
-            opacity: 1;
-            visibility: visible;
-            pointer-events: auto !important;
-        }
+        .bottom-sheet-backdrop.active { opacity: 1; pointer-events: auto !important; }
         .bottom-sheet-card {
             position: fixed;
             bottom: 0;
@@ -206,19 +164,13 @@
             border: 1.5px solid #e2e8f0;
             box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
             z-index: 10025;
-            transform: translate3d(0, 102%, 0);
-            will-change: transform;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-            transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
-            max-height: 85vh;
+            transform: translateY(110%);
+            transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+            max-height: 86vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            padding-bottom: 84px;
-        }
-        .bottom-sheet-card.is-dragging {
-            transition: none !important;
+            padding-bottom: 82px;
         }
         @media (min-width: 1024px) {
             .bottom-sheet-card {
@@ -230,34 +182,25 @@
                 max-width: 820px;
                 border-radius: 26px;
                 padding-bottom: 20px;
-                transform: translate(-50%, -44%) scale(0.96) !important;
-                transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
+                transform: translate(-50%, -40%) scale(0.95) !important;
             }
             .bottom-sheet-backdrop.active .bottom-sheet-card {
                 transform: translate(-50%, -50%) scale(1) !important;
             }
         }
-        .bottom-sheet-backdrop.active .bottom-sheet-card {
-            transform: translate3d(0, 0, 0);
-        }
-        .drawer-scroll-content {
-            overflow-y: auto !important;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior-y: contain;
-        }
+        .bottom-sheet-backdrop.active .bottom-sheet-card { transform: translateY(0); }
+        .drawer-scroll-content { overflow-y: auto !important; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
         .swipe-handle-area {
             width: 100%;
-            padding: 13px 0;
+            padding: 10px 0;
             display: flex;
             justify-content: center;
             cursor: grab;
             flex-shrink: 0;
             background: #f8fafc;
             border-bottom: 1px solid #f1f5f9;
-            touch-action: none;
         }
-        .swipe-handle-area:active { cursor: grabbing; }
-        .swipe-handle { width: 48px; height: 5px; background-color: #cbd5e1; border-radius: 99px; }
+        .swipe-handle { width: 44px; height: 5px; background-color: #cbd5e1; border-radius: 99px; }
 
         /* Floating Pill Bottom Navigation Bar */
         .native-bottom-nav {
@@ -287,7 +230,7 @@
             align-items: center;
             justify-content: center;
             color: #475569;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 600;
             background: transparent;
             border: none;
@@ -298,13 +241,13 @@
             line-height: 1.2;
         }
         .nav-item-btn .nav-icon-box {
-            width: 40px;
-            height: 25px;
+            width: 42px;
+            height: 26px;
             border-radius: 11px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 15px;
+            font-size: 16px;
             transition: all 0.2s ease;
             margin-bottom: 2px;
         }
@@ -348,25 +291,20 @@
     </style>
     <script src="../../core/bcw-page-transition.js?v=1"></script>
 </head>
-<body class="affairs-app-body px-0 lg:px-6 relative select-none">
+<body class="affairs-app-body px-3 md:p-6 relative select-none">
 
-    <!-- 1. FIXED TOP APP HEADER (ล็อคเฉพาะโลโก้ ชื่อระบบ 3 บรรทัด และปุ่มควบคุม) -->
-    <header id="mainFixedHeader" class="fixed-app-header text-white no-print">
-        <div class="w-full lg:max-w-7xl mx-auto px-3 py-2 md:py-2.5">
+    <!-- 1. TOP APP HEADER -->
+    <div class="max-w-7xl mx-auto w-full shrink-0 no-print">
+        <header class="w-full bg-gradient-to-r from-[#421a04] via-[#5c2406] to-[#2e1203] text-white shadow-md rounded-2xl p-2.5 md:p-4 border-b-2 border-amber-400">
             <div class="flex justify-between items-center gap-2">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <div class="bg-white p-1.5 rounded-xl shadow-sm shrink-0 border border-amber-300/70 flex items-center justify-center">
-                        <img src="../../assets/images/logo_bcw.png" alt="BCW Logo" class="w-10 h-10 md:w-12 md:h-12 object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png';">
+                        <img src="../../assets/images/logo_bcw.png" alt="BCW Logo" class="w-11 h-11 md:w-13 md:h-13 object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png';">
                     </div>
-                    <!-- บรรทัดที่ 1 ชื่อระบบ, บรรทัดที่ 2 กิจการนักเรียน, บรรทัดที่ 3 โรงเรียนบัวเชดวิทยา -->
                     <div class="min-w-0 flex-1 flex flex-col justify-center">
-                        <h1 class="text-sm sm:text-lg md:text-xl font-extrabold text-amber-400 tracking-tight leading-none uppercase whitespace-nowrap">
-                            BCW SMART HUB
-                        </h1>
-                        <div class="mt-1 flex items-center">
-                            <span class="inline-block bg-amber-400/25 text-amber-200 border border-amber-400/70 px-2 py-0.5 rounded-md text-[10.5px] sm:text-xs font-bold leading-none whitespace-nowrap">
-                                กิจการนักเรียน
-                            </span>
+                        <h1 class="text-[15px] sm:text-lg md:text-2xl font-extrabold text-amber-400 tracking-tight leading-none uppercase whitespace-nowrap">BCW SMART HUB</h1>
+                        <div class="mt-1 flex items-center gap-1.5">
+                            <span class="inline-block bg-amber-400/25 text-amber-200 border border-amber-400/70 px-2 py-0.5 rounded-md text-[11px] font-bold leading-none whitespace-nowrap">กลุ่มบริหารกิจการนักเรียน</span>
                         </div>
                         <div class="text-xs sm:text-sm md:text-base font-semibold text-amber-100 leading-tight truncate mt-1">
                             โรงเรียนบัวเชดวิทยา <span class="hidden sm:inline text-amber-300/80 text-xs">• STUDENT AFFAIRS &amp; DISCIPLINE CENTER</span>
@@ -375,64 +313,226 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="window.reloadAffairsData()" title="รีเฟรชข้อมูลล่าสุด" class="w-8 h-8 md:w-10 md:h-10 bg-amber-900/80 hover:bg-amber-800 text-amber-200 border border-amber-500/50 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95 cursor-pointer">
-                        <i class="fa-solid fa-rotate text-xs md:text-base"></i>
+                    <!-- ปุ่มแจ้งเตือนคำขอออกนอกโรงเรียน (แสดงตัวเลขคิวรออนุมัติ) -->
+                    <button type="button" onclick="window.openAffairsSheet('pendingGatepassDrawer')" title="รายการคำขอออกนอกโรงเรียนรออนุมัติ" class="relative w-9 h-9 md:w-10 md:h-10 bg-amber-900/80 hover:bg-amber-800 text-amber-200 border border-amber-500/50 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95 cursor-pointer">
+                        <i class="fa-solid fa-bell text-sm md:text-base"></i>
+                        <span id="headerPendingGateBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold items-center justify-center shadow border border-white animate-bounce">0</span>
                     </button>
-                    <a href="../../landing.html" onclick="if(window.openSmartPage){openSmartPage('landing.html'); return false;}" title="กลับหน้าหลักระบบ" class="w-8 h-8 md:w-10 md:h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95">
-                        <i class="fa-solid fa-house text-xs md:text-base"></i>
+
+                    <button type="button" onclick="window.reloadAffairsData()" title="รีเฟรชข้อมูลล่าสุด" class="w-9 h-9 md:w-10 md:h-10 bg-amber-900/80 hover:bg-amber-800 text-amber-200 border border-amber-500/50 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95 cursor-pointer">
+                        <i class="fa-solid fa-rotate text-sm md:text-base"></i>
+                    </button>
+                    <a href="../../landing.html" onclick="if(window.openSmartPage){openSmartPage('landing.html'); return false;}" title="กลับหน้าหลักระบบ" class="w-9 h-9 md:w-10 md:h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95">
+                        <i class="fa-solid fa-house text-sm md:text-base"></i>
                     </a>
-                    <button type="button" onclick="window.handleLogout()" title="ออกจากระบบ" class="w-8 h-8 md:w-10 md:h-10 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold transition shadow-sm flex items-center justify-center border border-rose-400/50 active:scale-95 cursor-pointer">
-                        <i class="fa-solid fa-right-from-bracket text-xs md:text-base"></i>
+                    <button type="button" onclick="window.handleLogout()" title="ออกจากระบบ" class="w-9 h-9 md:w-10 md:h-10 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold transition shadow-sm flex items-center justify-center border border-rose-400/50 active:scale-95 cursor-pointer">
+                        <i class="fa-solid fa-right-from-bracket text-sm md:text-base"></i>
                     </button>
                 </div>
             </div>
-        </div>
-    </header>
+
+            <!-- แถบสถานะ Real-time -->
+            <div id="dynamicSubHeader" class="bg-[#2e1203]/90 border-t border-amber-800/70 mt-1.5 pt-1.5 px-1 flex justify-between items-center text-xs md:text-sm gap-1.5">
+                <span class="font-semibold text-emerald-400 flex items-center gap-1.5 truncate">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                    <span class="truncate">มาเรียนวันนี้: <strong id="subHeaderAttendance" class="text-amber-300 font-extrabold">100%</strong> <span id="subHeaderStudentTotal" class="text-amber-200 font-normal">(กำลังซิงก์ข้อมูล...)</span></span>
+                </span>
+
+                <div class="flex items-center gap-1.5 text-amber-200 font-semibold shrink-0">
+                    <i class="fa-regular fa-clock text-amber-400 text-xs"></i>
+                    <span id="thaiDateStr" class="hidden sm:inline text-xs"></span>
+                    <span id="liveClock" class="bg-amber-950/90 px-2 py-0.5 rounded-md border border-amber-700/80 font-mono text-white text-xs font-bold">00:00:00</span>
+                </div>
+            </div>
+        </header>
+    </div>
 
     <!-- 2. MAIN CONTENT AREA -->
-    <main class="max-w-7xl mx-auto w-full px-3 lg:px-0 flex flex-col gap-2.5 mb-2.5 no-print">
+    <main class="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-between gap-2.5 my-2 min-h-0 no-print">
 
-        <!-- กล่องแสดงการมาเรียน และวันที่ (ยืดเต็มขอบซ้าย-ขวาเฉพาะบนมือถือ ไม่ถูกล็อค และกระชับคำให้อยู่ในแถวเดียว) -->
-        <div id="dynamicSubHeader" class="-mx-3 lg:mx-0 bg-[#2e1203] text-white border-b lg:border border-amber-700/80 rounded-none lg:rounded-2xl px-3 py-2 flex items-center justify-between text-[11px] sm:text-xs md:text-sm gap-1.5 shadow-xs">
-            <div class="font-semibold text-emerald-400 flex items-center gap-1.5 min-w-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                <span class="truncate whitespace-nowrap">มาเรียน: <strong id="subHeaderAttendance" class="text-amber-300 font-extrabold">100%</strong> <span id="subHeaderStudentTotal" class="text-amber-200 font-normal">(กำลังโหลด...)</span></span>
+        <!-- กล่องแจ้งเตือนด่วน: คำขอออกนอกบริเวณโรงเรียนรออนุมัติ (แสดงอัตโนมัติเมื่อมีคำขอใหม่จากนักเรียน) -->
+        <section id="pendingGatepassAlertBox" class="hidden bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-2 border-orange-400 rounded-2xl p-3 shadow-md shrink-0 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center text-base shrink-0 shadow-xs">
+                        <i class="fa-solid fa-bell fa-shake"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm sm:text-base font-extrabold text-orange-950">คำขออนุญาตออกนอกโรงเรียนรออนุมัติ</h3>
+                            <span id="pendingGatepassAlertCount" class="bg-rose-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full">0 รายการ</span>
+                        </div>
+                        <p class="text-xs text-orange-800">ตรวจสอบเหตุผลและกดอนุมัติเพื่อออกบัตรผ่านประตู QR Code ให้นักเรียน</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.openAffairsSheet('pendingGatepassDrawer')" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-xs cursor-pointer">
+                    เปิดดูทั้งหมด
+                </button>
             </div>
 
-            <div class="flex items-center gap-1 sm:gap-1.5 text-amber-200 font-semibold shrink-0 whitespace-nowrap">
-                <i class="fa-regular fa-calendar-days text-amber-400 text-[10px] sm:text-xs"></i>
-                <span id="thaiDateStr" class="text-[11px] sm:text-xs"></span>
-                <span id="liveClock" class="bg-amber-950/90 px-1.5 sm:px-2 py-0.5 rounded-md border border-amber-700/80 font-mono text-white text-[11px] sm:text-xs font-bold">00:00:00</span>
-            </div>
-        </div>
+            <!-- รายการการ์ดคำขอรออนุมัติแบบด่วน -->
+            <div id="pendingGatepassQuickList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+        </section>
 
         <!-- KPI CARDS 4 ช่อง -->
-        <section id="section-kpis" class="affairs-card p-2">
-            <div class="grid grid-cols-4 gap-1.5 sm:gap-2 text-center">
+        <section id="section-kpis" class="affairs-card p-2.5 shrink-0">
+            <div class="grid grid-cols-4 gap-2 text-center">
                 <button type="button" onclick="window.openKpiModal('risk')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl py-2 px-1 cursor-pointer active:scale-95 transition flex flex-col items-center justify-center">
-                    <span class="text-[11px] sm:text-xs font-bold text-rose-900 block leading-tight">⚠️ เสี่ยง (&lt;80)</span>
-                    <div id="kpiRiskCount" class="text-base sm:text-lg md:text-2xl font-extrabold text-rose-700 mt-1 leading-none">0 คน</div>
+                    <span class="text-xs sm:text-sm font-bold text-rose-900 block leading-tight">⚠️ เสี่ยง (&lt;80)</span>
+                    <div id="kpiRiskCount" class="text-lg md:text-2xl font-extrabold text-rose-700 mt-1 leading-none">0 คน</div>
                 </button>
 
                 <button type="button" onclick="window.openKpiModal('gatepass')" class="bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-xl py-2 px-1 cursor-pointer active:scale-95 transition flex flex-col items-center justify-center">
-                    <span class="text-[11px] sm:text-xs font-bold text-amber-900 block leading-tight">🚪 ออกนอก รร.</span>
-                    <div id="kpiGatePassCount" class="text-base sm:text-lg md:text-2xl font-extrabold text-amber-700 mt-1 leading-none">0 คน</div>
+                    <span class="text-xs sm:text-sm font-bold text-amber-900 block leading-tight">🚪 ออกนอก รร.</span>
+                    <div id="kpiGatePassCount" class="text-lg md:text-2xl font-extrabold text-amber-700 mt-1 leading-none">0 คน</div>
                 </button>
 
                 <button type="button" onclick="window.openKpiModal('infirmary')" class="bg-sky-50 hover:bg-sky-100 border border-sky-300 rounded-xl py-2 px-1 cursor-pointer active:scale-95 transition flex flex-col items-center justify-center">
-                    <span class="text-[11px] sm:text-xs font-bold text-sky-900 block leading-tight">🏥 พยาบาล</span>
-                    <div id="kpiInfirmaryCount" class="text-base sm:text-lg md:text-2xl font-extrabold text-sky-700 mt-1 leading-none">0 คน</div>
+                    <span class="text-xs sm:text-sm font-bold text-sky-900 block leading-tight">🏥 พยาบาล</span>
+                    <div id="kpiInfirmaryCount" class="text-lg md:text-2xl font-extrabold text-sky-700 mt-1 leading-none">0 คน</div>
                 </button>
 
                 <button type="button" onclick="window.openKpiModal('truancy')" class="bg-purple-50 hover:bg-purple-100 border border-purple-300 rounded-xl py-2 px-1 cursor-pointer active:scale-95 transition flex flex-col items-center justify-center">
-                    <span class="text-[11px] sm:text-xs font-bold text-purple-900 block leading-tight">🏃 หนีเรียน</span>
-                    <div id="kpiTruancyCount" class="text-base sm:text-lg md:text-2xl font-extrabold text-purple-700 mt-1 leading-none">0 เคส</div>
+                    <span class="text-xs sm:text-sm font-bold text-purple-900 block leading-tight">🏃 หนีเรียน</span>
+                    <div id="kpiTruancyCount" class="text-lg md:text-2xl font-extrabold text-purple-700 mt-1 leading-none">0 เคส</div>
                 </button>
             </div>
         </section>
 
+        <!-- แผงรายงานการเข้าแถว / มาเรียน / รายห้อง / กราฟสถิติ -->
+        <section id="section-assembly" class="affairs-card p-2.5 md:p-4 flex-1 flex flex-col justify-between min-h-0">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2 shrink-0">
+                <h3 id="reportTitleText" class="text-sm md:text-lg font-extrabold text-slate-900 flex items-center gap-1.5 truncate">
+                    <i class="fa-solid fa-users-rectangle text-amber-600"></i> รายงานเข้าแถวเคารพธงชาติ
+                </h3>
+
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div class="grid grid-cols-4 gap-1 bg-slate-100 p-0.5 rounded-xl text-xs font-bold">
+                        <button type="button" id="btnModeAssembly" onclick="window.switchCenterPanel('assembly')" class="py-1 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer text-center">
+                            เข้าแถว
+                        </button>
+                        <button type="button" id="btnModeDaily" onclick="window.switchCenterPanel('daily')" class="py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
+                            มาเรียน
+                        </button>
+                        <button type="button" id="btnModeRooms" onclick="window.switchCenterPanel('rooms')" class="py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
+                            รายห้อง
+                        </button>
+                        <button type="button" id="btnModeChart" onclick="window.switchCenterPanel('chart')" class="py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
+                            กราฟสถิติ
+                        </button>
+                    </div>
+
+                    <!-- ปุ่มส่งออก Excel / PDF ประจำวัน -->
+                    <div class="hidden sm:flex items-center gap-1">
+                        <button type="button" onclick="window.exportReportExcel(4)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </button>
+                        <button type="button" onclick="window.openOfficialReportModal(4)" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs">
+                            <i class="fa-solid fa-file-pdf"></i> PDF ทางการ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- มุมมองสรุปยอด ม.ต้น / ม.ปลาย -->
+            <div id="panelViewSummary" class="flex-1 flex flex-col justify-evenly gap-1.5 my-1 min-h-0">
+                <div class="bg-slate-50 px-2.5 py-1.5 sm:p-3 rounded-xl border border-sky-200 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <span class="font-extrabold text-xs sm:text-sm text-sky-950">ระดับมัธยมศึกษาตอนต้น (ม.1–ม.3)</span>
+                        <span id="badgeMtonPercent" class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">ตรงเวลา 100.0%</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1 text-center font-bold">
+                        <div class="bg-white py-1 rounded-lg border border-emerald-200"><span class="block text-[11px] text-emerald-700 leading-none">มา</span><span id="mton-present" class="text-sm sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-amber-200"><span class="block text-[11px] text-amber-700 leading-none">สาย</span><span id="mton-late" class="text-sm sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-rose-200"><span class="block text-[11px] text-rose-700 leading-none">ขาด</span><span id="mton-absent" class="text-sm sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-sky-200"><span class="block text-[11px] text-sky-700 leading-none">ลา</span><span id="mton-leave" class="text-sm sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-purple-200"><span class="block text-[11px] text-purple-700 leading-none">หนี</span><span id="mton-truant" class="text-sm sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 px-2.5 py-1.5 sm:p-3 rounded-xl border border-indigo-200 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <span class="font-extrabold text-xs sm:text-sm text-indigo-950">ระดับมัธยมศึกษาตอนปลาย (ม.4–ม.6)</span>
+                        <span id="badgeMplayPercent" class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">ตรงเวลา 100.0%</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1 text-center font-bold">
+                        <div class="bg-white py-1 rounded-lg border border-emerald-200"><span class="block text-[11px] text-emerald-700 leading-none">มา</span><span id="mplay-present" class="text-sm sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-amber-200"><span class="block text-[11px] text-amber-700 leading-none">สาย</span><span id="mplay-late" class="text-sm sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-rose-200"><span class="block text-[11px] text-rose-700 leading-none">ขาด</span><span id="mplay-absent" class="text-sm sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-sky-200"><span class="block text-[11px] text-sky-700 leading-none">ลา</span><span id="mplay-leave" class="text-sm sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1 rounded-lg border border-purple-200"><span class="block text-[11px] text-purple-700 leading-none">หนี</span><span id="mplay-truant" class="text-sm sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- มุมมองที่ 3: ตารางสรุปรายห้องเรียน (มือถือ) -->
+            <div id="panelViewRooms" class="hidden flex-1 overflow-y-auto table-scroll border border-slate-200 rounded-xl bg-white my-1 min-h-0">
+                <table class="w-full text-xs sm:text-sm text-left">
+                    <thead class="bg-amber-950 text-white sticky top-0 z-10 font-bold">
+                        <tr>
+                            <th class="py-2 px-2.5">ห้อง</th>
+                            <th class="py-2 px-1.5 text-center">รวม</th>
+                            <th class="py-2 px-1.5 text-center">มา</th>
+                            <th class="py-2 px-1.5 text-center">สาย</th>
+                            <th class="py-2 px-1.5 text-center">ขาด</th>
+                            <th class="py-2 px-1.5 text-center">หนี</th>
+                            <th class="py-2 px-2 text-center">รายชื่อ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inlineRoomsTableBody" class="divide-y divide-slate-200 font-medium text-slate-800">
+                        <tr><td colspan="7" class="text-center py-6 text-slate-400">กำลังโหลดข้อมูลรายห้องเรียน...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- มุมมองที่ 4: กราฟสถิติพฤติกรรมและภาพรวม (มือถือ) -->
+            <div id="panelViewChart" class="hidden flex-1 flex flex-col justify-between gap-2 my-1 min-h-0">
+                <div class="grid grid-cols-3 gap-2 text-center shrink-0">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+                        <span class="text-xs font-bold text-emerald-800 block">คะแนนเฉลี่ย รร.</span>
+                        <span id="inlineAvgScore" class="text-base sm:text-lg font-extrabold text-emerald-700">100.0</span>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-xl p-2">
+                        <span class="text-xs font-bold text-rose-800 block">เคสผิดระเบียบ</span>
+                        <span id="inlineOffenseCount" class="text-base sm:text-lg font-extrabold text-rose-700">0 เคส</span>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-xl p-2">
+                        <span class="text-xs font-bold text-sky-800 block">ทำความดีเพิ่ม</span>
+                        <span id="inlineRepairCount" class="text-base sm:text-lg font-extrabold text-sky-700">0 เคส</span>
+                    </div>
+                </div>
+                <div class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2.5 min-h-[140px] relative">
+                    <canvas id="inlineBehaviorChart"></canvas>
+                </div>
+            </div>
+
+            <!-- ตารางรายห้องแสดงเต็มบนหน้าจอคอมพิวเตอร์ -->
+            <div class="hidden lg:block border border-slate-200 rounded-xl overflow-hidden bg-white mt-2">
+                <div class="max-h-[320px] overflow-y-auto table-scroll">
+                    <table class="w-full text-sm text-left min-w-[540px]">
+                        <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 sticky top-0 z-10 font-extrabold">
+                            <tr>
+                                <th class="p-2.5">ห้องเรียน</th>
+                                <th class="p-2.5 text-center">ทั้งหมด</th>
+                                <th class="p-2.5 text-center text-emerald-700">มา</th>
+                                <th class="p-2.5 text-center text-amber-700">สาย</th>
+                                <th class="p-2.5 text-center text-rose-700">ขาด</th>
+                                <th class="p-2.5 text-center text-sky-700">ลา</th>
+                                <th class="p-2.5 text-center text-purple-700">หนี</th>
+                                <th class="p-2.5 text-center">% เข้าเรียน</th>
+                                <th class="p-2.5 text-center">รายชื่อ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assemblyTableBody" class="divide-y divide-slate-100 font-medium text-slate-800">
+                            <tr><td colspan="9" class="text-center py-6 text-slate-400">กำลังโหลดข้อมูลรายห้องเรียน...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <!-- APP GRID 4 ปุ่มลัดสำหรับมือถือ -->
-        <div class="grid grid-cols-4 gap-2 lg:hidden no-print">
+        <div class="grid grid-cols-4 gap-2 shrink-0 lg:hidden no-print">
             <a href="ai-gate.html" onclick="if(window.openSmartPage){openSmartPage('ai-gate.html'); return false;}" class="mobile-app-card border-amber-200">
                 <div class="mobile-app-icon bg-amber-100 text-amber-700 border border-amber-200">
                     <i class="fa-solid fa-camera-retro"></i>
@@ -440,14 +540,14 @@
                 <span class="mobile-app-label">สแกนใบหน้า</span>
             </a>
 
-            <button type="button" onclick="document.getElementById('assemblyTableBody')?.scrollIntoView({behavior: 'smooth'})" class="mobile-app-card border-sky-200 cursor-pointer">
+            <button type="button" onclick="window.switchCenterPanel('rooms')" class="mobile-app-card border-sky-200 cursor-pointer">
                 <div class="mobile-app-icon bg-sky-100 text-sky-700 border border-sky-200">
-                    <i class="fa-solid fa-layer-group"></i>
+                    <i class="fa-solid fa-table-list"></i>
                 </div>
-                <span class="mobile-app-label">สรุปสายชั้น</span>
+                <span class="mobile-app-label">สรุปรายห้อง</span>
             </button>
 
-            <button type="button" onclick="window.openMobileRecordsSheet('hist')" class="mobile-app-card border-indigo-200 cursor-pointer">
+            <button type="button" onclick="window.openAffairsSheet('behaviorHistoryDrawer')" class="mobile-app-card border-indigo-200 cursor-pointer">
                 <div class="mobile-app-icon bg-indigo-100 text-indigo-700 border border-indigo-200">
                     <i class="fa-solid fa-list-check"></i>
                 </div>
@@ -461,221 +561,6 @@
                 <span class="mobile-app-label">รายงาน สพฐ.</span>
             </button>
         </div>
-
-        <!-- แผงรายงานการเข้าแถว / มาเรียน (รวมทั้งโรงเรียน + ม.ต้น + ม.ปลาย + กราฟ + ตารางสายชั้นพร้อมสรุปรวมท้ายตาราง) -->
-        <section id="section-assembly" class="affairs-card p-3 md:p-5 flex flex-col gap-3">
-            <!-- Header & Period Filter -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <div>
-                    <h3 id="reportTitleText" class="text-sm sm:text-base md:text-lg font-extrabold text-slate-900 flex items-center gap-1.5">
-                        <i class="fa-solid fa-layer-group text-amber-600"></i> รายงานสถิติเข้าแถว &amp; มาเรียน (ระบบสายชั้น)
-                    </h3>
-                    <p id="reportPeriodSubtitle" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5">สรุปยอดรายระดับชั้น ม.1 – ม.6 • ข้อมูลรายวัน (วันนี้)</p>
-                </div>
-
-                <!-- ปุ่มทั้งหมดในบรรทัดเดียว -->
-                <div class="flex items-center justify-between sm:justify-end gap-1 flex-nowrap overflow-x-auto no-scrollbar">
-                    <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[10.5px] sm:text-xs font-bold shrink-0">
-                        <button type="button" id="btnPeriod-daily" onclick="window.changeAttendancePeriod('daily')" class="period-btn py-1 px-2 sm:px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer whitespace-nowrap">
-                            รายวัน
-                        </button>
-                        <button type="button" id="btnPeriod-weekly" onclick="window.changeAttendancePeriod('weekly')" class="period-btn py-1 px-2 sm:px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer whitespace-nowrap">
-                            รายสัปดาห์
-                        </button>
-                        <button type="button" id="btnPeriod-monthly" onclick="window.changeAttendancePeriod('monthly')" class="period-btn py-1 px-2 sm:px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer whitespace-nowrap">
-                            รายเดือน
-                        </button>
-                    </div>
-
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="window.exportReportExcel(4)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap">
-                            <i class="fa-solid fa-file-excel"></i> Excel
-                        </button>
-                        <button type="button" onclick="window.openOfficialReportModal(4)" class="bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap">
-                            <i class="fa-solid fa-file-pdf"></i> PDF
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- มุมมองสรุปยอด ภาพรวมทั้งโรงเรียน / ม.ต้น / ม.ปลาย -->
-            <div id="panelViewSummary" class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
-                <!-- การ์ดรวมทั้งโรงเรียน -->
-                <div class="bg-amber-50/80 px-2.5 py-2 rounded-xl border-2 border-amber-300 space-y-1.5 shadow-2xs">
-                    <div class="flex justify-between items-center gap-1">
-                        <span class="font-extrabold text-xs sm:text-sm text-amber-950 flex items-center gap-1">
-                            <i class="fa-solid fa-school text-amber-600"></i> ภาพรวมทั้งโรงเรียน (<span id="school-total-count">0</span> คน)
-                        </span>
-                        <span id="badgeSchoolPercent" class="bg-amber-600 text-white text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0">ตรงเวลา 100.0%</span>
-                    </div>
-                    <div class="grid grid-cols-5 gap-1.5 text-center font-bold">
-                        <div class="bg-white py-1.5 rounded-lg border border-emerald-200"><span class="block text-[10px] sm:text-[11px] text-emerald-700 leading-none">มา</span><span id="school-present" class="text-xs sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-amber-200"><span class="block text-[10px] sm:text-[11px] text-amber-700 leading-none">สาย</span><span id="school-late" class="text-xs sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-rose-200"><span class="block text-[10px] sm:text-[11px] text-rose-700 leading-none">ขาด</span><span id="school-absent" class="text-xs sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-sky-200"><span class="block text-[10px] sm:text-[11px] text-sky-700 leading-none">ลา</span><span id="school-leave" class="text-xs sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-purple-200"><span class="block text-[10px] sm:text-[11px] text-purple-700 leading-none">หนี</span><span id="school-truant" class="text-xs sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
-                    </div>
-                </div>
-
-                <!-- การ์ด ม.ต้น -->
-                <div class="bg-slate-50 px-2.5 py-2 rounded-xl border border-sky-200 space-y-1.5">
-                    <div class="flex justify-between items-center gap-1">
-                        <span class="font-extrabold text-xs sm:text-sm text-sky-950">ระดับมัธยมศึกษาตอนต้น (ม.1–ม.3)</span>
-                        <span id="badgeMtonPercent" class="bg-emerald-100 text-emerald-800 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0">ตรงเวลา 100.0%</span>
-                    </div>
-                    <div class="grid grid-cols-5 gap-1.5 text-center font-bold">
-                        <div class="bg-white py-1.5 rounded-lg border border-emerald-200"><span class="block text-[10px] sm:text-[11px] text-emerald-700 leading-none">มา</span><span id="mton-present" class="text-xs sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-amber-200"><span class="block text-[10px] sm:text-[11px] text-amber-700 leading-none">สาย</span><span id="mton-late" class="text-xs sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-rose-200"><span class="block text-[10px] sm:text-[11px] text-rose-700 leading-none">ขาด</span><span id="mton-absent" class="text-xs sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-sky-200"><span class="block text-[10px] sm:text-[11px] text-sky-700 leading-none">ลา</span><span id="mton-leave" class="text-xs sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-purple-200"><span class="block text-[10px] sm:text-[11px] text-purple-700 leading-none">หนี</span><span id="mton-truant" class="text-xs sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
-                    </div>
-                </div>
-
-                <!-- การ์ด ม.ปลาย -->
-                <div class="bg-slate-50 px-2.5 py-2 rounded-xl border border-indigo-200 space-y-1.5">
-                    <div class="flex justify-between items-center gap-1">
-                        <span class="font-extrabold text-xs sm:text-sm text-indigo-950">ระดับมัธยมศึกษาตอนปลาย (ม.4–ม.6)</span>
-                        <span id="badgeMplayPercent" class="bg-emerald-100 text-emerald-800 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0">ตรงเวลา 100.0%</span>
-                    </div>
-                    <div class="grid grid-cols-5 gap-1.5 text-center font-bold">
-                        <div class="bg-white py-1.5 rounded-lg border border-emerald-200"><span class="block text-[10px] sm:text-[11px] text-emerald-700 leading-none">มา</span><span id="mplay-present" class="text-xs sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-amber-200"><span class="block text-[10px] sm:text-[11px] text-amber-700 leading-none">สาย</span><span id="mplay-late" class="text-xs sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-rose-200"><span class="block text-[10px] sm:text-[11px] text-rose-700 leading-none">ขาด</span><span id="mplay-absent" class="text-xs sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-sky-200"><span class="block text-[10px] sm:text-[11px] text-sky-700 leading-none">ลา</span><span id="mplay-leave" class="text-xs sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1.5 rounded-lg border border-purple-200"><span class="block text-[10px] sm:text-[11px] text-purple-700 leading-none">หนี</span><span id="mplay-truant" class="text-xs sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- กราฟแสดงสถิติแยกตามสายชั้น (ม.1-ม.6) และแนวโน้มตามเวลา -->
-            <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-2.5 md:p-4">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs shrink-0">
-                            <i class="fa-solid fa-chart-column"></i>
-                        </span>
-                        <div>
-                            <h4 id="gradeChartHeading" class="text-xs sm:text-sm font-extrabold text-slate-900">กราฟสถิติการมาเรียนแยกตามสายชั้น (รายวัน)</h4>
-                            <p id="gradeChartSubheading" class="text-[11px] text-slate-500">เปรียบเทียบจำนวนนักเรียนแต่ละสถานะในระดับชั้น ม.1 – ม.6</p>
-                        </div>
-                    </div>
-                    <div class="inline-flex bg-white p-0.5 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-bold">
-                        <button type="button" id="btnChartView-grade" onclick="window.switchGradeChartView('grade')" class="px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer whitespace-nowrap">
-                            เปรียบเทียบสายชั้น
-                        </button>
-                        <button type="button" id="btnChartView-trend" onclick="window.switchGradeChartView('trend')" class="px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap">
-                            แนวโน้มรายวัน/สัปดาห์/เดือน
-                        </button>
-                    </div>
-                </div>
-                <div class="w-full h-48 sm:h-60 relative">
-                    <canvas id="gradeLevelAttendanceChart"></canvas>
-                </div>
-            </div>
-
-            <!-- ตัวกรองสายชั้น + ตารางสรุประดับชั้น (มีแถวสรุปรวมทั้งโรงเรียนอยู่ด้านล่างของ ม.6) -->
-            <div class="flex flex-col space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <span class="text-[11px] sm:text-xs font-bold text-slate-600">
-                        <i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i> คลิกที่แถวระดับชั้นเพื่อกางดูข้อมูลรายห้องเรียน
-                    </span>
-                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                        <button type="button" onclick="window.setGradeLevelFilter('ALL', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-white cursor-pointer whitespace-nowrap">ทุกสายชั้น</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.1', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.1</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.2', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.2</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.3', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.3</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.4', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.4</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.5', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.5</button>
-                        <button type="button" onclick="window.setGradeLevelFilter('ม.6', this)" class="grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap">ม.6</button>
-                    </div>
-                </div>
-
-                <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
-                    <div class="overflow-x-auto table-scroll">
-                        <table class="w-full text-xs sm:text-sm text-left min-w-[580px]">
-                            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-extrabold">
-                                <tr>
-                                    <th class="p-2">ระดับชั้น / ห้องเรียน</th>
-                                    <th class="p-2 text-center">ทั้งหมด</th>
-                                    <th class="p-2 text-center text-emerald-700">มา</th>
-                                    <th class="p-2 text-center text-amber-700">สาย</th>
-                                    <th class="p-2 text-center text-rose-700">ขาด</th>
-                                    <th class="p-2 text-center text-sky-700">ลา</th>
-                                    <th class="p-2 text-center text-purple-700">หนี</th>
-                                    <th class="p-2 text-center">% เข้าเรียน</th>
-                                    <th class="p-2 text-center">รายชื่อ</th>
-                                </tr>
-                            </thead>
-                            <tbody id="assemblyTableBody" class="divide-y divide-slate-100 font-medium text-slate-800">
-                                <tr><td colspan="9" class="text-center py-6 text-slate-400">กำลังโหลดข้อมูลรายระดับชั้น...</td></tr>
-                            </tbody>
-                            <!-- แถวสรุปรวมทั้งหมด (สรุปรวมทั้งโรงเรียน อยู่ด้านล่างของชั้น ม.6) -->
-                            <tfoot id="assemblyTableFoot" class="bg-amber-50 border-t-2 border-amber-400 font-extrabold text-slate-900">
-                                <tr>
-                                    <td class="p-2.5 text-amber-950">สรุปรวมทั้งโรงเรียน (ม.1 – ม.6)</td>
-                                    <td id="foot-total" class="p-2.5 text-center">0</td>
-                                    <td id="foot-present" class="p-2.5 text-center text-emerald-700">0</td>
-                                    <td id="foot-late" class="p-2.5 text-center text-amber-700">0</td>
-                                    <td id="foot-absent" class="p-2.5 text-center text-rose-700">0</td>
-                                    <td id="foot-leave" class="p-2.5 text-center text-sky-700">0</td>
-                                    <td id="foot-truant" class="p-2.5 text-center text-purple-700">0</td>
-                                    <td id="foot-percent" class="p-2.5 text-center">100.0%</td>
-                                    <td class="p-2.5 text-center text-[11px] text-amber-800">ภาพรวม รร.</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- รายงานสถิติผู้บริหาร (ท้ายของกล่องในหน้าเว็บไซต์มือถือ) -->
-        <section id="mobile-exec-report-section" class="lg:hidden affairs-card p-3 border-amber-300 space-y-3">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 bg-amber-100 text-amber-800 rounded-xl flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-chart-pie text-sm"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-extrabold text-amber-950 truncate">รายงานสถิติพฤติกรรมสำหรับผู้บริหาร</h3>
-                        <p class="text-[11px] text-amber-700 font-medium truncate">สรุปตัวชี้วัดคุณภาพผู้เรียน (ส่งออกเอกสารราชการ)</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="window.exportReportExcel('exec')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold px-2 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer">
-                        <i class="fa-solid fa-file-excel"></i> Excel
-                    </button>
-                    <button type="button" onclick="window.openOfficialReportModal('exec')" class="bg-slate-800 hover:bg-slate-900 text-white text-[10.5px] font-bold px-2 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer">
-                        <i class="fa-solid fa-file-pdf"></i> PDF
-                    </button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                    <p class="text-[11px] font-bold text-slate-500">เคสทำผิดสะสม</p>
-                    <h3 id="mExecTotalOffenseCount" class="text-base font-extrabold text-slate-800 mt-0.5">0 ครั้ง</h3>
-                </div>
-                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                    <p class="text-[11px] font-bold text-slate-500">คะแนนเฉลี่ยทั้ง รร.</p>
-                    <h3 id="mExecSchoolAvgScore" class="text-base font-extrabold text-emerald-600 mt-0.5">100.0 / 100</h3>
-                </div>
-                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                    <p class="text-[11px] font-bold text-slate-500">อัตราการซ่อม/ความดี</p>
-                    <h3 id="mExecRepairRate" class="text-base font-extrabold text-sky-600 mt-0.5">0%</h3>
-                </div>
-                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                    <p class="text-[11px] font-bold text-slate-500">ออกนอกสถานศึกษา</p>
-                    <h3 id="mExecGatepassTotal" class="text-base font-extrabold text-purple-600 mt-0.5">0 ฉบับ</h3>
-                </div>
-            </div>
-
-            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <h4 class="font-bold text-xs text-slate-700 mb-1.5">Top 3 ฐานความผิดสูงสุด</h4>
-                <div id="mTop3OffensesList" class="text-xs text-slate-500">✨ ยังไม่มีประวัติการกระทำผิด</div>
-            </div>
-        </section>
 
         <!-- DESKTOP VIEW -->
         <div id="desktopExtendedSections" class="hidden lg:block space-y-5 mt-2">
@@ -692,9 +577,7 @@
                         <button type="button" id="btnTabRepair" onclick="window.switchFormMode('repair')" class="form-tab flex-1 py-2 rounded-lg text-center text-slate-600 transition cursor-pointer"><i class="fa-solid fa-star mr-1"></i> ทำความดี (+คะแนน)</button>
                     </div>
 
-                   <button type="button" onclick="window.handleDesktopBehaviorSubmit(event)" ...>
-                        บันทึกข้อมูล
-                    </button>
+                    <form id="deductForm" class="space-y-3 text-sm">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">กรอกรหัสนักเรียน</label>
                             <input type="text" id="studentCodeInput" placeholder="กรอกรหัสนักเรียน เช่น 13174" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-amber-600" required autocomplete="off">
@@ -782,7 +665,7 @@
                                         <th class="p-2.5">รายการ / กิจกรรม</th>
                                         <th class="p-2.5 text-center">หัก/คืน</th>
                                         <th class="p-2.5 text-center">คะแนนคงเหลือ</th>
-                                        <th class="p-2.5">เวลาบันทึก</th>
+                                        <th class="p-2.5">วัน / เวลาบันทึก</th>
                                     </tr>
                                 </thead>
                                 <tbody id="disciplineTableBody" class="divide-y divide-slate-100 font-medium">
@@ -827,7 +710,7 @@
                 </div>
             </section>
 
-            <!-- Executive Report (Desktop) -->
+            <!-- Executive Report -->
             <section id="section-exec-report" class="affairs-card p-5 border-amber-300 space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
                     <div class="flex items-center gap-2.5">
@@ -898,7 +781,7 @@
         </div>
     </main>
 
-    <!-- FLOATING PILL BOTTOM NAVIGATION BAR (Mobile) -->
+    <!-- 3. FLOATING PILL BOTTOM NAVIGATION BAR (Mobile) -->
     <nav class="native-bottom-nav no-print">
         <button id="navAffHome" type="button" class="nav-item-btn active" onclick="window.switchAffairsTab('home')">
             <div class="nav-icon-box"><i class="fa-solid fa-house"></i></div>
@@ -908,13 +791,16 @@
             <div class="nav-icon-box"><i class="fa-solid fa-clipboard-user"></i></div>
             <span>ตัด/เพิ่มคะแนน</span>
         </button>
-        <button id="navAffGate" type="button" class="nav-item-btn highlight-gate" onclick="window.openGatepassModalUI()">
-            <div class="nav-icon-box"><i class="fa-solid fa-door-open"></i></div>
-            <span class="font-bold text-amber-800">ขอออกนอก</span>
+        <button id="navAffGate" type="button" class="nav-item-btn highlight-gate relative" onclick="window.openAffairsSheet('pendingGatepassDrawer')">
+            <div class="nav-icon-box relative">
+                <i class="fa-solid fa-door-open"></i>
+                <span id="mobileNavPendingBadge" class="hidden absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold items-center justify-center shadow border border-white">0</span>
+            </div>
+            <span class="font-bold text-amber-800">รออนุมัติ</span>
         </button>
-        <button id="navAffRecords" type="button" class="nav-item-btn" onclick="window.openMobileRecordsSheet('hist')">
-            <div class="nav-icon-box"><i class="fa-solid fa-list-check"></i></div>
-            <span>ข้อมูล/รายงาน</span>
+        <button id="navAffExec" type="button" class="nav-item-btn" onclick="window.openAffairsSheet('execReportDrawer')">
+            <div class="nav-icon-box"><i class="fa-solid fa-chart-pie"></i></div>
+            <span>สถิติผู้บริหาร</span>
         </button>
     </nav>
 
@@ -948,17 +834,40 @@
 
     <div id="officialPrintContainer"></div>
 
-    <!-- ================= BOTTOM SHEET DRAWERS (สำหรับมือถือ - สไลด์เก็บ 60fps Smooth) ================= -->
-    <!-- Drawer 1: ฟอร์มบันทึกคะแนน -->
+    <!-- ================= BOTTOM SHEET DRAWERS ================= -->
+
+    <!-- Drawer ใหม่: คิวคำขอออกนอกโรงเรียนรออนุมัติ (อนุมัติ / ไม่อนุมัติ ได้ทันทีทั้งมือถือและคอมพิวเตอร์) -->
+    <div id="pendingGatepassDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('pendingGatepassDrawer')">
+        <div class="bottom-sheet-card" onclick="event.stopPropagation()">
+            <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
+            <div class="px-4 py-2.5 border-b border-slate-100 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-orange-100 text-orange-700 rounded-xl flex items-center justify-center text-sm"><i class="fa-solid fa-door-open"></i></div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">อนุมัติคำขอออกนอกโรงเรียน</h3>
+                        <p class="text-xs text-slate-600">รายการที่นักเรียนส่งคำขอเข้ามาวันนี้</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="closeAffairsSheet('pendingGatepassDrawer'); window.openGatepassModalUI();" class="bg-amber-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">+ ออกบัตรเอง</button>
+                    <button type="button" onclick="closeAffairsSheet('pendingGatepassDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
+                </div>
+            </div>
+            <div id="pendingGatepassDrawerList" class="p-3.5 drawer-scroll-content flex-1 space-y-2.5 text-sm">
+                <div class="p-6 text-center text-slate-500 font-medium">✨ ขณะนี้ไม่มีคำขอออกนอกโรงเรียนที่รออนุมัติ</div>
+            </div>
+        </div>
+    </div>
+
     <div id="behaviorFormDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('behaviorFormDrawer')">
         <div class="bottom-sheet-card" onclick="event.stopPropagation()">
             <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
-            <div class="px-4 py-2 border-b border-slate-100 flex justify-between items-center shrink-0">
+            <div class="px-4 py-2.5 border-b border-slate-100 flex justify-between items-center shrink-0">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 bg-rose-100 text-rose-700 rounded-xl flex items-center justify-center text-sm"><i class="fa-solid fa-clipboard-user"></i></div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">บันทึกคะแนนความประพฤติ</h3>
-                        <p class="text-[11px] text-slate-500">ตัดคะแนนความประพฤติ หรือเพิ่มคะแนนทำความดี</p>
+                        <p class="text-xs text-slate-600">ตัดคะแนนความประพฤติ หรือเพิ่มคะแนนทำความดี</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeAffairsSheet('behaviorFormDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
@@ -969,9 +878,7 @@
                     <button type="button" id="mBtnTabRepair" onclick="syncMobileFormMode('repair')" class="form-tab flex-1 py-2 rounded-lg text-center text-slate-600 transition cursor-pointer"><i class="fa-solid fa-star mr-1"></i> ทำความดี (+คะแนน)</button>
                 </div>
 
-                <button type="button" onclick="window.handleMobileBehaviorSubmit(event)" ...>
-                    บันทึกข้อมูล
-                </button>
+                <form id="mobileDeductForm" class="space-y-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">กรอกรหัสนักเรียน</label>
                         <input type="text" id="mStudentCodeInput" placeholder="กรอกรหัสนักเรียน เช่น 13174" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900" required autocomplete="off">
@@ -1022,91 +929,75 @@
         </div>
     </div>
 
-    <!-- Drawer 2: กล่อง 3 แท็บ (ประวัติหัก/เพิ่มคะแนน • กลุ่มติดเงื่อนไข < 80 • รายงานขอออกนอกโรงเรียน) -->
-    <div id="mobileRecordsDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('mobileRecordsDrawer')">
+    <div id="behaviorHistoryDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('behaviorHistoryDrawer')">
         <div class="bottom-sheet-card" onclick="event.stopPropagation()">
             <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
-
-            <div class="px-3.5 pt-2 pb-1.5 border-b border-slate-200 shrink-0 space-y-2 bg-white">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-bold">
-                        <button type="button" id="mRecTabHist" onclick="window.switchMobileRecordsTab('hist')" class="tab-btn active pb-1.5 flex items-center gap-1 whitespace-nowrap cursor-pointer">
-                            <i class="fa-solid fa-list-check"></i> ประวัติหัก/เพิ่มคะแนน
-                        </button>
-                        <button type="button" id="mRecTabRisk" onclick="window.switchMobileRecordsTab('risk')" class="tab-btn pb-1.5 flex items-center gap-1 whitespace-nowrap cursor-pointer">
-                            <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> กลุ่มติดเงื่อนไข &lt; 80
-                        </button>
-                        <button type="button" id="mRecTabGate" onclick="window.switchMobileRecordsTab('gate')" class="tab-btn pb-1.5 flex items-center gap-1 whitespace-nowrap cursor-pointer">
-                            <i class="fa-solid fa-door-open text-amber-500"></i> รายงานขอออกนอกโรงเรียน
-                        </button>
-                    </div>
-                    <button type="button" onclick="closeAffairsSheet('mobileRecordsDrawer')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">✕</button>
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="window.openGatepassModalUI()" class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs">
-                        <i class="fa-solid fa-plus"></i> ขออนุญาตออกนอก รร.
-                    </button>
-                    <button type="button" onclick="window.exportMobileRecordsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs">
-                        <i class="fa-solid fa-file-excel"></i> Excel
-                    </button>
-                    <button type="button" onclick="window.exportMobileRecordsPdf()" class="bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs">
-                        <i class="fa-solid fa-file-pdf"></i> PDF
-                    </button>
-                </div>
+            <div class="px-4 py-2.5 border-b border-slate-100 flex justify-between items-center shrink-0">
+                <h3 class="text-sm font-extrabold text-slate-900">📋 ประวัติบันทึกคะแนนความประพฤติ</h3>
+                <button type="button" onclick="closeAffairsSheet('behaviorHistoryDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
             </div>
-
-            <div class="p-3 drawer-scroll-content flex-1 text-xs">
-                <div id="mViewHistory" class="overflow-x-auto border border-slate-200 rounded-xl">
-                    <table class="w-full text-left text-xs min-w-[440px]">
-                        <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+            <div id="mobileHistorySlot" class="p-3 drawer-scroll-content flex-1 text-xs">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-100 font-bold border-b">
                             <tr>
                                 <th class="p-2">นักเรียน</th>
-                                <th class="p-2">รายการ / กิจกรรม</th>
-                                <th class="p-2 text-center">หัก/คืน</th>
-                                <th class="p-2 text-center">คะแนนคงเหลือ</th>
-                                <th class="p-2">เวลาบันทึก</th>
+                                <th class="p-2">รายการ</th>
+                                <th class="p-2 text-center">คะแนน</th>
+                                <th class="p-2 text-center">คงเหลือ</th>
                             </tr>
                         </thead>
                         <tbody id="mobileDisciplineTableBody" class="divide-y divide-slate-100">
-                            <tr><td colspan="5" class="text-center py-8 text-slate-400">✨ ยังไม่มีประวัติบันทึกคะแนนความประพฤติ</td></tr>
+                            <tr><td colspan="4" class="text-center py-6 text-slate-400">✨ ยังไม่มีประวัติบันทึกคะแนน</td></tr>
                         </tbody>
-                    </table>
-                </div>
-
-                <div id="mViewRisk" class="overflow-x-auto border border-rose-200 rounded-xl hidden">
-                    <table class="w-full text-left text-xs min-w-[420px]">
-                        <thead class="bg-rose-50 text-rose-800 font-bold border-b">
-                            <tr>
-                                <th class="p-2">นักเรียน / ชั้น</th>
-                                <th class="p-2 text-center">คะแนนปัจจุบัน</th>
-                                <th class="p-2">เป้าหมายซ่อมเพิ่ม</th>
-                                <th class="p-2 text-center">สถานะสิทธิ์</th>
-                            </tr>
-                        </thead>
-                        <tbody id="mobileRiskTableBody" class="divide-y divide-slate-100"></tbody>
-                    </table>
-                </div>
-
-                <div id="mViewGatepass" class="overflow-x-auto border border-amber-200 rounded-xl hidden">
-                    <table class="w-full text-left text-xs min-w-[450px]">
-                        <thead class="bg-amber-50 text-amber-900 font-bold border-b">
-                            <tr>
-                                <th class="p-2">นักเรียน / ห้อง</th>
-                                <th class="p-2">เวลาออก-กลับ</th>
-                                <th class="p-2">วัตถุประสงค์</th>
-                                <th class="p-2 text-center">สถานะ</th>
-                                <th class="p-2">ผู้อนุมัติ</th>
-                            </tr>
-                        </thead>
-                        <tbody id="mobileGatepassTableBody" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Drawer 3: รายงานมาตรฐาน สพฐ. 12 รายการ -->
+    <div id="execReportDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('execReportDrawer')">
+        <div class="bottom-sheet-card" onclick="event.stopPropagation()">
+            <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
+            <div class="px-4 py-2.5 border-b border-slate-100 flex justify-between items-center shrink-0">
+                <h3 class="text-sm font-extrabold text-amber-950">📈 รายงานสถิติพฤติกรรมสำหรับผู้บริหาร</h3>
+                <button type="button" onclick="closeAffairsSheet('execReportDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <div id="mobileExecSlot" class="p-3 space-y-3 drawer-scroll-content flex-1 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">เคสทำผิดรวม</p>
+                        <h3 id="mExecTotalOffenseCount" class="text-base font-extrabold text-slate-800">0 ครั้ง</h3>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">คะแนนเฉลี่ย รร.</p>
+                        <h3 id="mExecSchoolAvgScore" class="text-base font-extrabold text-emerald-600">100.0 / 100</h3>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">อัตราซ่อม/ความดี</p>
+                        <h3 id="mExecRepairRate" class="text-base font-extrabold text-sky-600">0%</h3>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">ขอออกนอก รร.</p>
+                        <h3 id="mExecGatepassTotal" class="text-base font-extrabold text-purple-600">0 ฉบับ</h3>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <h4 class="font-bold text-slate-700 mb-1.5">Top 3 ฐานความผิดสูงสุด</h4>
+                    <div id="mTop3OffensesList" class="text-slate-500">✨ ยังไม่มีประวัติการกระทำผิด</div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="window.exportReportExcel('exec')" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl cursor-pointer">
+                        <i class="fa-solid fa-file-excel mr-1"></i> ดาวน์โหลด Excel
+                    </button>
+                    <button type="button" onclick="window.openOfficialReportModal('exec')" class="bg-slate-800 text-white font-bold py-2.5 rounded-xl cursor-pointer">
+                        <i class="fa-solid fa-file-pdf mr-1"></i> รายงาน PDF ทางการ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="reports12Drawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('reports12Drawer')">
         <div class="bottom-sheet-card" onclick="event.stopPropagation()">
             <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
@@ -1181,7 +1072,7 @@
         </div>
     </div>
 
-    <!-- Gatepass Modal -->
+    <!-- Gatepass Modal (สำหรับฝ่ายปกครองออกบัตรเอง) -->
     <div id="gatepassModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[10065] hidden items-center justify-center p-3 no-print" onclick="window.toggleModal('gatepassModal', false)">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-amber-200" onclick="event.stopPropagation()">
             <div class="bg-[#5c2406] px-5 py-3.5 text-white flex justify-between items-center">
@@ -1218,7 +1109,7 @@
         </div>
     </div>
 
-    <!-- ================= MAIN APPLICATION SCRIPT ================= -->
+    <!-- ================= MAIN APPLICATION SCRIPT (ALL-SYSTEM SYNC) ================= -->
     <script>
         const db = window.supabaseClient || window.db || window.supabase;
 
@@ -1226,32 +1117,29 @@
             students: [],
             behaviorLogs: [],
             gatePassLogs: [],
+            pendingGatePassLogs: [],
             attendanceLogs: [],
             clinicRecords: [],
             academicNotices: [],
-            roomStats: {},
-            gradeStats: [],
-            schoolSummary: { total: 0, present: 0, late: 0, absent: 0, leave: 0, truant: 0, attendPct: '100.0', roomsCount: 0 }
+            roomStats: {}
         };
 
         let currentFormMode = 'deduct';
         let mobileFormMode = 'deduct';
+        let currentReportMode = 'assembly';
         let activeDesktopTableTab = 'hist';
-        let activeMobileRecordsTab = 'hist';
         let selectedStudentForGatepass = null;
         let currentRoomStudentsCache = [];
         let execChartInstance = null;
-
-        let currentAttendancePeriod = 'daily';
-        let currentGradeChartView = 'grade';
-        let currentGradeFilter = 'ALL';
-        let gradeLevelChartInstance = null;
+        let inlineChartInstance = null;
+        let lastKnownPendingIds = new Set();
+        let isInitialGatepassSync = true;
 
         const OBEC_12_REPORTS = [
             { id: 1, title: "รายงานสรุปคะแนนความประพฤติรายห้องเรียน", desc: "สรุปคะแนนคงเหลือเฉลี่ยและจำนวนนักเรียนกลุ่มเสี่ยงแยกตามห้องเรียน ม.1 - ม.6" },
             { id: 2, title: "รายงานรายชื่อนักเรียนกลุ่มเสี่ยง (< 80 คะแนน)", desc: "บัญชีรายชื่อนักเรียนติดเงื่อนไขวิกฤตที่ต้องเข้ารับการปรับเปลี่ยนพฤติกรรม" },
             { id: 3, title: "รายงานประวัติการทำความดีและจิตอาสา", desc: "สรุปการเพิ่มคะแนนความประพฤติเพื่อยกย่องเชิดชูเกียรติ" },
-            { id: 4, title: "รายงานสถิติการเข้าแถวเคารพธงชาติประจำวัน", desc: "สรุปจำนวนนักเรียนมาตรงเวลา มาสาย ขาด ลา และหนีเรียน แยกตามระดับชั้น ม.1 - ม.6 และรวมทั้งโรงเรียน" },
+            { id: 4, title: "รายงานสถิติการเข้าแถวเคารพธงชาติประจำวัน", desc: "สรุปจำนวนนักเรียนมาตรงเวลา มาสาย ขาด ลา และหนีเรียน แยกตามระดับชั้น" },
             { id: 5, title: "รายงานการขออนุญาตออกนอกสถานศึกษาประจำวัน", desc: "ทะเบียนคุมการออกนอกบริเวณโรงเรียน เวลาออก-กลับ และผู้อนุมัติ" },
             { id: 6, title: "รายงานสรุปการหนีเรียน / ขาดเรียนรายคาบ", desc: "สถิตินักเรียนที่ไม่เข้าชั้นเรียนรายวิชาเพื่อแจ้งครูที่ปรึกษา" },
             { id: 7, title: "รายงานวิเคราะห์ฐานความผิดวินัยสูงสุด (Top Offenses)", desc: "สรุปสถิติแยกตามประเภทความผิดเพื่อวางแผนป้องกันเชิงรุก" },
@@ -1262,106 +1150,8 @@
             { id: 12, title: "แบบสรุปรายงานระบบดูแลช่วยเหลือนักเรียนเสนอผู้บริหาร", desc: "เอกสารสรุปภาพรวมกิจการนักเรียนเสนอผู้อำนวยการโรงเรียน" }
         ];
 
-        // ระบบสไลด์เก็บแผ่นเมนูด้านล่าง (Bottom Sheet) แบบลื่นไหล 60fps
-        function initSmoothBottomSheets() {
-            document.querySelectorAll('.bottom-sheet-backdrop').forEach(backdrop => {
-                const card = backdrop.querySelector('.bottom-sheet-card');
-                const handle = backdrop.querySelector('.swipe-handle-area');
-                const scrollArea = backdrop.querySelector('.drawer-scroll-content');
-                if (!card || !handle) return;
-
-                let startY = 0;
-                let currentY = 0;
-                let dragging = false;
-                let rafId = null;
-
-                const onStart = (clientY) => {
-                    startY = clientY;
-                    currentY = 0;
-                    dragging = true;
-                    card.classList.add('is-dragging');
-                };
-
-                const onMove = (clientY) => {
-                    if (!dragging) return;
-                    const deltaY = clientY - startY;
-                    if (deltaY > 0) {
-                        currentY = deltaY;
-                        if (rafId) cancelAnimationFrame(rafId);
-                        rafId = requestAnimationFrame(() => {
-                            card.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-                        });
-                    }
-                };
-
-                const onEnd = () => {
-                    if (!dragging) return;
-                    dragging = false;
-                    if (rafId) cancelAnimationFrame(rafId);
-                    card.classList.remove('is-dragging');
-                    if (currentY > 85) {
-                        window.closeAffairsSheet(backdrop.id);
-                    } else {
-                        card.style.transform = 'translate3d(0, 0, 0)';
-                    }
-                };
-
-                handle.addEventListener('touchstart', (e) => onStart(e.touches[0].clientY), { passive: true });
-                handle.addEventListener('touchmove', (e) => onMove(e.touches[0].clientY), { passive: true });
-                handle.addEventListener('touchend', onEnd);
-
-                if (scrollArea) {
-                    scrollArea.addEventListener('touchstart', (e) => {
-                        if (scrollArea.scrollTop <= 0) {
-                            onStart(e.touches[0].clientY);
-                        }
-                    }, { passive: true });
-
-                    scrollArea.addEventListener('touchmove', (e) => {
-                        if (dragging && scrollArea.scrollTop <= 0) {
-                            onMove(e.touches[0].clientY);
-                        }
-                    }, { passive: true });
-
-                    scrollArea.addEventListener('touchend', onEnd);
-                }
-            });
-        }
-
-        function adjustHeaderOffset() {
-            const hdr = document.getElementById('mainFixedHeader');
-            if (hdr) {
-                document.body.style.paddingTop = hdr.offsetHeight + 'px';
-            }
-        }
-
         function getThaiTodayISO() {
             return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-        }
-
-        function getDateRangeForPeriod(period) {
-            const now = new Date();
-            const bangkokNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
-            const toISO = (d) => {
-                const y = d.getFullYear();
-                const m = String(d.getMonth() + 1).padStart(2, '0');
-                const day = String(d.getDate()).padStart(2, '0');
-                return `${y}-${m}-${day}`;
-            };
-
-            const endStr = toISO(bangkokNow);
-            if (period === 'weekly') {
-                const dayOfWeek = bangkokNow.getDay();
-                const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-                const monday = new Date(bangkokNow);
-                monday.setDate(bangkokNow.getDate() - diffToMonday);
-                return { startStr: toISO(monday), endStr, label: 'รายสัปดาห์ (จันทร์ – ปัจจุบัน)' };
-            }
-            if (period === 'monthly') {
-                const firstDay = new Date(bangkokNow.getFullYear(), bangkokNow.getMonth(), 1);
-                return { startStr: toISO(firstDay), endStr, label: 'รายเดือน (เดือนปัจจุบัน)' };
-            }
-            return { startStr: endStr, endStr, label: 'รายวัน (วันนี้)' };
         }
 
         function getStuCode(st) {
@@ -1376,6 +1166,28 @@
         function getThaiFullDate(dateObj = new Date()) {
             const months = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
             return `${dateObj.getDate()} ${months[dateObj.getMonth()]} พ.ศ. ${dateObj.getFullYear() + 543}`;
+        }
+
+        function playGatepassAlertSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [784, 1046.5].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.001, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.2, now + i * 0.14 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.28);
+                });
+            } catch (e) {}
         }
 
         function normalizeAttendanceStatus(raw) {
@@ -1402,153 +1214,116 @@
             return 'กำลังนอนพักรักษาตัว';
         }
 
-        window.changeAttendancePeriod = async function(period) {
-            currentAttendancePeriod = period;
-            document.querySelectorAll('.period-btn').forEach(btn => {
-                btn.className = 'period-btn py-1 px-2 sm:px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
-            });
-            const activeBtn = document.getElementById(`btnPeriod-${period}`);
-            if (activeBtn) {
-                activeBtn.className = 'period-btn py-1 px-2 sm:px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer whitespace-nowrap';
-            }
-            await window.reloadAffairsData();
-        };
+        // ระบบอนุมัติ / ไม่อนุมัติ คำขอออกนอกโรงเรียนจากนักเรียน
+        window.processGatepassDecision = async function(passId, decision) {
+            if (!passId) return;
+            const isApprove = decision === 'approved';
+            const confirmMsg = isApprove
+                ? 'ยืนยันการอนุมัติให้นักเรียนออกนอกบริเวณโรงเรียนใช่หรือไม่?\n(ระบบจะสร้างบัตรผ่านประตู QR Code ให้นักเรียนทันที)'
+                : 'ยืนยันการไม่อนุมัติคำขอออกนอกโรงเรียนรายการนี้ใช่หรือไม่?';
 
-        window.setGradeLevelFilter = function(grade, btnEl) {
-            currentGradeFilter = grade;
-            document.querySelectorAll('.grade-pill-btn').forEach(b => {
-                b.className = 'grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer whitespace-nowrap';
-            });
-            if (btnEl) {
-                btnEl.className = 'grade-pill-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-white cursor-pointer whitespace-nowrap';
-            }
-            renderAssemblyReport();
-        };
+            if (!confirm(confirmMsg)) return;
 
-        window.switchGradeChartView = function(viewMode) {
-            currentGradeChartView = viewMode;
-            const btnGrade = document.getElementById('btnChartView-grade');
-            const btnTrend = document.getElementById('btnChartView-trend');
-            if (btnGrade) {
-                btnGrade.className = viewMode === 'grade'
-                    ? 'px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer whitespace-nowrap'
-                    : 'px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
-            }
-            if (btnTrend) {
-                btnTrend.className = viewMode === 'trend'
-                    ? 'px-2 py-1 rounded-lg bg-indigo-600 text-white transition cursor-pointer whitespace-nowrap'
-                    : 'px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
-            }
-            renderGradeLevelChart(window.BCW_APP_DATA.gradeStats || []);
-        };
+            const newStatus = isApprove ? 'approved' : 'rejected';
+            const approverName = 'ครูฝ่ายปกครอง / ครูเวรประจำวัน';
 
-        window.toggleGradeAccordionRows = function(gradeIdx) {
-            const subRows = document.querySelectorAll(`.grade-subrow-${gradeIdx}`);
-            const chevron = document.getElementById(`grade-chevron-${gradeIdx}`);
-            subRows.forEach(r => r.classList.toggle('hidden'));
-            if (chevron) chevron.classList.toggle('rotate-90');
-        };
+            try {
+                if (db) {
+                    const { error } = await db
+                        .from('gate_pass_logs')
+                        .update({
+                            status: newStatus,
+                            approved_by: approverName
+                        })
+                        .eq('id', passId);
 
-        function renderGradeLevelChart(gradeStatsList) {
-            const ctx = document.getElementById('gradeLevelAttendanceChart')?.getContext('2d');
-            if (!ctx || typeof Chart === 'undefined') return;
-            if (gradeLevelChartInstance) gradeLevelChartInstance.destroy();
-
-            const rangeInfo = getDateRangeForPeriod(currentAttendancePeriod);
-            const heading = document.getElementById('gradeChartHeading');
-            const subheading = document.getElementById('gradeChartSubheading');
-
-            if (currentGradeChartView === 'grade') {
-                if (heading) heading.innerText = `กราฟสถิติการมาเรียนแยกตามสายชั้น (${rangeInfo.label})`;
-                if (subheading) subheading.innerText = 'เปรียบเทียบจำนวนนักเรียนแต่ละสถานะในระดับชั้น ม.1 – ม.6';
-
-                gradeLevelChartInstance = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: gradeStatsList.map(g => g.grade),
-                        datasets: [
-                            { label: 'มาเรียน', data: gradeStatsList.map(g => g.present), backgroundColor: '#10b981', borderRadius: 5 },
-                            { label: 'มาสาย', data: gradeStatsList.map(g => g.late), backgroundColor: '#f59e0b', borderRadius: 5 },
-                            { label: 'ขาดเรียน', data: gradeStatsList.map(g => g.absent), backgroundColor: '#ef4444', borderRadius: 5 },
-                            { label: 'ลา / พยาบาล', data: gradeStatsList.map(g => g.leave), backgroundColor: '#0ea5e9', borderRadius: 5 },
-                            { label: 'หนีเรียน', data: gradeStatsList.map(g => g.truant), backgroundColor: '#a855f7', borderRadius: 5 }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { position: 'top', labels: { font: { family: 'Kanit', size: 11, weight: 'bold' }, boxWidth: 10 } }
-                        },
-                        scales: {
-                            x: { grid: { display: false }, ticks: { font: { family: 'Kanit', weight: 'bold' } } },
-                            y: { beginAtZero: true, ticks: { font: { family: 'Kanit' } } }
-                        }
+                    if (error) {
+                        alert('เกิดข้อผิดพลาดในการบันทึกสถานะ: ' + error.message);
+                        return;
                     }
-                });
-            } else {
-                if (heading) heading.innerText = `กราฟแนวโน้มอัตราการมาเรียน (${rangeInfo.label})`;
-                if (subheading) subheading.innerText = 'เปรียบเทียบร้อยละการมาเรียนตรงเวลาระหว่าง ม.ต้น และ ม.ปลาย';
+                }
 
-                const logs = window.BCW_APP_DATA.attendanceLogs || [];
-                const dateSet = Array.from(new Set(logs.map(l => l.date).filter(Boolean))).sort();
-                const labels = dateSet.length ? dateSet.map(d => {
-                    const parts = d.split('-');
-                    return `${parts[2]}/${parts[1]}`;
-                }) : ['วันนี้'];
-
-                const mtonStudents = window.BCW_APP_DATA.students.filter(s => ['ม.1', 'ม.2', 'ม.3'].some(g => String(s.classroom || '').startsWith(g)));
-                const mplayStudents = window.BCW_APP_DATA.students.filter(s => ['ม.4', 'ม.5', 'ม.6'].some(g => String(s.classroom || '').startsWith(g)));
-                const baseMton = Math.max(1, mtonStudents.length);
-                const baseMplay = Math.max(1, mplayStudents.length);
-
-                const mtonData = dateSet.length ? dateSet.map(d => {
-                    const dayLogs = logs.filter(l => l.date === d);
-                    const nonPresentIds = new Set(
-                        dayLogs.filter(l => {
-                            const st = mtonStudents.find(s => getStuCode(s) === String(l.student_id).trim());
-                            return st && ['absent', 'truant', 'leave'].includes(normalizeAttendanceStatus(l.status));
-                        }).map(l => String(l.student_id).trim())
-                    );
-                    return Math.max(0, (((baseMton - nonPresentIds.size) / baseMton) * 100).toFixed(1));
-                }) : [100];
-
-                const mplayData = dateSet.length ? dateSet.map(d => {
-                    const dayLogs = logs.filter(l => l.date === d);
-                    const nonPresentIds = new Set(
-                        dayLogs.filter(l => {
-                            const st = mplayStudents.find(s => getStuCode(s) === String(l.student_id).trim());
-                            return st && ['absent', 'truant', 'leave'].includes(normalizeAttendanceStatus(l.status));
-                        }).map(l => String(l.student_id).trim())
-                    );
-                    return Math.max(0, (((baseMplay - nonPresentIds.size) / baseMplay) * 100).toFixed(1));
-                }) : [100];
-
-                gradeLevelChartInstance = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels,
-                        datasets: [
-                            { label: 'ม.ต้น (ม.1–ม.3) % มาเรียน', data: mtonData, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.12)', fill: true, tension: 0.35, borderWidth: 2.5 },
-                            { label: 'ม.ปลาย (ม.4–ม.6) % มาเรียน', data: mplayData, borderColor: '#4f46e5', backgroundColor: 'rgba(79, 70, 229, 0.12)', fill: true, tension: 0.35, borderWidth: 2.5 }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { position: 'top', labels: { font: { family: 'Kanit', size: 11, weight: 'bold' } } }
-                        },
-                        scales: {
-                            y: { min: 70, max: 100, ticks: { callback: v => v + '%', font: { family: 'Kanit' } } },
-                            x: { ticks: { font: { family: 'Kanit' } } }
-                        }
-                    }
-                });
+                await window.reloadAffairsData();
+                if (isApprove) {
+                    window.switchTableTab('gate');
+                }
+            } catch (err) {
+                alert('ไม่สามารถอัปเดตสถานะได้: ' + err.message);
             }
+        };
+
+        // แสดงผลแถบแจ้งเตือนคิวคำขอรออนุมัติ (Pending)
+        function renderPendingGatepassNotifications() {
+            const pendingList = window.BCW_APP_DATA.pendingGatePassLogs || [];
+            const count = pendingList.length;
+
+            // อัปเดตตัวเลขแจ้งเตือนที่กระดิ่งหัวเว็บ และเมนูมือถือด้านล่าง
+            ['headerPendingGateBadge', 'mobileNavPendingBadge'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (count > 0) {
+                    el.innerText = count > 99 ? '99+' : count;
+                    el.style.display = 'inline-flex';
+                    el.classList.remove('hidden');
+                } else {
+                    el.style.display = 'none';
+                    el.classList.add('hidden');
+                }
+            });
+
+            const alertBox = document.getElementById('pendingGatepassAlertBox');
+            const alertCountEl = document.getElementById('pendingGatepassAlertCount');
+            const quickListEl = document.getElementById('pendingGatepassQuickList');
+            const drawerListEl = document.getElementById('pendingGatepassDrawerList');
+
+            if (count === 0) {
+                if (alertBox) alertBox.classList.add('hidden');
+                if (drawerListEl) {
+                    drawerListEl.innerHTML = `<div class="p-6 text-center text-slate-500 font-medium bg-slate-50 rounded-2xl border border-slate-200">✨ ขณะนี้ไม่มีคำขอออกนอกโรงเรียนที่รออนุมัติ</div>`;
+                }
+                return;
+            }
+
+            if (alertBox) alertBox.classList.remove('hidden');
+            if (alertCountEl) alertCountEl.innerText = `${count} รายการ`;
+
+            const cardsHtml = pendingList.map(gp => {
+                const st = window.BCW_APP_DATA.students.find(s => getStuCode(s) === String(gp.student_id));
+                const stName = gp.student_name || (st ? getStuFullName(st) : `รหัส ${gp.student_id}`);
+                const stRoom = gp.classroom || st?.classroom || '-';
+                const timeReq = gp.created_at
+                    ? new Date(gp.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + ' น.'
+                    : 'เมื่อสักครู่';
+
+                return `
+                    <div class="bg-white border border-orange-300 rounded-xl p-3 shadow-xs flex flex-col justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-sm text-slate-900 truncate">${stName} <span class="text-xs font-bold text-indigo-700">(${stRoom})</span></div>
+                                <div class="text-xs text-slate-700 mt-0.5 font-medium">เหตุผล: <strong class="text-slate-900">${gp.reason || '-'}</strong></div>
+                                <div class="text-xs text-amber-800 font-bold mt-0.5">
+                                    <i class="fa-regular fa-clock mr-1"></i>ออก ${gp.exit_time || '-'} - กลับ ${gp.return_time || 'ยังไม่ระบุ'}
+                                </div>
+                            </div>
+                            <span class="text-[11px] bg-orange-100 text-orange-800 font-bold px-2 py-0.5 rounded-md shrink-0">ส่ง ${timeReq}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
+                            <button type="button" onclick="window.processGatepassDecision('${gp.id}', 'approved')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2 rounded-lg shadow-2xs transition cursor-pointer flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-circle-check"></i> อนุมัติ
+                            </button>
+                            <button type="button" onclick="window.processGatepassDecision('${gp.id}', 'rejected')" class="bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-extrabold text-xs py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-circle-xmark"></i> ไม่อนุมัติ
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (quickListEl) quickListEl.innerHTML = cardsHtml;
+            if (drawerListEl) drawerListEl.innerHTML = cardsHtml;
         }
 
-        // สลับแท็บตาราง (Desktop)
+        // 1. สลับแท็บตารางฝั่งขวา
         window.switchTableTab = function(tab) {
             activeDesktopTableTab = tab;
             ['hist', 'risk', 'gate'].forEach(t => {
@@ -1560,31 +1335,7 @@
             document.getElementById('viewGatepass')?.classList.toggle('hidden', tab !== 'gate');
         };
 
-        // สลับแท็บตาราง 3 หมวดในเมนูด้านล่างมือถือ
-        window.switchMobileRecordsTab = function(tab) {
-            activeMobileRecordsTab = tab;
-            ['hist', 'risk', 'gate'].forEach(t => {
-                const btn = document.getElementById('mRecTab' + t.charAt(0).toUpperCase() + t.slice(1));
-                if (btn) btn.classList.toggle('active', t === tab);
-            });
-            document.getElementById('mViewHistory')?.classList.toggle('hidden', tab !== 'hist');
-            document.getElementById('mViewRisk')?.classList.toggle('hidden', tab !== 'risk');
-            document.getElementById('mViewGatepass')?.classList.toggle('hidden', tab !== 'gate');
-        };
-
-        window.openMobileRecordsSheet = function(tab = 'hist') {
-            window.switchMobileRecordsTab(tab);
-            window.openAffairsSheet('mobileRecordsDrawer');
-        };
-
-        window.exportMobileRecordsExcel = function() {
-            window.exportReportExcel(activeMobileRecordsTab);
-        };
-
-        window.exportMobileRecordsPdf = function() {
-            window.openOfficialReportModal(activeMobileRecordsTab);
-        };
-
+        // 2. สลับโหมดฟอร์มบันทึกคะแนน
         window.switchFormMode = function(mode) {
             currentFormMode = mode;
             const btnDeduct = document.getElementById('btnTabDeduct');
@@ -1622,10 +1373,54 @@
             }
         };
 
+        // 3. สลับแผงตรงกลาง
+        window.switchCenterPanel = function(mode) {
+            const btns = {
+                assembly: document.getElementById('btnModeAssembly'),
+                daily: document.getElementById('btnModeDaily'),
+                rooms: document.getElementById('btnModeRooms'),
+                chart: document.getElementById('btnModeChart')
+            };
+            const titleText = document.getElementById('reportTitleText');
+            const viewSummary = document.getElementById('panelViewSummary');
+            const viewRooms = document.getElementById('panelViewRooms');
+            const viewChart = document.getElementById('panelViewChart');
+
+            Object.entries(btns).forEach(([key, btn]) => {
+                if (!btn) return;
+                btn.className = key === mode
+                    ? "py-1 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer text-center"
+                    : "py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center";
+            });
+
+            viewSummary.classList.add('hidden');
+            viewRooms.classList.add('hidden');
+            viewChart.classList.add('hidden');
+
+            if (mode === 'assembly') {
+                currentReportMode = 'assembly';
+                titleText.innerHTML = `<i class="fa-solid fa-users-rectangle text-amber-600"></i> รายงานเข้าแถวเคารพธงชาติ`;
+                viewSummary.classList.remove('hidden');
+                renderAssemblyReport();
+            } else if (mode === 'daily') {
+                currentReportMode = 'daily';
+                titleText.innerHTML = `<i class="fa-solid fa-school-flag text-sky-600"></i> รายงานการมาเรียนประจำวัน`;
+                viewSummary.classList.remove('hidden');
+                renderAssemblyReport();
+            } else if (mode === 'rooms') {
+                titleText.innerHTML = `<i class="fa-solid fa-table-list text-amber-600"></i> สรุปการมาเรียนแยกตามห้องเรียน`;
+                viewRooms.classList.remove('hidden');
+            } else if (mode === 'chart') {
+                titleText.innerHTML = `<i class="fa-solid fa-chart-column text-emerald-600"></i> กราฟสถิติพฤติกรรมและภาพรวม`;
+                viewChart.classList.remove('hidden');
+                window.renderInlineBehaviorChart();
+            }
+        };
+
+        // 4. สร้างชุดข้อมูลสำหรับส่งออก Excel และเอกสารราชการ
         function buildReportDataset(reportKey) {
             const data = window.BCW_APP_DATA;
             const todayThai = getThaiFullDate();
-            const rangeInfo = getDateRangeForPeriod(currentAttendancePeriod);
             let title = "";
             let docCode = `ที่ ศธ ๐๔๒๖๖.๐๙/ว ${new Date().getDate()}`;
             let headers = [];
@@ -1667,14 +1462,15 @@
                 });
                 summaryNote = `รวมรายการทำความดีที่บันทึกในระบบจำนวน ${goodLogs.length} รายการ`;
             } else if (reportKey === 4) {
-                title = `รายงานสถิติการเข้าแถวเคารพธงชาติและการมาเรียนแยกตามระดับชั้น (${rangeInfo.label})`;
-                headers = ["ที่", "ระดับชั้น", "จำนวนห้อง", "นักเรียนทั้งหมด", "มาตรงเวลา", "มาสาย", "ขาด", "ลา/พยาบาล", "หนีเรียน", "ร้อยละการมาเรียน"];
-                (data.gradeStats || []).forEach((g, i) => {
-                    rows.push([i + 1, `ระดับชั้น ${g.grade}`, g.rooms.length, g.total, g.present, g.late, g.absent, g.leave, g.truant, `${g.attendPct}%`]);
+                title = "รายงานสถิติการเข้าแถวเคารพธงชาติและการมาเรียนประจำวัน";
+                headers = ["ที่", "ห้องเรียน", "นักเรียนทั้งหมด", "มาตรงเวลา", "มาสาย", "ขาด", "ลา/พยาบาล", "หนีเรียน", "ร้อยละการมาเรียน"];
+                const sortedRooms = Object.keys(data.roomStats).sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+                sortedRooms.forEach((rm, i) => {
+                    const r = data.roomStats[rm];
+                    const pct = r.total > 0 ? (((r.present + r.late) / r.total) * 100).toFixed(2) + '%' : '100.00%';
+                    rows.push([i + 1, rm, r.total, r.present, r.late, r.absent, r.leave, r.truant, pct]);
                 });
-                const sc = data.schoolSummary || {};
-                rows.push(["รวม", "สรุปรวมทั้งโรงเรียน (ม.1–ม.6)", sc.roomsCount || 0, sc.total || 0, sc.present || 0, sc.late || 0, sc.absent || 0, sc.leave || 0, sc.truant || 0, `${sc.attendPct || '100.0'}%`]);
-                summaryNote = `สรุปรวมทั้งโรงเรียน จำนวน ${sc.total || 0} คน มาเข้าเรียน ${sc.attendPct || '100.0'}% ณ วันที่ ${todayThai}`;
+                summaryNote = `รายงานสถิติการเข้าแถวและมาเรียนประจำวันที่ ${todayThai}`;
             } else if (reportKey === 5 || reportKey === 'gate') {
                 title = "รายงานทะเบียนคุมการขออนุญาตออกนอกสถานศึกษาประจำวัน";
                 headers = ["ที่", "รหัสนักเรียน", "ชื่อ - นามสกุล", "ชั้นเรียน", "เวลาออก - กลับ", "เหตุผลความจำเป็น", "ผู้อนุมัติ"];
@@ -1690,7 +1486,7 @@
                         g.approved_by || 'ฝ่ายปกครอง'
                     ]);
                 });
-                summaryNote = `รวมรายการขออนุญาตออกนอกบริเวณโรงเรียนจำนวน ${data.gatePassLogs.length} รายการ`;
+                summaryNote = `รวมรายการขออนุญาตออกนอกบริเวณโรงเรียนที่อนุมัติแล้วจำนวน ${data.gatePassLogs.length} รายการ`;
             } else if (reportKey === 6) {
                 title = "รายงานสรุปการหนีเรียน / ขาดเรียนรายคาบประจำวัน";
                 const truantList = data.attendanceLogs.filter(a => ['absent', 'truant'].includes(normalizeAttendanceStatus(a.status)));
@@ -1757,6 +1553,7 @@
             return { title, docCode, todayThai, headers, rows, summaryNote };
         }
 
+        // 5. ดาวน์โหลดไฟล์ Excel (.xlsx)
         window.exportReportExcel = function(reportKey) {
             if (typeof XLSX === 'undefined') return alert('กำลังโหลดไลบรารี Excel กรุณารอสักครู่ครับ');
             const rep = buildReportDataset(reportKey);
@@ -1779,6 +1576,7 @@
             XLSX.writeFile(wb, `${safeFileName}_BCW.xlsx`);
         };
 
+        // 6. เปิดหน้าต่างพรีวิวและพิมพ์เอกสารราชการ PDF
         window.openOfficialReportModal = function(reportKey) {
             const rep = buildReportDataset(reportKey);
             const modal = document.getElementById('officialReportPreviewModal');
@@ -1885,6 +1683,7 @@
             window.openOfficialReportModal(activeDesktopTableTab);
         };
 
+        // 7. แสดงรายการศูนย์รายงานมาตรฐาน สพฐ. 12 รายการ
         function render12ReportsLists() {
             const desktopGrid = document.getElementById('reports12GridSource');
             if (desktopGrid) {
@@ -1932,6 +1731,7 @@
             }
         }
 
+        // 8. KPI Pop-up Modal
         function getCombinedActiveClinicList() {
             const data = window.BCW_APP_DATA;
             const mapByStudent = new Map();
@@ -1981,7 +1781,7 @@
                     </tr>
                 `).join('') : `<tr><td colspan="3" class="text-center py-8 text-slate-500 font-bold">✨ ขณะนี้ไม่มีนักเรียนกลุ่มเสี่ยง (< 80 คะแนน)</td></tr>`;
             } else if (type === 'gatepass') {
-                title.innerHTML = `<i class="fa-solid fa-door-open text-amber-600"></i> รายชื่อนักเรียนขอออกนอกสถานศึกษา`;
+                title.innerHTML = `<i class="fa-solid fa-door-open text-amber-600"></i> รายชื่อนักเรียนได้รับอนุญาตออกนอกสถานศึกษาวันนี้`;
                 const list = data.gatePassLogs;
                 rowsHtml = list.length ? list.map(g => {
                     const st = data.students.find(s => getStuCode(s) === String(g.student_id));
@@ -1992,9 +1792,9 @@
                             <td class="py-2.5 px-2 text-slate-700">${g.reason || '-'} (${g.exit_time || '-'} - ${g.return_time || 'ยังไม่กลับ'})</td>
                         </tr>
                     `;
-                }).join('') : `<tr><td colspan="3" class="text-center py-8 text-slate-500 font-bold">✨ ยังไม่มีรายการขอออกนอกโรงเรียนในช่วงเวลานี้</td></tr>`;
+                }).join('') : `<tr><td colspan="3" class="text-center py-8 text-slate-500 font-bold">✨ ยังไม่มีรายการอนุมัติออกนอกโรงเรียนวันนี้</td></tr>`;
             } else if (type === 'infirmary') {
-                title.innerHTML = `<i class="fa-solid fa-hospital-user text-sky-600"></i> รายชื่อนักเรียนเข้าใช้ห้องพยาบาล`;
+                title.innerHTML = `<i class="fa-solid fa-hospital-user text-sky-600"></i> รายชื่อนักเรียนเข้าใช้ห้องพยาบาลวันนี้`;
                 const list = getCombinedActiveClinicList();
                 rowsHtml = list.length ? list.map(c => `
                     <tr>
@@ -2004,7 +1804,7 @@
                     </tr>
                 `).join('') : `<tr><td colspan="3" class="text-center py-8 text-slate-500 font-bold">✨ ไม่มีนักเรียนพักรักษาในห้องพยาบาลขณะนี้</td></tr>`;
             } else if (type === 'truancy') {
-                title.innerHTML = `<i class="fa-solid fa-person-running text-purple-600"></i> รายชื่อนักเรียนหนีเรียน / ขาดเรียนรายคาบ`;
+                title.innerHTML = `<i class="fa-solid fa-person-running text-purple-600"></i> รายชื่อนักเรียนหนีเรียน / ขาดเรียนรายคาบวันนี้`;
                 const list = data.attendanceLogs.filter(a => ['absent', 'truant'].includes(normalizeAttendanceStatus(a.status)));
                 rowsHtml = list.length ? list.map(t => {
                     const st = data.students.find(s => getStuCode(s) === String(t.student_id));
@@ -2016,7 +1816,7 @@
                             <td class="py-2.5 px-2 ${isTruant ? 'text-purple-700' : 'text-rose-700'} font-bold">${isTruant ? 'หนีเรียน' : 'ขาดเรียน'}: ${t.subject_name || t.subject_code || '-'} (คาบ ${t.period_no || '-'})</td>
                         </tr>
                     `;
-                }).join('') : `<tr><td colspan="3" class="text-center py-8 text-slate-500 font-bold">✨ ไม่มีข้อมูลการหนีเรียนรายคาบในช่วงเวลานี้</td></tr>`;
+                }).join('') : `<tr><td colspan="3" class="text-center py-8 text-slate-500 font-bold">✨ ไม่มีข้อมูลการหนีเรียนรายคาบวันนี้</td></tr>`;
             }
 
             tbody.innerHTML = rowsHtml;
@@ -2044,40 +1844,26 @@
         };
 
         window.openAffairsSheet = function(id) {
-            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => {
-                el.classList.remove('active');
-                const c = el.querySelector('.bottom-sheet-card');
-                if (c) c.style.transform = '';
-            });
+            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => el.classList.remove('active'));
             const el = document.getElementById(id);
-            if (el) {
-                const c = el.querySelector('.bottom-sheet-card');
-                if (c) c.style.transform = '';
-                el.classList.add('active');
-            }
+            if (el) el.classList.add('active');
         };
 
         window.closeAffairsSheet = function(id) {
             const el = document.getElementById(id);
-            if (el) {
-                const c = el.querySelector('.bottom-sheet-card');
-                if (c) c.style.transform = '';
-                el.classList.remove('active');
-            }
+            if (el) el.classList.remove('active');
         };
 
         window.switchAffairsTab = function(tab) {
-            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => {
-                const c = el.querySelector('.bottom-sheet-card');
-                if (c) c.style.transform = '';
-                el.classList.remove('active');
-            });
+            document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.remove('active'));
             if (tab === 'home') {
                 document.getElementById('navAffHome')?.classList.add('active');
+                window.switchCenterPanel('assembly');
             }
         };
 
+        // 9. แสดงผลรายงานเข้าแถว / รายห้อง
         function getStatusBadge(status) {
             if (status === 'late') return `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-xs font-extrabold">มาสาย</span>`;
             if (status === 'absent') return `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full text-xs font-extrabold">ขาด</span>`;
@@ -2087,9 +1873,8 @@
         }
 
         window.openRoomDrawer = function(roomName) {
-            const rangeInfo = getDateRangeForPeriod(currentAttendancePeriod);
             document.getElementById('drawerRoomTitle').innerText = `รายละเอียดห้อง ${roomName}`;
-            document.getElementById('drawerRoomSub').innerText = `รายชื่อนักเรียนและสถานะการมาเรียน (${rangeInfo.label})`;
+            document.getElementById('drawerRoomSub').innerText = currentReportMode === 'assembly' ? 'สถานะการเข้าแถวรายบุคคล' : 'สถานะการมาเรียนประจำวันรายบุคคล';
 
             const tbody = document.getElementById('drawerStudentList');
             const roomStudents = currentRoomStudentsCache.filter(s => s.classroom === roomName);
@@ -2115,10 +1900,7 @@
         function renderAssemblyReport() {
             const appData = window.BCW_APP_DATA;
             const tbody = document.getElementById('assemblyTableBody');
-            const rangeInfo = getDateRangeForPeriod(currentAttendancePeriod);
-            const subTitleEl = document.getElementById('reportPeriodSubtitle');
-            if (subTitleEl) subTitleEl.innerText = `สรุปยอดรายระดับชั้น ม.1 – ม.6 • ข้อมูล${rangeInfo.label}`;
-
+            const inlineTbody = document.getElementById('inlineRoomsTableBody');
             const roomStats = {};
             let mtonPresent = 0, mtonLate = 0, mtonAbsent = 0, mtonLeave = 0, mtonTruant = 0, mtonTotal = 0;
             let mplayPresent = 0, mplayLate = 0, mplayAbsent = 0, mplayLeave = 0, mplayTruant = 0, mplayTotal = 0;
@@ -2126,16 +1908,16 @@
             currentRoomStudentsCache = appData.students.map(st => {
                 const room = st.classroom || 'ไม่ระบุห้อง';
                 const sCode = getStuCode(st);
-                if (!roomStats[room]) roomStats[room] = { classroom: room, total: 0, present: 0, late: 0, absent: 0, leave: 0, truant: 0 };
+                if (!roomStats[room]) roomStats[room] = { total: 0, present: 0, late: 0, absent: 0, leave: 0, truant: 0 };
 
                 let status = 'present';
-                const stuAttLogs = appData.attendanceLogs.filter(a => String(a.student_id).trim() === sCode);
-                const hasTruant = stuAttLogs.some(a => normalizeAttendanceStatus(a.status) === 'truant');
-                const hasAbsent = stuAttLogs.some(a => normalizeAttendanceStatus(a.status) === 'absent');
-                const hasLeave = stuAttLogs.some(a => normalizeAttendanceStatus(a.status) === 'leave') ||
+                const stuAttToday = appData.attendanceLogs.filter(a => String(a.student_id).trim() === sCode);
+                const hasTruant = stuAttToday.some(a => normalizeAttendanceStatus(a.status) === 'truant');
+                const hasAbsent = stuAttToday.some(a => normalizeAttendanceStatus(a.status) === 'absent');
+                const hasLeave = stuAttToday.some(a => normalizeAttendanceStatus(a.status) === 'leave') ||
                                  appData.gatePassLogs.some(g => String(g.student_id).trim() === sCode) ||
                                  appData.clinicRecords.filter(isActiveClinicCase).some(c => String(c.student_id).trim() === sCode);
-                const hasLate = stuAttLogs.some(a => normalizeAttendanceStatus(a.status) === 'late') ||
+                const hasLate = stuAttToday.some(a => normalizeAttendanceStatus(a.status) === 'late') ||
                                 appData.behaviorLogs.some(l => String(l.student_id).trim() === sCode && (l.reason || '').includes('มาสาย'));
 
                 if (hasTruant) status = 'truant';
@@ -2160,7 +1942,6 @@
 
             appData.roomStats = roomStats;
 
-            // สรุปยอด ม.ต้น
             const mtonPct = mtonTotal > 0 ? ((mtonPresent / mtonTotal) * 100).toFixed(1) : '100.0';
             document.getElementById('mton-present').innerText = mtonPresent;
             document.getElementById('mton-late').innerText = mtonLate;
@@ -2169,7 +1950,6 @@
             document.getElementById('mton-truant').innerText = mtonTruant;
             document.getElementById('badgeMtonPercent').innerText = `ตรงเวลา ${mtonPct}%`;
 
-            // สรุปยอด ม.ปลาย
             const mplayPct = mplayTotal > 0 ? ((mplayPresent / mplayTotal) * 100).toFixed(1) : '100.0';
             document.getElementById('mplay-present').innerText = mplayPresent;
             document.getElementById('mplay-late').innerText = mplayLate;
@@ -2178,190 +1958,169 @@
             document.getElementById('mplay-truant').innerText = mplayTruant;
             document.getElementById('badgeMplayPercent').innerText = `ตรงเวลา ${mplayPct}%`;
 
-            // สรุปยอดภาพรวมทั้งโรงเรียน
             const grandTotal = mtonTotal + mplayTotal;
-            const grandPresent = mtonPresent + mplayPresent;
-            const grandLate = mtonLate + mplayLate;
-            const grandAbsent = mtonAbsent + mplayAbsent;
-            const grandLeave = mtonLeave + mplayLeave;
-            const grandTruant = mtonTruant + mplayTruant;
-            const grandOnTimePct = grandTotal > 0 ? ((grandPresent / grandTotal) * 100).toFixed(1) : '100.0';
-            const grandAttendPct = grandTotal > 0 ? (((grandPresent + grandLate) / grandTotal) * 100).toFixed(1) : '100.0';
+            const grandPresent = mtonPresent + mplayPresent + mtonLate + mplayLate;
+            const grandPct = grandTotal > 0 ? ((grandPresent / grandTotal) * 100).toFixed(1) : '100.0';
+            const subHeaderAtt = document.getElementById('subHeaderAttendance');
+            const subHeaderTot = document.getElementById('subHeaderStudentTotal');
+            if (subHeaderAtt) subHeaderAtt.innerText = `${grandPct}%`;
+            if (subHeaderTot) subHeaderTot.innerText = `(นักเรียน ${grandTotal} คน / ${Object.keys(roomStats).length} ห้อง)`;
 
-            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
-            setTxt('school-total-count', grandTotal.toLocaleString('th-TH'));
-            setTxt('school-present', grandPresent);
-            setTxt('school-late', grandLate);
-            setTxt('school-absent', grandAbsent);
-            setTxt('school-leave', grandLeave);
-            setTxt('school-truant', grandTruant);
-            setTxt('badgeSchoolPercent', `ตรงเวลา ${grandOnTimePct}%`);
-
-            setTxt('subHeaderAttendance', `${grandAttendPct}%`);
-            const subTotalEl = document.getElementById('subHeaderStudentTotal');
-            if (subTotalEl) {
-                subTotalEl.innerHTML = `(<span class="hidden sm:inline">นักเรียน </span>${grandTotal.toLocaleString('th-TH')} คน<span class="hidden md:inline"> / 6 สายชั้น</span>)`;
-            }
-
-            const gradeLevels = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'];
-            const sortedRoomKeys = Object.keys(roomStats).sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
-
-            appData.schoolSummary = {
-                total: grandTotal,
-                present: grandPresent,
-                late: grandLate,
-                absent: grandAbsent,
-                leave: grandLeave,
-                truant: grandTruant,
-                attendPct: grandAttendPct,
-                roomsCount: sortedRoomKeys.length
-            };
-
-            const gradeStats = gradeLevels.map(g => {
-                const roomsInGrade = sortedRoomKeys
-                    .filter(rm => rm === g || rm.startsWith(g + '/'))
-                    .map(rm => roomStats[rm]);
-
-                const sum = roomsInGrade.reduce((acc, r) => {
-                    acc.total += r.total;
-                    acc.present += r.present;
-                    acc.late += r.late;
-                    acc.absent += r.absent;
-                    acc.leave += r.leave;
-                    acc.truant += r.truant;
-                    return acc;
-                }, { total: 0, present: 0, late: 0, absent: 0, leave: 0, truant: 0 });
-
-                const attendPct = sum.total > 0 ? (((sum.present + sum.late) / sum.total) * 100).toFixed(1) : '100.0';
-                return { grade: g, ...sum, attendPct, rooms: roomsInGrade };
-            });
-
-            appData.gradeStats = gradeStats;
-
-            renderGradeLevelChart(gradeStats);
-
-            const displayGrades = currentGradeFilter === 'ALL'
-                ? gradeStats
-                : gradeStats.filter(g => g.grade === currentGradeFilter);
-
-            // อัปเดตแถวสรุปรวมทั้งโรงเรียนที่ด้านล่างสุดของตาราง (ใต้ ม.6)
-            setTxt('foot-total', grandTotal);
-            setTxt('foot-present', grandPresent);
-            setTxt('foot-late', grandLate);
-            setTxt('foot-absent', grandAbsent);
-            setTxt('foot-leave', grandLeave);
-            setTxt('foot-truant', grandTruant);
-            setTxt('foot-percent', `${grandAttendPct}%`);
-
-            if (!tbody) return;
-            if (sortedRoomKeys.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-400 font-medium">✨ ยังไม่มีข้อมูลนักเรียนในฐานข้อมูล</td></tr>`;
+            const sortedRooms = Object.keys(roomStats).sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+            if (sortedRooms.length === 0) {
+                if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-400 font-medium">✨ ยังไม่มีข้อมูลนักเรียนในฐานข้อมูล</td></tr>`;
+                if (inlineTbody) inlineTbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400 font-bold">✨ ยังไม่มีข้อมูลนักเรียนในฐานข้อมูล</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = displayGrades.map((gObj, idx) => {
-                const isAutoExpand = currentGradeFilter !== 'ALL';
-                const subRowsHtml = gObj.rooms.map(r => {
-                    const rmPct = r.total > 0 ? (((r.present + r.late) / r.total) * 100).toFixed(1) : '100.0';
+            if (tbody) {
+                tbody.innerHTML = sortedRooms.map(room => {
+                    const r = roomStats[room];
+                    const attendPct = r.total > 0 ? (((r.present + r.late) / r.total) * 100).toFixed(1) : '100.0';
                     return `
-                        <tr class="grade-subrow-${idx} ${isAutoExpand ? '' : 'hidden'} bg-slate-50/90 hover:bg-amber-50/60 transition text-xs">
-                            <td class="py-2 pl-8 pr-2 font-bold text-slate-700">
-                                <span class="text-slate-400 mr-1">↳</span> ห้อง ${r.classroom}
-                            </td>
-                            <td class="py-2 px-2 text-center font-semibold text-slate-700">${r.total}</td>
-                            <td class="py-2 px-2 text-center text-emerald-700 font-bold">${r.present}</td>
-                            <td class="py-2 px-2 text-center text-amber-700 font-bold">${r.late}</td>
-                            <td class="py-2 px-2 text-center text-rose-700 font-bold">${r.absent}</td>
-                            <td class="py-2 px-2 text-center text-sky-700 font-bold">${r.leave}</td>
-                            <td class="py-2 px-2 text-center text-purple-700 font-bold">${r.truant}</td>
-                            <td class="py-2 px-2 text-center font-bold text-slate-700">${rmPct}%</td>
-                            <td class="py-2 px-2 text-center">
-                                <button type="button" onclick="event.stopPropagation(); window.openRoomDrawer('${r.classroom}')" class="bg-amber-100 hover:bg-amber-600 hover:text-white text-amber-900 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">
+                        <tr class="hover:bg-amber-50/50 transition">
+                            <td class="p-2.5 font-extrabold text-slate-900">${room}</td>
+                            <td class="p-2.5 text-center font-bold">${r.total}</td>
+                            <td class="p-2.5 text-center text-emerald-700 font-bold">${r.present}</td>
+                            <td class="p-2.5 text-center text-amber-700 font-bold">${r.late}</td>
+                            <td class="p-2.5 text-center text-rose-700 font-bold">${r.absent}</td>
+                            <td class="p-2.5 text-center text-sky-700 font-bold">${r.leave}</td>
+                            <td class="p-2.5 text-center text-purple-700 font-bold">${r.truant}</td>
+                            <td class="p-2.5 text-center font-extrabold text-slate-800">${attendPct}%</td>
+                            <td class="p-2.5 text-center">
+                                <button type="button" onclick="window.openRoomDrawer('${room}')" class="bg-amber-100 hover:bg-amber-600 hover:text-white text-amber-800 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
                                     รายชื่อ
                                 </button>
                             </td>
                         </tr>
                     `;
                 }).join('');
+            }
 
-                return `
-                    <tr onclick="window.toggleGradeAccordionRows(${idx})" class="bg-white hover:bg-amber-50/70 transition cursor-pointer font-extrabold text-slate-900">
-                        <td class="p-2 flex items-center gap-2">
-                            <span class="w-5 h-5 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-[10px] shrink-0">
-                                <i id="grade-chevron-${idx}" class="fa-solid fa-chevron-right transition-transform ${isAutoExpand ? 'rotate-90' : ''}"></i>
-                            </span>
-                            <span>ระดับชั้น ${gObj.grade}</span>
-                            <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">${gObj.rooms.length} ห้อง</span>
-                        </td>
-                        <td class="p-2 text-center">${gObj.total}</td>
-                        <td class="p-2 text-center text-emerald-700">${gObj.present}</td>
-                        <td class="p-2 text-center text-amber-700">${gObj.late}</td>
-                        <td class="p-2 text-center text-rose-700">${gObj.absent}</td>
-                        <td class="p-2 text-center text-sky-700">${gObj.leave}</td>
-                        <td class="p-2 text-center text-purple-700">${gObj.truant}</td>
-                        <td class="p-2 text-center">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] ${Number(gObj.attendPct) >= 95 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                                ${gObj.attendPct}%
-                            </span>
-                        </td>
-                        <td class="p-2 text-center">
-                            <span class="text-[11px] font-bold text-indigo-600 underline">ดูรายห้อง</span>
-                        </td>
-                    </tr>
-                    ${subRowsHtml}
-                `;
-            }).join('');
+            if (inlineTbody) {
+                inlineTbody.innerHTML = sortedRooms.map(room => {
+                    const r = roomStats[room];
+                    return `
+                        <tr class="hover:bg-amber-50/50">
+                            <td class="py-2 px-2.5 font-extrabold text-slate-900">${room}</td>
+                            <td class="py-2 px-1.5 text-center font-bold">${r.total}</td>
+                            <td class="py-2 px-1.5 text-center text-emerald-700 font-bold">${r.present}</td>
+                            <td class="py-2 px-1.5 text-center text-amber-700 font-bold">${r.late}</td>
+                            <td class="py-2 px-1.5 text-center text-rose-700 font-bold">${r.absent}</td>
+                            <td class="py-2 px-1.5 text-center text-purple-700 font-bold">${r.truant}</td>
+                            <td class="py-2 px-2 text-center">
+                                <button type="button" onclick="window.openRoomDrawer('${room}')" class="bg-amber-100 hover:bg-amber-600 hover:text-white text-amber-800 px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
+                                    รายชื่อ
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
         }
 
-    function renderDisciplineTable() {
+        window.renderInlineBehaviorChart = function() {
+            const appData = window.BCW_APP_DATA;
+            const offenses = appData.behaviorLogs.filter(l => Number(l.points) < 0);
+            const repairs = appData.behaviorLogs.filter(l => Number(l.points) > 0);
+            const totalScore = appData.students.reduce((sum, s) => sum + Number(s.behavior_score ?? 100), 0);
+            const avgScore = appData.students.length > 0 ? (totalScore / appData.students.length).toFixed(1) : '100.0';
+
+            const elAvg = document.getElementById('inlineAvgScore');
+            const elOff = document.getElementById('inlineOffenseCount');
+            const elRep = document.getElementById('inlineRepairCount');
+            if (elAvg) elAvg.innerText = avgScore;
+            if (elOff) elOff.innerText = `${offenses.length} เคส`;
+            if (elRep) elRep.innerText = `${repairs.length} เคส`;
+
+            const ctx = document.getElementById('inlineBehaviorChart')?.getContext('2d');
+            if (!ctx || typeof Chart === 'undefined') return;
+            if (inlineChartInstance) inlineChartInstance.destroy();
+            inlineChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['มาสาย', 'แต่งกาย', 'หนีเรียน', 'ทะเลาะ', 'ทำความดี'],
+                    datasets: [{
+                        label: 'จำนวนรายการ',
+                        data: [
+                            offenses.filter(o => (o.reason || '').includes('มาสาย')).length,
+                            offenses.filter(o => (o.reason || '').includes('แต่งกาย')).length,
+                            offenses.filter(o => (o.reason || '').includes('หนีเรียน')).length,
+                            offenses.filter(o => (o.reason || '').includes('ทะเลาะ')).length,
+                            repairs.length
+                        ],
+                        backgroundColor: ['#f59e0b', '#3b82f6', '#8b5cf6', '#e11d48', '#10b981'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+        };
+
+        function renderDisciplineTable() {
             const appData = window.BCW_APP_DATA;
             const tbody = document.getElementById('disciplineTableBody');
             const mTbody = document.getElementById('mobileDisciplineTableBody');
             if (!appData.behaviorLogs.length) {
                 if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400 font-medium">✨ ยังไม่มีประวัติบันทึกคะแนนความประพฤติ</td></tr>`;
-                if (mTbody) mTbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400 font-medium">✨ ยังไม่มีประวัติบันทึกคะแนนความประพฤติ</td></tr>`;
+                if (mTbody) mTbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400">✨ ยังไม่มีประวัติบันทึกคะแนน</td></tr>`;
                 return;
             }
-            const rowsMarkup = appData.behaviorLogs.slice(0, 30).map(log => {
-                const isPositive = Number(log.points) > 0;
-                const rawDate = log.created_at || log.date;
-                let dateTimeHtml = 'วันนี้';
-                if (rawDate) {
-                    const d = new Date(rawDate);
-                    if (!isNaN(d.getTime())) {
-                        const datePart = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' });
-                        const timePart = log.created_at
-                            ? d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + ' น.'
-                            : '';
-                        dateTimeHtml = `<span class="block font-semibold text-slate-700 whitespace-nowrap">${datePart}</span>${timePart ? `<span class="block text-[11px] text-slate-500 whitespace-nowrap">${timePart}</span>` : ''}`;
+            if (tbody) {
+                tbody.innerHTML = appData.behaviorLogs.slice(0, 30).map(log => {
+                    const isPositive = Number(log.points) > 0;
+                    const rawDate = log.created_at || log.date;
+                    let dateTimeHtml = 'วันนี้';
+                    if (rawDate) {
+                        const d = new Date(rawDate);
+                        if (!isNaN(d.getTime())) {
+                            const datePart = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' });
+                            const timePart = log.created_at
+                                ? d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + ' น.'
+                                : '';
+                            dateTimeHtml = `<span class="block font-semibold text-slate-700 whitespace-nowrap">${datePart}</span>${timePart ? `<span class="block text-[11px] text-slate-500 whitespace-nowrap">${timePart}</span>` : ''}`;
+                        }
                     }
-                }
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-2.5 font-bold text-slate-900">${log.student_name || log.student_id} <span class="block text-xs text-slate-500 font-normal">รหัส: ${log.student_id}</span></td>
-                        <td class="p-2.5 text-slate-700">${log.reason}</td>
-                        <td class="p-2.5 text-center font-extrabold ${isPositive ? 'text-emerald-600' : 'text-rose-600'}">${isPositive ? '+' : ''}${log.points}</td>
-                        <td class="p-2.5 text-center font-extrabold text-slate-800">${log.remaining_score ?? '-'}</td>
-                        <td class="p-2.5 text-xs text-slate-500">${dateTimeHtml}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            if (tbody) tbody.innerHTML = rowsMarkup;
-            if (mTbody) mTbody.innerHTML = rowsMarkup;
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-2.5 font-bold text-slate-900">${log.student_name || log.student_id} <span class="block text-xs text-slate-500 font-normal">รหัส: ${log.student_id}</span></td>
+                            <td class="p-2.5 text-slate-700">${log.reason}</td>
+                            <td class="p-2.5 text-center font-extrabold ${isPositive ? 'text-emerald-600' : 'text-rose-600'}">${isPositive ? '+' : ''}${log.points}</td>
+                            <td class="p-2.5 text-center font-extrabold text-slate-800">${log.remaining_score ?? '-'}</td>
+                            <td class="p-2.5 text-xs text-slate-500">${dateTimeHtml}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            if (mTbody) {
+                mTbody.innerHTML = appData.behaviorLogs.slice(0, 25).map(log => {
+                    const isPositive = Number(log.points) > 0;
+                    return `
+                        <tr>
+                            <td class="p-2 font-bold text-slate-900">${log.student_name || log.student_id}</td>
+                            <td class="p-2 text-slate-700">${log.reason}</td>
+                            <td class="p-2 text-center font-extrabold ${isPositive ? 'text-emerald-600' : 'text-rose-600'}">${isPositive ? '+' : ''}${log.points}</td>
+                            <td class="p-2 text-center font-extrabold text-slate-800">${log.remaining_score ?? '-'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
         }
 
         function renderRiskTable() {
             const tbody = document.getElementById('riskTableBody');
-            const mTbody = document.getElementById('mobileRiskTableBody');
+            if (!tbody) return;
             const riskList = window.BCW_APP_DATA.students.filter(s => Number(s.behavior_score ?? 100) < 80);
             if (!riskList.length) {
-                const emptyHtml = `<tr><td colspan="4" class="text-center py-8 text-emerald-600 font-bold">✅ ยอดเยี่ยม! ไม่มีนักเรียนคะแนนต่ำกว่าเกณฑ์มาตรฐาน (80 คะแนน)</td></tr>`;
-                if (tbody) tbody.innerHTML = emptyHtml;
-                if (mTbody) mTbody.innerHTML = emptyHtml;
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-emerald-600 font-bold">✅ ยอดเยี่ยม! ไม่มีนักเรียนคะแนนต่ำกว่าเกณฑ์มาตรฐาน (80 คะแนน)</td></tr>`;
                 return;
             }
-            const rowsMarkup = riskList.map(st => {
+            tbody.innerHTML = riskList.map(st => {
                 const needPoints = 80 - Number(st.behavior_score ?? 0);
                 return `
                     <tr class="hover:bg-rose-50/40">
@@ -2372,39 +2131,32 @@
                     </tr>
                 `;
             }).join('');
-
-            if (tbody) tbody.innerHTML = rowsMarkup;
-            if (mTbody) mTbody.innerHTML = rowsMarkup;
         }
 
+        // ตารางรายงานขอออกนอกโรงเรียน (แสดงเฉพาะรายการที่ครูอนุมัติแล้ว)
         function renderGatepassTable() {
             const tbody = document.getElementById('gatepassTableBody');
-            const mTbody = document.getElementById('mobileGatepassTableBody');
+            if (!tbody) return;
             const logs = window.BCW_APP_DATA.gatePassLogs;
             if (!logs.length) {
-                const emptyHtml = `<tr><td colspan="5" class="text-center py-8 text-slate-400 font-medium">✨ ยังไม่มีรายการขออนุญาตออกนอกสถานศึกษา</td></tr>`;
-                if (tbody) tbody.innerHTML = emptyHtml;
-                if (mTbody) mTbody.innerHTML = emptyHtml;
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400 font-medium">✨ ยังไม่มีรายการที่อนุมัติให้ออกนอกสถานศึกษาวันนี้</td></tr>`;
                 return;
             }
-            const rowsMarkup = logs.map(gp => {
+            tbody.innerHTML = logs.map(gp => {
                 const st = window.BCW_APP_DATA.students.find(s => getStuCode(s) === String(gp.student_id));
                 const stName = gp.student_name || (st ? getStuFullName(st) : gp.student_id);
                 const stRoom = gp.classroom || st?.classroom || '-';
-                const isApproved = ['approved', 'อนุมัติแล้ว'].includes(String(gp.status || '').toLowerCase());
+                const isOut = String(gp.status || '').toLowerCase() === 'out';
                 return `
                     <tr class="hover:bg-amber-50/30">
                         <td class="p-2.5 font-bold text-slate-900">${stName} <span class="text-xs text-slate-500">(${stRoom})</span></td>
                         <td class="p-2.5 font-bold text-amber-800">${gp.exit_time || '-'} - ${gp.return_time || 'ยังไม่กลับ'}</td>
                         <td class="p-2.5 text-slate-700">${gp.reason}</td>
-                        <td class="p-2.5 text-center"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-bold">${isApproved ? 'อนุมัติแล้ว' : (gp.status || 'อนุมัติแล้ว')}</span></td>
+                        <td class="p-2.5 text-center"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-bold">${isOut ? '🚪 อยู่นอกโรงเรียน' : '✅ อนุมัติแล้ว'}</span></td>
                         <td class="p-2.5 text-xs text-slate-600">${gp.approved_by || 'ฝ่ายปกครอง / ห้องพยาบาล'}</td>
                     </tr>
                 `;
             }).join('');
-
-            if (tbody) tbody.innerHTML = rowsMarkup;
-            if (mTbody) mTbody.innerHTML = rowsMarkup;
         }
 
         function renderExecutiveDashboard() {
@@ -2480,7 +2232,7 @@
             if (!banner) {
                 banner = document.createElement('div');
                 banner.id = 'academicNoticeBanner';
-                banner.className = 'bg-indigo-900 text-white px-3 py-2 rounded-xl border border-indigo-400 shadow-sm flex items-center justify-between gap-2 text-xs sm:text-sm';
+                banner.className = 'bg-indigo-900 text-white px-3 py-2 rounded-xl border border-indigo-400 shadow-sm flex items-center justify-between gap-2 text-xs sm:text-sm shrink-0';
                 const kpiSection = document.getElementById('section-kpis');
                 if (kpiSection && kpiSection.parentNode) {
                     kpiSection.parentNode.insertBefore(banner, kpiSection);
@@ -2507,21 +2259,20 @@
             const truantCases = appData.attendanceLogs.filter(a => ['absent', 'truant'].includes(normalizeAttendanceStatus(a.status)));
             document.getElementById('kpiTruancyCount').innerText = `${truantCases.length} เคส`;
 
+            renderPendingGatepassNotifications();
             renderAcademicNoticeBanner();
             renderAssemblyReport();
             renderDisciplineTable();
             renderRiskTable();
             renderGatepassTable();
             renderExecutiveDashboard();
-            adjustHeaderOffset();
+            window.renderInlineBehaviorChart();
         }
 
-async function submitBehaviorRecord({ studentCode, action, points, note, onSuccess }) {
+        // 10. บันทึกคะแนนความประพฤติลงตารางกลาง behavior_logs
+        async function submitBehaviorRecord({ studentCode, action, points, note, onSuccess }) {
             const st = window.BCW_APP_DATA.students.find(s => getStuCode(s) === studentCode);
-            if (!st) {
-                alert(`ไม่พบรหัสนักเรียน "${studentCode}" กรุณาตรวจสอบอีกครั้ง`);
-                return;
-            }
+            if (!st) return alert(`ไม่พบรหัสนักเรียน "${studentCode}" กรุณาตรวจสอบอีกครั้ง`);
 
             const currentScore = Number(st.behavior_score ?? 100);
             const newScore = Math.max(0, Math.min(100, currentScore + points));
@@ -2532,7 +2283,6 @@ async function submitBehaviorRecord({ studentCode, action, points, note, onSucce
                 student_name: getStuFullName(st),
                 classroom: st.classroom || '-',
                 type: points >= 0 ? 'add' : 'deduct',
-                score: points,
                 points: points,
                 remaining_score: newScore,
                 reason: note ? `${action} (${note})` : action,
@@ -2543,22 +2293,15 @@ async function submitBehaviorRecord({ studentCode, action, points, note, onSucce
 
             try {
                 if (db) {
-                    // 1. อัปเดตคะแนนล่าสุดลงตาราง students (เพื่อให้หน้าเด็กและผู้ปกครองดึงไปแสดงทันที)
                     if (st.student_id) {
                         await db.from('students').update({ behavior_score: newScore }).eq('student_id', st.student_id);
                     } else if (st.student_code) {
                         await db.from('students').update({ behavior_score: newScore }).eq('student_code', st.student_code);
                     }
-
-                    // 2. บันทึกประวัติลงตาราง behavior_logs เพื่อใช้ดูย้อนหลังทั้งฝ่ายปกครอง เด็ก และผู้ปกครอง
                     const { error } = await db.from('behavior_logs').insert([logRecord]);
-                    if (error) {
-                        alert('⚠️ แจ้งเตือนฐานข้อมูลประวัติ: ' + error.message);
-                    }
+                    if (error) console.warn('Insert behavior_logs warning:', error.message);
                 }
-            } catch (err) {
-                console.warn('Sync discipline error:', err);
-            }
+            } catch (err) { console.warn('Sync discipline error:', err); }
 
             window.BCW_APP_DATA.behaviorLogs.unshift(logRecord);
             updateAllUI();
@@ -2566,67 +2309,7 @@ async function submitBehaviorRecord({ studentCode, action, points, note, onSucce
             alert(`✅ บันทึกข้อมูลเรียบร้อย! คะแนนคงเหลือของ ${logRecord.student_name} คือ ${newScore} คะแนน`);
         }
 
-        // ฟังก์ชันกลางสำหรับรับการกดบันทึกฟอร์ม (ป้องกันหน้าเว็บรีโหลดกลับไปหน้ายืนยันตัวตน 100%)
-window.handleDesktopBehaviorSubmit = async function(e) {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                e.stopImmediatePropagation();
-            }
-            // สั่งซ่อนม่านเปลี่ยนหน้าทันที เผื่อสคริปต์เปลี่ยนหน้าเปิดค้างไว้
-            if (window.hideBCWCurtain) window.hideBCWCurtain();
-            document.getElementById('bcw-page-curtain')?.remove();
-
-            const code = document.getElementById('studentCodeInput')?.value.trim();
-            if (!code) return alert('กรุณากรอกรหัสนักเรียน');
-            await submitBehaviorRecord({
-                studentCode: code,
-                action: currentFormMode === 'deduct'
-                    ? document.getElementById('reasonSelect').value
-                    : document.getElementById('repairReasonSelect').value,
-                points: currentFormMode === 'deduct'
-                    ? -Math.abs(Number(document.getElementById('deductPoints').value || 10))
-                    : Math.abs(Number(document.getElementById('addPoints').value || 10)),
-                note: document.getElementById('noteInput')?.value || '',
-                onSuccess: () => {
-                    document.getElementById('deductForm')?.reset();
-                    const disp = document.getElementById('studentNameDisplay');
-                    if (disp) disp.value = '';
-                }
-            });
-            return false;
-        };
-
-        window.handleMobileBehaviorSubmit = async function(e) {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                e.stopImmediatePropagation();
-            }
-            if (window.hideBCWCurtain) window.hideBCWCurtain();
-            document.getElementById('bcw-page-curtain')?.remove();
-
-            const code = document.getElementById('mStudentCodeInput')?.value.trim();
-            if (!code) return alert('กรุณากรอกรหัสนักเรียน');
-            await submitBehaviorRecord({
-                studentCode: code,
-                action: mobileFormMode === 'deduct'
-                    ? document.getElementById('mReasonSelect').value
-                    : document.getElementById('mRepairReasonSelect').value,
-                points: mobileFormMode === 'deduct'
-                    ? -Math.abs(Number(document.getElementById('mDeductPoints').value || 10))
-                    : Math.abs(Number(document.getElementById('mAddPoints').value || 10)),
-                note: document.getElementById('mNoteInput')?.value || '',
-                onSuccess: () => {
-                    document.getElementById('mobileDeductForm')?.reset();
-                    const disp = document.getElementById('mStudentNameDisplay');
-                    if (disp) disp.value = '';
-                    if (typeof closeAffairsSheet === 'function') closeAffairsSheet('behaviorFormDrawer');
-                }
-            });
-            return false;
-        };
-
+        // 11. ผูก Event Listeners ทั้งหมด
         function bindAllEvents() {
             document.getElementById('reasonSelect')?.addEventListener('change', (e) => {
                 const pts = e.target.options[e.target.selectedIndex].dataset.points;
@@ -2647,29 +2330,48 @@ window.handleDesktopBehaviorSubmit = async function(e) {
                     const nameDisplay = document.getElementById(nameDisplayId);
                     const scorePreview = document.getElementById(scorePreviewId);
                     if (st) {
-                        if (nameDisplay) nameDisplay.value = `${getStuFullName(st)} (${st.classroom || '-'})`;
+                        nameDisplay.value = `${getStuFullName(st)} (${st.classroom || '-'})`;
                         const sc = Number(st.behavior_score ?? 100);
-                        if (scorePreview) {
-                            scorePreview.innerText = `คะแนนปัจจุบัน: ${sc} / 100 คะแนน ${sc >= 80 ? '🟢 (ปกติ)' : '🔴 (ติดเงื่อนไข)'}`;
-                            scorePreview.className = `text-xs font-bold mt-1 ${sc >= 80 ? 'text-emerald-600' : 'text-rose-600'}`;
-                        }
+                        scorePreview.innerText = `คะแนนปัจจุบัน: ${sc} / 100 คะแนน ${sc >= 80 ? '🟢 (ปกติ)' : '🔴 (ติดเงื่อนไข)'}`;
+                        scorePreview.className = `text-xs font-bold mt-1 ${sc >= 80 ? 'text-emerald-600' : 'text-rose-600'}`;
                     } else {
-                        if (nameDisplay) nameDisplay.value = '';
-                        if (scorePreview) {
-                            scorePreview.innerText = code ? '⚠️ ไม่พบรหัสนักเรียนในระบบ' : 'คะแนนปัจจุบัน: 100 / 100 คะแนน 🟢 (ปกติ)';
-                            scorePreview.className = `text-xs font-bold mt-1 ${code ? 'text-amber-600' : 'text-emerald-600'}`;
-                        }
+                        nameDisplay.value = '';
+                        scorePreview.innerText = code ? '⚠️ ไม่พบรหัสนักเรียนในระบบ' : 'คะแนนปัจจุบัน: 100 / 100 คะแนน 🟢 (ปกติ)';
+                        scorePreview.className = `text-xs font-bold mt-1 ${code ? 'text-amber-600' : 'text-emerald-600'}`;
                     }
                 });
             };
             bindStudentLookup('studentCodeInput', 'studentNameDisplay', 'studentScorePreview');
             bindStudentLookup('mStudentCodeInput', 'mStudentNameDisplay', 'mStudentScorePreview');
 
-            const dForm = document.getElementById('deductForm');
-            if (dForm) dForm.onsubmit = window.handleDesktopBehaviorSubmit;
+            document.getElementById('deductForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await submitBehaviorRecord({
+                    studentCode: document.getElementById('studentCodeInput').value.trim(),
+                    action: currentFormMode === 'deduct' ? document.getElementById('reasonSelect').value : document.getElementById('repairReasonSelect').value,
+                    points: currentFormMode === 'deduct' ? -Math.abs(Number(document.getElementById('deductPoints').value || 10)) : Math.abs(Number(document.getElementById('addPoints').value || 10)),
+                    note: document.getElementById('noteInput').value,
+                    onSuccess: () => {
+                        document.getElementById('deductForm').reset();
+                        document.getElementById('studentNameDisplay').value = '';
+                    }
+                });
+            });
 
-            const mForm = document.getElementById('mobileDeductForm');
-            if (mForm) mForm.onsubmit = window.handleMobileBehaviorSubmit;
+            document.getElementById('mobileDeductForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await submitBehaviorRecord({
+                    studentCode: document.getElementById('mStudentCodeInput').value.trim(),
+                    action: mobileFormMode === 'deduct' ? document.getElementById('mReasonSelect').value : document.getElementById('mRepairReasonSelect').value,
+                    points: mobileFormMode === 'deduct' ? -Math.abs(Number(document.getElementById('mDeductPoints').value || 10)) : Math.abs(Number(document.getElementById('mAddPoints').value || 10)),
+                    note: document.getElementById('mNoteInput').value,
+                    onSuccess: () => {
+                        document.getElementById('mobileDeductForm').reset();
+                        document.getElementById('mStudentNameDisplay').value = '';
+                        closeAffairsSheet('behaviorFormDrawer');
+                    }
+                });
+            });
 
             document.getElementById('btnSearchGateStudent')?.addEventListener('click', () => {
                 const code = document.getElementById('gateStudentId').value.trim();
@@ -2693,57 +2395,52 @@ window.handleDesktopBehaviorSubmit = async function(e) {
                 }
             });
 
-            const gpForm = document.getElementById('gatepassForm');
-            if (gpForm) {
-                gpForm.onsubmit = async (e) => {
-                    e.preventDefault();
-                    if (!selectedStudentForGatepass) return false;
+            document.getElementById('gatepassForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!selectedStudentForGatepass) return;
 
-                    const newRecord = {
-                        student_id: getStuCode(selectedStudentForGatepass),
-                        student_name: getStuFullName(selectedStudentForGatepass),
-                        classroom: selectedStudentForGatepass.classroom || '-',
-                        reason: document.getElementById('gateReason').value,
-                        exit_time: document.getElementById('gateExitTime').value,
-                        return_time: document.getElementById('gateReturnTime').value,
-                        approved_by: document.getElementById('gateApprovedBy').value,
-                        status: 'approved',
-                        created_at: new Date().toISOString()
-                    };
-
-                    try {
-                        if (db) {
-                            const { error } = await db.from('gate_pass_logs').insert([newRecord]);
-                            if (error) console.warn('Insert gate_pass_logs warning:', error.message);
-                        }
-                    } catch (err) {}
-
-                    window.BCW_APP_DATA.gatePassLogs.unshift(newRecord);
-                    updateAllUI();
-                    window.toggleModal('gatepassModal', false);
-                    gpForm.reset();
-                    alert(`✅ บันทึกใบขออนุญาตออกนอกสถานศึกษาของ ${newRecord.student_name} เรียบร้อยแล้ว`);
-                    return false;
+                const newRecord = {
+                    student_id: getStuCode(selectedStudentForGatepass),
+                    reason: document.getElementById('gateReason').value,
+                    exit_time: document.getElementById('gateExitTime').value,
+                    return_time: document.getElementById('gateReturnTime').value,
+                    approved_by: document.getElementById('gateApprovedBy').value,
+                    status: 'approved',
+                    created_at: new Date().toISOString()
                 };
-            }
+
+                try {
+                    if (db) {
+                        const { error } = await db.from('gate_pass_logs').insert([newRecord]);
+                        if (error) console.warn('Insert gate_pass_logs warning:', error.message);
+                    }
+                } catch (err) {}
+
+                await window.reloadAffairsData();
+                window.toggleModal('gatepassModal', false);
+                document.getElementById('gatepassForm').reset();
+                alert(`✅ บันทึกใบขออนุญาตออกนอกสถานศึกษาของ ${getStuFullName(selectedStudentForGatepass)} เรียบร้อยแล้ว`);
+            });
         }
 
+        // 12. ดึงข้อมูลครบทุกตาราง (แยกคิว pending ออกจากรายการที่อนุมัติแล้ว)
         window.reloadAffairsData = async function() {
             if (!db) {
+                console.warn('Supabase client not found.');
                 updateAllUI();
                 return;
             }
             try {
-                const range = getDateRangeForPeriod(currentAttendancePeriod);
+                const todayStr = getThaiTodayISO();
 
                 const [s1, s2, s3, behRes, gpRes, attRes, clinicRecRes, notifRes] = await Promise.all([
                     db.from('students').select('*').range(0, 999),
                     db.from('students').select('*').range(1000, 1999),
                     db.from('students').select('*').range(2000, 2999),
-                    db.from('behavior_logs').select('*').limit(500),
-                    db.from('gate_pass_logs').select('*').order('created_at', { ascending: false }).limit(200),
-                    db.from('attendance_logs').select('*').gte('date', range.startStr).lte('date', range.endStr).limit(10000),
-                    db.from('clinic_records').select('*').order('created_at', { ascending: false }).limit(200),
+                    db.from('behavior_logs').select('*').order('created_at', { ascending: false }).limit(150),
+                    db.from('gate_pass_logs').select('*').order('created_at', { ascending: false }).limit(150),
+                    db.from('attendance_logs').select('*').eq('date', todayStr).limit(3000),
+                    db.from('clinic_records').select('*').order('created_at', { ascending: false }).limit(150),
                     db.from('notifications').select('*').order('created_at', { ascending: false }).limit(20)
                 ]);
 
@@ -2754,11 +2451,26 @@ window.handleDesktopBehaviorSubmit = async function(e) {
                 if (behRes.data) window.BCW_APP_DATA.behaviorLogs = behRes.data;
 
                 if (gpRes.data) {
-                    window.BCW_APP_DATA.gatePassLogs = gpRes.data.filter(g => {
+                    const todayGatePasses = gpRes.data.filter(g => {
                         if (!g.created_at) return true;
                         const dThai = new Date(g.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-                        return dThai >= range.startStr && dThai <= range.endStr;
+                        return dThai === todayStr;
                     });
+
+                    // แยกรายการที่รออนุมัติ (pending) ออกจากรายการที่อนุมัติแล้ว (approved / out)
+                    const pendingList = todayGatePasses.filter(g => String(g.status || '').toLowerCase() === 'pending');
+                    const approvedList = todayGatePasses.filter(g => ['approved', 'out', 'อนุมัติแล้ว'].includes(String(g.status || '').toLowerCase()));
+
+                    // เล่นเสียงเตือนเมื่อมีคำขอใหม่เพิ่มเข้ามา
+                    const hasNewPending = pendingList.some(p => !lastKnownPendingIds.has(String(p.id)));
+                    if (!isInitialGatepassSync && hasNewPending) {
+                        playGatepassAlertSound();
+                    }
+                    lastKnownPendingIds = new Set(pendingList.map(p => String(p.id)));
+                    isInitialGatepassSync = false;
+
+                    window.BCW_APP_DATA.pendingGatePassLogs = pendingList;
+                    window.BCW_APP_DATA.gatePassLogs = approvedList;
                 }
 
                 if (attRes.data) {
@@ -2770,7 +2482,7 @@ window.handleDesktopBehaviorSubmit = async function(e) {
                         if (isActiveClinicCase(c)) return true;
                         if (!c.created_at) return true;
                         const dThai = new Date(c.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-                        return dThai >= range.startStr && dThai <= range.endStr;
+                        return dThai === todayStr;
                     });
                 }
 
@@ -2790,21 +2502,18 @@ window.handleDesktopBehaviorSubmit = async function(e) {
             const thaiMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
             const dEl = document.getElementById('thaiDateStr');
             const cEl = document.getElementById('liveClock');
-            const shortYear = String(now.getFullYear() + 543).slice(-2);
-            if (dEl) dEl.innerText = `${now.getDate()} ${thaiMonths[now.getMonth()]} ${shortYear}`;
+            if (dEl) dEl.innerText = `วันที่ ${now.getDate()} ${thaiMonths[now.getMonth()]} ${now.getFullYear() + 543}`;
             if (cEl) cEl.innerText = now.toTimeString().split(' ')[0];
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            adjustHeaderOffset();
-            window.addEventListener('resize', adjustHeaderOffset);
             startRealtimeClock();
             setInterval(startRealtimeClock, 1000);
-            initSmoothBottomSheets();
             render12ReportsLists();
             bindAllEvents();
             window.reloadAffairsData();
 
+            // ซิงก์ข้อมูล Real-time ทันทีจากทุกแอป
             if (db && db.channel) {
                 db.channel('bcw-affairs-realtime-sync')
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_records' }, () => window.reloadAffairsData())
@@ -2814,6 +2523,11 @@ window.handleDesktopBehaviorSubmit = async function(e) {
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => window.reloadAffairsData())
                     .subscribe();
             }
+
+            // ระบบซิงก์สำรองทุก 10 วินาที (ป้องกันกรณี Realtime ถูกบล็อกบนเครือข่ายมือถือ)
+            setInterval(() => {
+                window.reloadAffairsData();
+            }, 10000);
         });
     </script>
 </body>
