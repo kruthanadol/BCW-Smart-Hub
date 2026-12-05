@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ระบบกิจการนักเรียนและฝ่ายปกครอง - โรงเรียนบัวเชดวิทยา (BCW)</title>
     <link rel="icon" type="image/png" href="../../assets/images/logo_bcw.png">
+    <link rel="apple-touch-icon" href="../../assets/images/logo_bcw.png">
+
+    <!-- PWA Meta Tags สำหรับการติดตั้งเป็นแอปพลิเคชัน -->
+    <meta name="theme-color" content="#421a04">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BCW กิจการนักเรียน">
+    <link id="pwaManifestLink" rel="manifest" href="#">
 
     <!-- Tailwind CSS, Chart.js & SheetJS (Excel Export) -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -29,6 +38,32 @@
             }
         };
 
+        // สร้าง Dynamic PWA Manifest เพื่อให้ติดตั้งลงหน้าจอหลัก (Add to Home Screen) ได้ทันที
+        (function setupDynamicManifest() {
+            try {
+                const baseUrl = new URL('../../', window.location.href).href;
+                const iconUrl = new URL('../../assets/images/logo_bcw.png', window.location.href).href;
+                const manifest = {
+                    name: "ระบบกิจการนักเรียน - โรงเรียนบัวเชดวิทยา (BCW)",
+                    short_name: "BCW กิจการฯ",
+                    description: "ระบบดูแลช่วยเหลือนักเรียนและฝ่ายปกครอง โรงเรียนบัวเชดวิทยา",
+                    start_url: window.location.href,
+                    scope: baseUrl,
+                    display: "standalone",
+                    orientation: "portrait",
+                    background_color: "#f1f5f9",
+                    theme_color: "#421a04",
+                    icons: [
+                        { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+                        { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestURL = URL.createObjectURL(blob);
+                document.getElementById('pwaManifestLink')?.setAttribute('href', manifestURL);
+            } catch (e) {}
+        })();
+
         window.handleLogout = async function() {
             try {
                 const client = window.supabaseClient || window.db || window.supabase;
@@ -45,29 +80,14 @@
     </script>
 
     <style>
-        @media (max-width: 1023px) {
-            html, body {
-                height: 100dvh !important;
-                max-height: 100dvh !important;
-                width: 100vw !important;
-                overflow: hidden !important;
-                overscroll-behavior: none !important;
-                touch-action: manipulation;
-            }
-            body.affairs-app-body {
-                display: flex !important;
-                flex-direction: column !important;
-                justify-content: flex-start !important;
-                padding-top: max(8px, env(safe-area-inset-top)) !important;
-                padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
-            }
-        }
-        @media (min-width: 1024px) {
-            html, body {
-                height: auto !important;
-                min-height: 100vh !important;
-                overflow-y: auto !important;
-            }
+        /* ปลดล็อกหน้าจอให้เลื่อนขึ้น-ลงได้อย่างอิสระทั้งมือถือและคอมพิวเตอร์ */
+        html, body {
+            height: auto !important;
+            min-height: 100vh !important;
+            width: 100% !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
         }
 
         body {
@@ -78,10 +98,30 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        @media (max-width: 1023px) {
+            body.affairs-app-body {
+                padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+            }
+        }
+
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .table-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        /* แถบสไลด์แนวนอนแบบสมูท */
+        .smooth-h-slider {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x mandatory;
+            touch-action: pan-x pan-y;
+            padding: 2px 2px 6px 2px;
+        }
+        .smooth-h-slider::-webkit-scrollbar { display: none; }
+        .smooth-h-slider { -ms-overflow-style: none; scrollbar-width: none; }
 
         .affairs-card {
             background: #ffffff;
@@ -95,20 +135,23 @@
             background: #ffffff;
             border: 1.5px solid #e2e8f0;
             border-radius: 16px;
-            padding: 8px 4px;
+            padding: 10px 12px;
+            min-width: 96px;
+            flex-shrink: 0;
+            scroll-snap-align: start;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
-            gap: 5px;
+            gap: 6px;
             box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-            transition: transform 0.15s ease;
+            transition: transform 0.15s ease, border-color 0.15s ease;
         }
         .mobile-app-card:active { transform: scale(0.95); }
         .mobile-app-icon {
-            width: 34px;
-            height: 34px;
+            width: 36px;
+            height: 36px;
             border-radius: 11px;
             display: flex;
             align-items: center;
@@ -225,6 +268,7 @@
         }
         @media (min-width: 1024px) { .native-bottom-nav { display: none !important; } }
         .nav-item-btn {
+            position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -239,8 +283,10 @@
             width: 24%;
             flex-shrink: 0;
             line-height: 1.2;
+            text-decoration: none;
         }
         .nav-item-btn .nav-icon-box {
+            position: relative;
             width: 42px;
             height: 26px;
             border-radius: 11px;
@@ -291,18 +337,18 @@
     </style>
     <script src="../../core/bcw-page-transition.js?v=1"></script>
 </head>
-<body class="affairs-app-body px-3 md:p-6 relative select-none">
+<body class="affairs-app-body p-0 lg:p-6 relative select-none">
 
-    <!-- 1. TOP APP HEADER -->
-    <div class="max-w-7xl mx-auto w-full shrink-0 no-print">
-        <header class="w-full bg-gradient-to-r from-[#421a04] via-[#5c2406] to-[#2e1203] text-white shadow-md rounded-2xl p-2.5 md:p-4 border-b-2 border-amber-400">
+    <!-- 1. TOP APP HEADER (เต็มขอบซ้าย-ขวาบนมือถือ และล็อกติดด้านบนเมื่อเลื่อน) -->
+    <div class="sticky top-0 z-[9990] w-full max-w-7xl mx-auto no-print">
+        <header class="w-full bg-gradient-to-r from-[#421a04] via-[#5c2406] to-[#2e1203] text-white shadow-md rounded-none lg:rounded-2xl px-3 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] lg:p-4 border-b-2 border-amber-400">
             <div class="flex justify-between items-center gap-2">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <div class="bg-white p-1.5 rounded-xl shadow-sm shrink-0 border border-amber-300/70 flex items-center justify-center">
-                        <img src="../../assets/images/logo_bcw.png" alt="BCW Logo" class="w-11 h-11 md:w-13 md:h-13 object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png';">
+                        <img src="../../assets/images/logo_bcw.png" alt="BCW Logo" class="w-10 h-10 sm:w-11 sm:h-11 md:w-13 md:h-13 object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png';">
                     </div>
                     <div class="min-w-0 flex-1 flex flex-col justify-center">
-                        <h1 class="text-[15px] sm:text-lg md:text-2xl font-extrabold text-amber-400 tracking-tight leading-none uppercase whitespace-nowrap">BCW SMART HUB</h1>
+                        <h1 class="text-[15px] sm:text-lg md:text-2xl font-extrabold text-amber-400 tracking-tight leading-none uppercase truncate">BCW SMART HUB</h1>
                         <div class="mt-1 flex items-center gap-1.5">
                             <span class="inline-block bg-amber-400/25 text-amber-200 border border-amber-400/70 px-2 py-0.5 rounded-md text-[11px] font-bold leading-none whitespace-nowrap">กลุ่มบริหารกิจการนักเรียน</span>
                         </div>
@@ -312,14 +358,10 @@
                     </div>
                 </div>
 
+                <!-- ปุ่มควบคุมบนหัวเว็บไซต์ (ลดจำนวนปุ่มไม่ให้บังชื่อ) -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <!-- ปุ่มกระดิ่งแจ้งเตือนคำขอออกนอกโรงเรียน -->
-                    <button type="button" onclick="window.openPendingGatepassModal()" title="คำขอออกนอกโรงเรียนรออนุมัติ" class="relative w-9 h-9 md:w-10 md:h-10 bg-amber-900/80 hover:bg-amber-800 text-amber-200 border border-amber-500/50 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95 cursor-pointer">
-                        <i class="fa-solid fa-bell text-sm md:text-base"></i>
-                        <span id="pendingGatepassBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center border border-white shadow">0</span>
-                    </button>
-                    <button type="button" onclick="window.reloadAffairsData()" title="รีเฟรชข้อมูลล่าสุด" class="w-9 h-9 md:w-10 md:h-10 bg-amber-900/80 hover:bg-amber-800 text-amber-200 border border-amber-500/50 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95 cursor-pointer">
-                        <i class="fa-solid fa-rotate text-sm md:text-base"></i>
+                    <button type="button" id="btnInstallAppHeader" onclick="window.triggerPwaInstall()" title="ติดตั้งแอปลงหน้าจอ" class="hidden w-9 h-9 md:w-10 md:h-10 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition shadow-sm flex items-center justify-center border border-emerald-300/50 active:scale-95 cursor-pointer">
+                        <i class="fa-solid fa-download text-sm md:text-base"></i>
                     </button>
                     <a href="../../landing.html" onclick="if(window.openSmartPage){openSmartPage('landing.html'); return false;}" title="กลับหน้าหลักระบบ" class="w-9 h-9 md:w-10 md:h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95">
                         <i class="fa-solid fa-house text-sm md:text-base"></i>
@@ -331,7 +373,7 @@
             </div>
 
             <!-- แถบสถานะ Real-time -->
-            <div id="dynamicSubHeader" class="bg-[#2e1203]/90 border-t border-amber-800/70 mt-1.5 pt-1.5 px-1 flex justify-between items-center text-xs md:text-sm gap-1.5">
+            <div id="dynamicSubHeader" class="bg-[#2e1203]/90 border-t border-amber-800/70 mt-1.5 pt-1.5 px-1 flex justify-between items-center text-xs md:text-sm gap-1.5 rounded-b-lg">
                 <span class="font-semibold text-emerald-400 flex items-center gap-1.5 truncate">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                     <span class="truncate">มาเรียนวันนี้: <strong id="subHeaderAttendance" class="text-amber-300 font-extrabold">100%</strong> <span id="subHeaderStudentTotal" class="text-amber-200 font-normal">(กำลังซิงก์ข้อมูล...)</span></span>
@@ -347,10 +389,29 @@
     </div>
 
     <!-- 2. MAIN CONTENT AREA -->
-    <main class="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-between gap-2.5 my-2 min-h-0 no-print">
+    <main class="max-w-7xl mx-auto w-full px-3 lg:px-0 flex flex-col gap-3 my-3 no-print">
+
+        <!-- แบนเนอร์ติดตั้งแอป (แสดงอัตโนมัติเมื่อเบราว์เซอร์รองรับหรือบน iOS/Android) -->
+        <div id="pwaInstallBanner" class="hidden bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-extrabold text-amber-950 truncate">ติดตั้งแอป BCW กิจการนักเรียน</div>
+                    <div class="text-[11px] text-amber-800 truncate">เพิ่มลงหน้าจอหลักเพื่อเปิดใช้งานได้รวดเร็วเต็มหน้าจอ</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.triggerPwaInstall()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-xs cursor-pointer active:scale-95 transition">
+                    ติดตั้ง
+                </button>
+                <button type="button" onclick="document.getElementById('pwaInstallBanner').classList.add('hidden')" class="w-7 h-7 rounded-lg text-amber-800 hover:bg-amber-200/60 font-bold text-xs cursor-pointer">✕</button>
+            </div>
+        </div>
 
         <!-- KPI CARDS 4 ช่อง -->
-        <section id="section-kpis" class="affairs-card p-2.5 shrink-0">
+        <section id="section-kpis" class="affairs-card p-2.5">
             <div class="grid grid-cols-4 gap-2 text-center">
                 <button type="button" onclick="window.openKpiModal('risk')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl py-2 px-1 cursor-pointer active:scale-95 transition flex flex-col items-center justify-center">
                     <span class="text-xs sm:text-sm font-bold text-rose-900 block leading-tight">⚠️ เสี่ยง (&lt;80)</span>
@@ -375,24 +436,24 @@
         </section>
 
         <!-- แผงรายงานการเข้าแถว / มาเรียน / รายห้อง / กราฟสถิติ -->
-        <section id="section-assembly" class="affairs-card p-2.5 md:p-4 flex-1 flex flex-col justify-between min-h-0">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2 shrink-0">
+        <section id="section-assembly" class="affairs-card p-3 md:p-4 flex flex-col gap-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
                 <h3 id="reportTitleText" class="text-sm md:text-lg font-extrabold text-slate-900 flex items-center gap-1.5 truncate">
                     <i class="fa-solid fa-users-rectangle text-amber-600"></i> รายงานเข้าแถวเคารพธงชาติ
                 </h3>
 
                 <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <div class="grid grid-cols-4 gap-1 bg-slate-100 p-0.5 rounded-xl text-xs font-bold">
-                        <button type="button" id="btnModeAssembly" onclick="window.switchCenterPanel('assembly')" class="py-1 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer text-center">
+                    <div class="grid grid-cols-4 gap-1 bg-slate-100 p-0.5 rounded-xl text-xs font-bold w-full sm:w-auto">
+                        <button type="button" id="btnModeAssembly" onclick="window.switchCenterPanel('assembly')" class="py-1.5 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer text-center">
                             เข้าแถว
                         </button>
-                        <button type="button" id="btnModeDaily" onclick="window.switchCenterPanel('daily')" class="py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
+                        <button type="button" id="btnModeDaily" onclick="window.switchCenterPanel('daily')" class="py-1.5 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
                             มาเรียน
                         </button>
-                        <button type="button" id="btnModeRooms" onclick="window.switchCenterPanel('rooms')" class="py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
+                        <button type="button" id="btnModeRooms" onclick="window.switchCenterPanel('rooms')" class="py-1.5 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
                             รายห้อง
                         </button>
-                        <button type="button" id="btnModeChart" onclick="window.switchCenterPanel('chart')" class="py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
+                        <button type="button" id="btnModeChart" onclick="window.switchCenterPanel('chart')" class="py-1.5 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center">
                             กราฟสถิติ
                         </button>
                     </div>
@@ -410,38 +471,38 @@
             </div>
 
             <!-- มุมมองสรุปยอด ม.ต้น / ม.ปลาย -->
-            <div id="panelViewSummary" class="flex-1 flex flex-col justify-evenly gap-1.5 my-1 min-h-0">
-                <div class="bg-slate-50 px-2.5 py-1.5 sm:p-3 rounded-xl border border-sky-200 space-y-1">
+            <div id="panelViewSummary" class="flex flex-col gap-2">
+                <div class="bg-slate-50 px-3 py-2 sm:p-3 rounded-xl border border-sky-200 space-y-1.5">
                     <div class="flex justify-between items-center">
                         <span class="font-extrabold text-xs sm:text-sm text-sky-950">ระดับมัธยมศึกษาตอนต้น (ม.1–ม.3)</span>
                         <span id="badgeMtonPercent" class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">ตรงเวลา 100.0%</span>
                     </div>
                     <div class="grid grid-cols-5 gap-1 text-center font-bold">
-                        <div class="bg-white py-1 rounded-lg border border-emerald-200"><span class="block text-[11px] text-emerald-700 leading-none">มา</span><span id="mton-present" class="text-sm sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-amber-200"><span class="block text-[11px] text-amber-700 leading-none">สาย</span><span id="mton-late" class="text-sm sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-rose-200"><span class="block text-[11px] text-rose-700 leading-none">ขาด</span><span id="mton-absent" class="text-sm sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-sky-200"><span class="block text-[11px] text-sky-700 leading-none">ลา</span><span id="mton-leave" class="text-sm sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-purple-200"><span class="block text-[11px] text-purple-700 leading-none">หนี</span><span id="mton-truant" class="text-sm sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-emerald-200"><span class="block text-[11px] text-emerald-700 leading-none">มา</span><span id="mton-present" class="text-sm sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-amber-200"><span class="block text-[11px] text-amber-700 leading-none">สาย</span><span id="mton-late" class="text-sm sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-rose-200"><span class="block text-[11px] text-rose-700 leading-none">ขาด</span><span id="mton-absent" class="text-sm sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-sky-200"><span class="block text-[11px] text-sky-700 leading-none">ลา</span><span id="mton-leave" class="text-sm sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-purple-200"><span class="block text-[11px] text-purple-700 leading-none">หนี</span><span id="mton-truant" class="text-sm sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
                     </div>
                 </div>
 
-                <div class="bg-slate-50 px-2.5 py-1.5 sm:p-3 rounded-xl border border-indigo-200 space-y-1">
+                <div class="bg-slate-50 px-3 py-2 sm:p-3 rounded-xl border border-indigo-200 space-y-1.5">
                     <div class="flex justify-between items-center">
                         <span class="font-extrabold text-xs sm:text-sm text-indigo-950">ระดับมัธยมศึกษาตอนปลาย (ม.4–ม.6)</span>
                         <span id="badgeMplayPercent" class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">ตรงเวลา 100.0%</span>
                     </div>
                     <div class="grid grid-cols-5 gap-1 text-center font-bold">
-                        <div class="bg-white py-1 rounded-lg border border-emerald-200"><span class="block text-[11px] text-emerald-700 leading-none">มา</span><span id="mplay-present" class="text-sm sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-amber-200"><span class="block text-[11px] text-amber-700 leading-none">สาย</span><span id="mplay-late" class="text-sm sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-rose-200"><span class="block text-[11px] text-rose-700 leading-none">ขาด</span><span id="mplay-absent" class="text-sm sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-sky-200"><span class="block text-[11px] text-sky-700 leading-none">ลา</span><span id="mplay-leave" class="text-sm sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
-                        <div class="bg-white py-1 rounded-lg border border-purple-200"><span class="block text-[11px] text-purple-700 leading-none">หนี</span><span id="mplay-truant" class="text-sm sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-emerald-200"><span class="block text-[11px] text-emerald-700 leading-none">มา</span><span id="mplay-present" class="text-sm sm:text-base text-emerald-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-amber-200"><span class="block text-[11px] text-amber-700 leading-none">สาย</span><span id="mplay-late" class="text-sm sm:text-base text-amber-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-rose-200"><span class="block text-[11px] text-rose-700 leading-none">ขาด</span><span id="mplay-absent" class="text-sm sm:text-base text-rose-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-sky-200"><span class="block text-[11px] text-sky-700 leading-none">ลา</span><span id="mplay-leave" class="text-sm sm:text-base text-sky-800 font-extrabold leading-tight">0</span></div>
+                        <div class="bg-white py-1.5 rounded-lg border border-purple-200"><span class="block text-[11px] text-purple-700 leading-none">หนี</span><span id="mplay-truant" class="text-sm sm:text-base text-purple-800 font-extrabold leading-tight">0</span></div>
                     </div>
                 </div>
             </div>
 
             <!-- มุมมองที่ 3: ตารางสรุปรายห้องเรียน (มือถือ) -->
-            <div id="panelViewRooms" class="hidden flex-1 overflow-y-auto table-scroll border border-slate-200 rounded-xl bg-white my-1 min-h-0">
+            <div id="panelViewRooms" class="hidden max-h-[340px] overflow-y-auto table-scroll border border-slate-200 rounded-xl bg-white">
                 <table class="w-full text-xs sm:text-sm text-left">
                     <thead class="bg-amber-950 text-white sticky top-0 z-10 font-bold">
                         <tr>
@@ -461,8 +522,8 @@
             </div>
 
             <!-- มุมมองที่ 4: กราฟสถิติพฤติกรรมและภาพรวม (มือถือ) -->
-            <div id="panelViewChart" class="hidden flex-1 flex flex-col justify-between gap-2 my-1 min-h-0">
-                <div class="grid grid-cols-3 gap-2 text-center shrink-0">
+            <div id="panelViewChart" class="hidden flex flex-col gap-2">
+                <div class="grid grid-cols-3 gap-2 text-center">
                     <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
                         <span class="text-xs font-bold text-emerald-800 block">คะแนนเฉลี่ย รร.</span>
                         <span id="inlineAvgScore" class="text-base sm:text-lg font-extrabold text-emerald-700">100.0</span>
@@ -476,13 +537,13 @@
                         <span id="inlineRepairCount" class="text-base sm:text-lg font-extrabold text-sky-700">0 เคส</span>
                     </div>
                 </div>
-                <div class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2.5 min-h-[140px] relative">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 h-[190px] relative">
                     <canvas id="inlineBehaviorChart"></canvas>
                 </div>
             </div>
 
             <!-- ตารางรายห้องแสดงเต็มบนหน้าจอคอมพิวเตอร์ -->
-            <div class="hidden lg:block border border-slate-200 rounded-xl overflow-hidden bg-white mt-2">
+            <div class="hidden lg:block border border-slate-200 rounded-xl overflow-hidden bg-white mt-1">
                 <div class="max-h-[320px] overflow-y-auto table-scroll">
                     <table class="w-full text-sm text-left min-w-[540px]">
                         <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 sticky top-0 z-10 font-extrabold">
@@ -506,257 +567,285 @@
             </div>
         </section>
 
-        <!-- APP GRID 4 ปุ่มลัดสำหรับมือถือ -->
-        <div class="grid grid-cols-4 gap-2 shrink-0 lg:hidden no-print">
-            <a href="ai-gate.html" onclick="if(window.openSmartPage){openSmartPage('ai-gate.html'); return false;}" class="mobile-app-card border-amber-200">
-                <div class="mobile-app-icon bg-amber-100 text-amber-700 border border-amber-200">
-                    <i class="fa-solid fa-camera-retro"></i>
-                </div>
-                <span class="mobile-app-label">สแกนใบหน้า</span>
-            </a>
+        <!-- แถบเมนูลัดด้านล่างกล่องเนื้อหา (สไลด์แนวนอนได้แบบสมูทบนมือถือ) -->
+        <div class="lg:hidden no-print">
+            <div class="smooth-h-slider">
+                <button type="button" onclick="window.switchCenterPanel('rooms')" class="mobile-app-card border-sky-200 cursor-pointer">
+                    <div class="mobile-app-icon bg-sky-100 text-sky-700 border border-sky-200">
+                        <i class="fa-solid fa-table-list"></i>
+                    </div>
+                    <span class="mobile-app-label">สรุปรายห้อง</span>
+                </button>
 
-            <button type="button" onclick="window.switchCenterPanel('rooms')" class="mobile-app-card border-sky-200 cursor-pointer">
-                <div class="mobile-app-icon bg-sky-100 text-sky-700 border border-sky-200">
-                    <i class="fa-solid fa-table-list"></i>
-                </div>
-                <span class="mobile-app-label">สรุปรายห้อง</span>
-            </button>
+                <button type="button" onclick="window.openAffairsSheet('behaviorHistoryDrawer')" class="mobile-app-card border-indigo-200 cursor-pointer">
+                    <div class="mobile-app-icon bg-indigo-100 text-indigo-700 border border-indigo-200">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <span class="mobile-app-label">ประวัติคะแนน</span>
+                </button>
 
-            <button type="button" onclick="window.openAffairsSheet('behaviorHistoryDrawer')" class="mobile-app-card border-indigo-200 cursor-pointer">
-                <div class="mobile-app-icon bg-indigo-100 text-indigo-700 border border-indigo-200">
-                    <i class="fa-solid fa-list-check"></i>
-                </div>
-                <span class="mobile-app-label">ประวัติคะแนน</span>
-            </button>
+                <button type="button" onclick="window.openAffairsSheet('behaviorFormDrawer')" class="mobile-app-card border-rose-200 cursor-pointer">
+                    <div class="mobile-app-icon bg-rose-100 text-rose-700 border border-rose-200">
+                        <i class="fa-solid fa-clipboard-user"></i>
+                    </div>
+                    <span class="mobile-app-label">ตัด/เพิ่มคะแนน</span>
+                </button>
 
-            <button type="button" onclick="window.openAffairsSheet('reports12Drawer')" class="mobile-app-card border-emerald-200 cursor-pointer">
-                <div class="mobile-app-icon bg-emerald-100 text-emerald-700 border border-emerald-200">
-                    <i class="fa-solid fa-folder-open"></i>
-                </div>
-                <span class="mobile-app-label">รายงาน สพฐ.</span>
-            </button>
+                <button type="button" onclick="window.openPendingGatepassModal()" class="mobile-app-card border-amber-200 cursor-pointer">
+                    <div class="mobile-app-icon bg-amber-100 text-amber-700 border border-amber-200">
+                        <i class="fa-solid fa-door-open"></i>
+                    </div>
+                    <span class="mobile-app-label">คำขอออกนอก</span>
+                </button>
+
+                <button type="button" onclick="document.getElementById('section-12-reports')?.scrollIntoView({ behavior: 'smooth' })" class="mobile-app-card border-emerald-200 cursor-pointer">
+                    <div class="mobile-app-icon bg-emerald-100 text-emerald-700 border border-emerald-200">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <span class="mobile-app-label">รายงาน สพฐ.</span>
+                </button>
+
+                <button type="button" onclick="window.exportReportExcel(4)" class="mobile-app-card border-teal-200 cursor-pointer">
+                    <div class="mobile-app-icon bg-teal-100 text-teal-700 border border-teal-200">
+                        <i class="fa-solid fa-file-excel"></i>
+                    </div>
+                    <span class="mobile-app-label">ส่งออก Excel</span>
+                </button>
+
+                <button type="button" onclick="window.openOfficialReportModal(4)" class="mobile-app-card border-slate-300 cursor-pointer">
+                    <div class="mobile-app-icon bg-slate-100 text-slate-700 border border-slate-200">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </div>
+                    <span class="mobile-app-label">PDF ทางการ</span>
+                </button>
+
+                <button type="button" onclick="window.triggerPwaInstall()" class="mobile-app-card border-amber-300 cursor-pointer">
+                    <div class="mobile-app-icon bg-amber-100 text-amber-800 border border-amber-300">
+                        <i class="fa-solid fa-download"></i>
+                    </div>
+                    <span class="mobile-app-label">ติดตั้งแอป</span>
+                </button>
+            </div>
         </div>
 
-        <!-- DESKTOP VIEW -->
-        <div id="desktopExtendedSections" class="hidden lg:block space-y-5 mt-2">
-            <!-- ฟอร์มบันทึกคะแนนความประพฤติ + ตารางแท็บ 3 หมวด -->
-            <section id="section-form-behavior" class="grid grid-cols-3 gap-5">
-                <div class="affairs-card p-5 space-y-4">
-                    <div class="border-b pb-3">
-                        <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-clipboard-user text-amber-600"></i> บันทึกคะแนนความประพฤติ
-                        </h2>
-                    </div>
-                    <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-bold gap-1">
-                        <button type="button" id="btnTabDeduct" onclick="window.switchFormMode('deduct')" class="form-tab active-deduct flex-1 py-2 rounded-lg text-center transition cursor-pointer shadow"><i class="fa-solid fa-minus-circle mr-1"></i> ตัดคะแนน</button>
-                        <button type="button" id="btnTabRepair" onclick="window.switchFormMode('repair')" class="form-tab flex-1 py-2 rounded-lg text-center text-slate-600 transition cursor-pointer"><i class="fa-solid fa-star mr-1"></i> ทำความดี (+คะแนน)</button>
-                    </div>
-
-                    <form id="deductForm" class="space-y-3 text-sm">
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">กรอกรหัสนักเรียน</label>
-                            <input type="text" id="studentCodeInput" placeholder="กรอกรหัสนักเรียน เช่น 13174" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-amber-600" required autocomplete="off">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">ชื่อ-นามสกุล / ชั้นเรียน</label>
-                            <input type="text" id="studentNameDisplay" placeholder="ระบุรหัสนักเรียนเพื่อแสดงชื่อ..." class="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl font-bold text-slate-800" readonly>
-                            <p id="studentScorePreview" class="text-xs font-bold mt-1 text-emerald-600">คะแนนปัจจุบัน: 100 / 100 คะแนน 🟢 (ปกติ)</p>
-                        </div>
-                        <div id="deductFields" class="space-y-3">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">ฐานความผิด</label>
-                                <select id="reasonSelect" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-medium focus:outline-none">
-                                    <option value="หนีเรียน/ออกนอกสถานศึกษา" data-points="10">หนีเรียน/ออกนอกสถานศึกษา (-10 คะแนน)</option>
-                                    <option value="มาสายเกินกำหนด" data-points="5">มาสายเกินกำหนด (-5 คะแนน)</option>
-                                    <option value="แต่งกายผิดระเบียบ" data-points="5">แต่งกายผิดระเบียบ (-5 คะแนน)</option>
-                                    <option value="ทะเลาะวิวาท" data-points="20">ทะเลาะวิวาท (-20 คะแนน)</option>
-                                    <option value="ไม่เข้าแถวเคารพธงชาติ" data-points="5">ไม่เข้าแถวเคารพธงชาติ (-5 คะแนน)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">จำนวนคะแนนที่หัก (-Points)</label>
-                                <input type="number" id="deductPoints" value="10" min="1" max="50" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-rose-600">
-                            </div>
-                        </div>
-                        <div id="repairFields" class="space-y-3 hidden">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">รายการทำความดี</label>
-                                <select id="repairReasonSelect" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-medium focus:outline-none">
-                                    <option value="สร้างชื่อเสียงให้กับโรงเรียน" data-points="20">สร้างชื่อเสียงให้กับโรงเรียน (+20 คะแนน)</option>
-                                    <option value="เก็บของตกสูญหายนำส่งคืนเจ้าของ" data-points="10">เก็บของตกสูญหายนำส่งคืนเจ้าของ (+10 คะแนน)</option>
-                                    <option value="ช่วยเหลือกิจกรรมสำคัญของโรงเรียน/ชุมชน" data-points="10">ช่วยเหลือกิจกรรมสำคัญของโรงเรียน/ชุมชน (+10 คะแนน)</option>
-                                    <option value="บำเพ็ญประโยชน์ซ่อมเสริมคะแนน" data-points="15">บำเพ็ญประโยชน์ซ่อมเสริมคะแนน (+15 คะแนน)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">จำนวนคะแนนที่เพิ่มให้ (+Points)</label>
-                                <input type="number" id="addPoints" value="20" min="1" max="40" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-emerald-600">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">หมายเหตุ</label>
-                            <textarea id="noteInput" rows="2" placeholder="รายละเอียดเพิ่มเติม..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-medium"></textarea>
-                        </div>
-                        <button type="submit" id="btnSubmitForm" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl shadow transition text-sm flex items-center justify-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-floppy-disk"></i> บันทึกตัดคะแนนและแจ้งเตือน
-                        </button>
-                    </form>
+        <!-- DESKTOP ONLY: ฟอร์มบันทึกคะแนนความประพฤติ + ตารางแท็บ 3 หมวด -->
+        <section id="section-form-behavior" class="hidden lg:grid grid-cols-3 gap-5">
+            <div class="affairs-card p-5 space-y-4">
+                <div class="border-b pb-3">
+                    <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-user text-amber-600"></i> บันทึกคะแนนความประพฤติ
+                    </h2>
+                </div>
+                <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-bold gap-1">
+                    <button type="button" id="btnTabDeduct" onclick="window.switchFormMode('deduct')" class="form-tab active-deduct flex-1 py-2 rounded-lg text-center transition cursor-pointer shadow"><i class="fa-solid fa-minus-circle mr-1"></i> ตัดคะแนน</button>
+                    <button type="button" id="btnTabRepair" onclick="window.switchFormMode('repair')" class="form-tab flex-1 py-2 rounded-lg text-center text-slate-600 transition cursor-pointer"><i class="fa-solid fa-star mr-1"></i> ทำความดี (+คะแนน)</button>
                 </div>
 
-                <!-- แถบแท็บ 3 หมวด -->
-                <div class="col-span-2 affairs-card p-5 space-y-4">
-                    <div class="flex flex-wrap justify-between items-center border-b gap-2 pb-1">
-                        <div class="flex flex-wrap gap-4 text-sm font-bold">
-                            <button type="button" id="tabHist" onclick="window.switchTableTab('hist')" class="tab-btn active pb-2 flex items-center gap-1.5 cursor-pointer">
-                                <i class="fa-solid fa-list-check"></i> ประวัติหัก/เพิ่มคะแนน
-                            </button>
-                            <button type="button" id="tabRisk" onclick="window.switchTableTab('risk')" class="tab-btn pb-2 flex items-center gap-1.5 cursor-pointer">
-                                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> กลุ่มติดเงื่อนไข &lt; 80
-                            </button>
-                            <button type="button" id="tabGate" onclick="window.switchTableTab('gate')" class="tab-btn pb-2 flex items-center gap-1.5 cursor-pointer">
-                                <i class="fa-solid fa-door-open text-amber-500"></i> รายงานขอออกนอกโรงเรียน
-                            </button>
-                        </div>
-
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="window.openPendingGatepassModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer">
-                                <i class="fa-solid fa-door-open"></i> จัดการคำขอออกนอก รร.
-                            </button>
-                            <button type="button" onclick="window.exportActiveTabExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer">
-                                <i class="fa-solid fa-file-excel"></i> Excel
-                            </button>
-                            <button type="button" onclick="window.exportActiveTabPdf()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer">
-                                <i class="fa-solid fa-file-pdf"></i> PDF
-                            </button>
-                        </div>
+                <form id="deductForm" class="space-y-3 text-sm">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">กรอกรหัสนักเรียน</label>
+                        <input type="text" id="studentCodeInput" placeholder="กรอกรหัสนักเรียน เช่น 13174" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-amber-600" required autocomplete="off">
                     </div>
-
-                    <div id="viewHistory" class="space-y-3">
-                        <div class="overflow-x-auto max-h-[380px] table-scroll">
-                            <table class="w-full text-sm text-left min-w-[520px]">
-                                <thead class="bg-slate-50 text-slate-600 border-b font-bold sticky top-0">
-                                    <tr>
-                                        <th class="p-2.5">นักเรียน</th>
-                                        <th class="p-2.5">รายการ / กิจกรรม</th>
-                                        <th class="p-2.5 text-center">หัก/คืน</th>
-                                        <th class="p-2.5 text-center">คะแนนคงเหลือ</th>
-                                        <th class="p-2.5">เวลาบันทึก</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="disciplineTableBody" class="divide-y divide-slate-100 font-medium">
-                                    <tr><td colspan="5" class="text-center py-6 text-slate-400">✨ ยังไม่มีประวัติบันทึกคะแนนความประพฤติ</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">ชื่อ-นามสกุล / ชั้นเรียน</label>
+                        <input type="text" id="studentNameDisplay" placeholder="ระบุรหัสนักเรียนเพื่อแสดงชื่อ..." class="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl font-bold text-slate-800" readonly>
+                        <p id="studentScorePreview" class="text-xs font-bold mt-1 text-emerald-600">คะแนนปัจจุบัน: 100 / 100 คะแนน 🟢 (ปกติ)</p>
                     </div>
-
-                    <div id="viewRisk" class="space-y-3 hidden">
-                        <div class="overflow-x-auto max-h-[380px] table-scroll">
-                            <table class="w-full text-sm text-left min-w-[520px]">
-                                <thead class="bg-rose-50 text-rose-800 border-b font-bold sticky top-0">
-                                    <tr>
-                                        <th class="p-2.5">นักเรียน / ชั้น</th>
-                                        <th class="p-2.5 text-center">คะแนนปัจจุบัน</th>
-                                        <th class="p-2.5">เป้าหมายซ่อมเพิ่ม</th>
-                                        <th class="p-2.5 text-center">สถานะสิทธิ์</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="riskTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div id="viewGatepass" class="space-y-3 hidden">
-                        <div class="overflow-x-auto max-h-[380px] table-scroll">
-                            <table class="w-full text-sm text-left min-w-[550px]">
-                                <thead class="bg-amber-50 text-amber-900 border-b font-bold sticky top-0">
-                                    <tr>
-                                        <th class="p-2.5">นักเรียน / ห้อง</th>
-                                        <th class="p-2.5">เวลาออก-กลับ</th>
-                                        <th class="p-2.5">วัตถุประสงค์</th>
-                                        <th class="p-2.5 text-center">สถานะ</th>
-                                        <th class="p-2.5">ผู้อนุมัติ</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="gatepassTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Executive Report -->
-            <section id="section-exec-report" class="affairs-card p-5 border-amber-300 space-y-4">
-                <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 bg-amber-100 text-amber-800 rounded-xl flex items-center justify-center"><i class="fa-solid fa-chart-pie"></i></div>
+                    <div id="deductFields" class="space-y-3">
                         <div>
-                            <h2 class="text-base font-extrabold text-amber-950">รายงานสถิติพฤติกรรมเชิงลึกสำหรับผู้บริหาร</h2>
-                            <p class="text-xs text-amber-700 font-medium">สรุปแนวโน้มความประพฤติและตัวชี้วัดคุณภาพผู้เรียน (ส่งออกเอกสารราชการ)</p>
+                            <label class="block font-bold text-slate-700 mb-1">ฐานความผิด</label>
+                            <select id="reasonSelect" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-medium focus:outline-none">
+                                <option value="หนีเรียน/ออกนอกสถานศึกษา" data-points="10">หนีเรียน/ออกนอกสถานศึกษา (-10 คะแนน)</option>
+                                <option value="มาสายเกินกำหนด" data-points="5">มาสายเกินกำหนด (-5 คะแนน)</option>
+                                <option value="แต่งกายผิดระเบียบ" data-points="5">แต่งกายผิดระเบียบ (-5 คะแนน)</option>
+                                <option value="ทะเลาะวิวาท" data-points="20">ทะเลาะวิวาท (-20 คะแนน)</option>
+                                <option value="ไม่เข้าแถวเคารพธงชาติ" data-points="5">ไม่เข้าแถวเคารพธงชาติ (-5 คะแนน)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">จำนวนคะแนนที่หัก (-Points)</label>
+                            <input type="number" id="deductPoints" value="10" min="1" max="50" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-rose-600">
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="window.exportReportExcel('exec')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs">
-                            <i class="fa-solid fa-file-excel"></i> ดาวน์โหลด Excel
+                    <div id="repairFields" class="space-y-3 hidden">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">รายการทำความดี</label>
+                            <select id="repairReasonSelect" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-medium focus:outline-none">
+                                <option value="สร้างชื่อเสียงให้กับโรงเรียน" data-points="20">สร้างชื่อเสียงให้กับโรงเรียน (+20 คะแนน)</option>
+                                <option value="เก็บของตกสูญหายนำส่งคืนเจ้าของ" data-points="10">เก็บของตกสูญหายนำส่งคืนเจ้าของ (+10 คะแนน)</option>
+                                <option value="ช่วยเหลือกิจกรรมสำคัญของโรงเรียน/ชุมชน" data-points="10">ช่วยเหลือกิจกรรมสำคัญของโรงเรียน/ชุมชน (+10 คะแนน)</option>
+                                <option value="บำเพ็ญประโยชน์ซ่อมเสริมคะแนน" data-points="15">บำเพ็ญประโยชน์ซ่อมเสริมคะแนน (+15 คะแนน)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">จำนวนคะแนนที่เพิ่มให้ (+Points)</label>
+                            <input type="number" id="addPoints" value="20" min="1" max="40" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-emerald-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">หมายเหตุ</label>
+                        <textarea id="noteInput" rows="2" placeholder="รายละเอียดเพิ่มเติม..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-medium"></textarea>
+                    </div>
+                    <button type="submit" id="btnSubmitForm" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl shadow transition text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-floppy-disk"></i> บันทึกตัดคะแนนและแจ้งเตือน
+                    </button>
+                </form>
+            </div>
+
+            <!-- แถบแท็บ 3 หมวด -->
+            <div class="col-span-2 affairs-card p-5 space-y-4">
+                <div class="flex flex-wrap justify-between items-center border-b gap-2 pb-1">
+                    <div class="flex flex-wrap gap-4 text-sm font-bold">
+                        <button type="button" id="tabHist" onclick="window.switchTableTab('hist')" class="tab-btn active pb-2 flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-list-check"></i> ประวัติหัก/เพิ่มคะแนน
                         </button>
-                        <button type="button" onclick="window.openOfficialReportModal('exec')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs">
-                            <i class="fa-solid fa-file-pdf"></i> พิมพ์ / บันทึก PDF ทางการ
+                        <button type="button" id="tabRisk" onclick="window.switchTableTab('risk')" class="tab-btn pb-2 flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> กลุ่มติดเงื่อนไข &lt; 80
+                        </button>
+                        <button type="button" id="tabGate" onclick="window.switchTableTab('gate')" class="tab-btn pb-2 flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-door-open text-amber-500"></i> รายงานขอออกนอกโรงเรียน
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.openPendingGatepassModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-door-open"></i> จัดการคำขอออกนอก รร.
+                        </button>
+                        <button type="button" onclick="window.exportActiveTabExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </button>
+                        <button type="button" onclick="window.exportActiveTabPdf()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-file-pdf"></i> PDF
                         </button>
                     </div>
                 </div>
 
-                <div id="execReportContentSource" class="space-y-4">
-                    <div class="grid grid-cols-4 gap-3">
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                            <p class="text-xs font-bold text-slate-500">เคสทำผิดสะสม</p>
-                            <h3 id="execTotalOffenseCount" class="text-xl font-extrabold text-slate-800 mt-0.5">0 ครั้ง</h3>
-                        </div>
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                            <p class="text-xs font-bold text-slate-500">คะแนนเฉลี่ยทั้ง รร.</p>
-                            <h3 id="execSchoolAvgScore" class="text-xl font-extrabold text-emerald-600 mt-0.5">100.0 / 100</h3>
-                        </div>
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                            <p class="text-xs font-bold text-slate-500">อัตราการซ่อม/ความดี</p>
-                            <h3 id="execRepairRate" class="text-xl font-extrabold text-sky-600 mt-0.5">0%</h3>
-                        </div>
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
-                            <p class="text-xs font-bold text-slate-500">ออกนอกสถานศึกษา</p>
-                            <h3 id="execGatepassTotal" class="text-xl font-extrabold text-purple-600 mt-0.5">0 ฉบับ</h3>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-4">
-                        <div class="col-span-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                            <h4 class="font-bold text-xs text-slate-700 mb-2">แนวโน้มพฤติกรรมรายเดือน</h4>
-                            <div class="h-48"><canvas id="execBehaviorTrendChart"></canvas></div>
-                        </div>
-                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
-                            <div>
-                                <h4 class="font-bold text-xs text-slate-700 mb-2">Top 3 ฐานความผิดสูงสุด</h4>
-                                <div id="top3OffensesList" class="text-center py-6 text-xs text-slate-400 font-medium">✨ ยังไม่มีประวัติการกระทำผิด</div>
-                            </div>
-                        </div>
+                <div id="viewHistory" class="space-y-3">
+                    <div class="overflow-x-auto max-h-[380px] table-scroll">
+                        <table class="w-full text-sm text-left min-w-[520px]">
+                            <thead class="bg-slate-50 text-slate-600 border-b font-bold sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">นักเรียน</th>
+                                    <th class="p-2.5">รายการ / กิจกรรม</th>
+                                    <th class="p-2.5 text-center">หัก/คืน</th>
+                                    <th class="p-2.5 text-center">คะแนนคงเหลือ</th>
+                                    <th class="p-2.5">เวลาบันทึก</th>
+                                </tr>
+                            </thead>
+                            <tbody id="disciplineTableBody" class="divide-y divide-slate-100 font-medium">
+                                <tr><td colspan="5" class="text-center py-6 text-slate-400">✨ ยังไม่มีประวัติบันทึกคะแนนความประพฤติ</td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-            </section>
 
-            <!-- 12 Standard Reports -->
-            <section id="section-12-reports" class="affairs-card p-5 space-y-4">
-                <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 bg-slate-800 text-white rounded-xl flex items-center justify-center"><i class="fa-solid fa-folder-open"></i></div>
+                <div id="viewRisk" class="space-y-3 hidden">
+                    <div class="overflow-x-auto max-h-[380px] table-scroll">
+                        <table class="w-full text-sm text-left min-w-[520px]">
+                            <thead class="bg-rose-50 text-rose-800 border-b font-bold sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">นักเรียน / ชั้น</th>
+                                    <th class="p-2.5 text-center">คะแนนปัจจุบัน</th>
+                                    <th class="p-2.5">เป้าหมายซ่อมเพิ่ม</th>
+                                    <th class="p-2.5 text-center">สถานะสิทธิ์</th>
+                                </tr>
+                            </thead>
+                            <tbody id="riskTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="viewGatepass" class="space-y-3 hidden">
+                    <div class="overflow-x-auto max-h-[380px] table-scroll">
+                        <table class="w-full text-sm text-left min-w-[550px]">
+                            <thead class="bg-amber-50 text-amber-900 border-b font-bold sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">นักเรียน / ห้อง</th>
+                                    <th class="p-2.5">เวลาออก-กลับ</th>
+                                    <th class="p-2.5">วัตถุประสงค์</th>
+                                    <th class="p-2.5 text-center">สถานะ</th>
+                                    <th class="p-2.5">ผู้อนุมัติ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gatepassTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Executive Report (แสดงผลในหน้าแอปทั้งบนมือถือและคอมพิวเตอร์) -->
+        <section id="section-exec-report" class="affairs-card p-3.5 md:p-5 border-amber-300 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2.5 border-b pb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 bg-amber-100 text-amber-800 rounded-xl flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie"></i></div>
+                    <div class="min-w-0">
+                        <h2 class="text-sm md:text-base font-extrabold text-amber-950 truncate">รายงานสถิติพฤติกรรมสำหรับผู้บริหาร</h2>
+                        <p class="text-xs text-amber-700 font-medium truncate">สรุปแนวโน้มความประพฤติและตัวชี้วัดคุณภาพผู้เรียน</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="window.exportReportExcel('exec')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 md:py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs">
+                        <i class="fa-solid fa-file-excel"></i> Excel
+                    </button>
+                    <button type="button" onclick="window.openOfficialReportModal('exec')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-1.5 md:py-2 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs">
+                        <i class="fa-solid fa-file-pdf"></i> PDF ทางการ
+                    </button>
+                </div>
+            </div>
+
+            <div id="execReportContentSource" class="space-y-4">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">เคสทำผิดสะสม</p>
+                        <h3 id="execTotalOffenseCount" class="text-lg md:text-xl font-extrabold text-slate-800 mt-0.5">0 ครั้ง</h3>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">คะแนนเฉลี่ยทั้ง รร.</p>
+                        <h3 id="execSchoolAvgScore" class="text-lg md:text-xl font-extrabold text-emerald-600 mt-0.5">100.0 / 100</h3>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">อัตราการซ่อม/ความดี</p>
+                        <h3 id="execRepairRate" class="text-lg md:text-xl font-extrabold text-sky-600 mt-0.5">0%</h3>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-500">ออกนอกสถานศึกษา</p>
+                        <h3 id="execGatepassTotal" class="text-lg md:text-xl font-extrabold text-purple-600 mt-0.5">0 ฉบับ</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4">
+                    <div class="lg:col-span-2 bg-slate-50 p-3.5 md:p-4 rounded-xl border border-slate-200">
+                        <h4 class="font-bold text-xs text-slate-700 mb-2">แนวโน้มพฤติกรรมรายหมวดหมู่</h4>
+                        <div class="h-44 md:h-48"><canvas id="execBehaviorTrendChart"></canvas></div>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 md:p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
                         <div>
-                            <h2 class="text-base font-extrabold text-slate-900">ศูนย์รวมรายงานมาตรฐาน สพฐ. และเอกสารราชการ (12 รายการ)</h2>
-                            <p class="text-xs text-slate-500 font-medium">เลือกหัวข้อที่ต้องการรายงาน สามารถดาวน์โหลดเป็นไฟล์ Excel (.xlsx) หรือพิมพ์เป็นเอกสาร PDF ทางการได้ทันที</p>
+                            <h4 class="font-bold text-xs text-slate-700 mb-2">Top 3 ฐานความผิดสูงสุด</h4>
+                            <div id="top3OffensesList" class="text-center py-4 text-xs text-slate-400 font-medium">✨ ยังไม่มีประวัติการกระทำผิด</div>
                         </div>
                     </div>
                 </div>
-                <div id="reports12GridSource" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-            </section>
-        </div>
+            </div>
+        </section>
+
+        <!-- 12 Standard Reports (แสดงผลในหน้าแอปทั้งบนมือถือและคอมพิวเตอร์) -->
+        <section id="section-12-reports" class="affairs-card p-3.5 md:p-5 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 bg-slate-800 text-white rounded-xl flex items-center justify-center shrink-0"><i class="fa-solid fa-folder-open"></i></div>
+                    <div>
+                        <h2 class="text-sm md:text-base font-extrabold text-slate-900">ศูนย์รวมรายงานมาตรฐาน สพฐ. และเอกสารราชการ (12 รายการ)</h2>
+                        <p class="text-xs text-slate-500 font-medium">ดาวน์โหลดเป็นไฟล์ Excel (.xlsx) หรือพิมพ์เป็นเอกสาร PDF ทางการได้ทันที</p>
+                    </div>
+                </div>
+            </div>
+            <div id="reports12GridSource" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4"></div>
+        </section>
+
     </main>
 
-    <!-- 3. FLOATING PILL BOTTOM NAVIGATION BAR (Mobile) -->
+    <!-- 3. FLOATING PILL BOTTOM NAVIGATION BAR (Mobile: แทนที่สถิติผู้บริหารด้วย สแกนใบหน้า + แจ้งเตือนที่ปุ่มขอออกนอก) -->
     <nav class="native-bottom-nav no-print">
         <button id="navAffHome" type="button" class="nav-item-btn active" onclick="window.switchAffairsTab('home')">
             <div class="nav-icon-box"><i class="fa-solid fa-house"></i></div>
@@ -767,13 +856,16 @@
             <span>ตัด/เพิ่มคะแนน</span>
         </button>
         <button id="navAffGate" type="button" class="nav-item-btn highlight-gate" onclick="window.openPendingGatepassModal()">
-            <div class="nav-icon-box"><i class="fa-solid fa-door-open"></i></div>
+            <div class="nav-icon-box">
+                <i class="fa-solid fa-door-open"></i>
+                <span id="pendingGatepassBadge" class="hidden absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center border-2 border-white shadow">0</span>
+            </div>
             <span class="font-bold text-amber-800">ขอออกนอก</span>
         </button>
-        <button id="navAffExec" type="button" class="nav-item-btn" onclick="window.openAffairsSheet('execReportDrawer')">
-            <div class="nav-icon-box"><i class="fa-solid fa-chart-pie"></i></div>
-            <span>สถิติผู้บริหาร</span>
-        </button>
+        <a id="navAffScan" href="ai-gate.html" onclick="if(window.openSmartPage){openSmartPage('ai-gate.html'); return false;}" class="nav-item-btn">
+            <div class="nav-icon-box"><i class="fa-solid fa-camera-retro"></i></div>
+            <span>สแกนใบหน้า</span>
+        </a>
     </nav>
 
     <!-- ================= MODAL คำขอออกนอกโรงเรียน (อนุมัติ / ไม่อนุมัติ / ออกบัตรเอง) ================= -->
@@ -935,59 +1027,6 @@
         </div>
     </div>
 
-    <div id="execReportDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('execReportDrawer')">
-        <div class="bottom-sheet-card" onclick="event.stopPropagation()">
-            <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
-            <div class="px-4 py-2.5 border-b border-slate-100 flex justify-between items-center shrink-0">
-                <h3 class="text-sm font-extrabold text-amber-950">📈 รายงานสถิติพฤติกรรมสำหรับผู้บริหาร</h3>
-                <button type="button" onclick="closeAffairsSheet('execReportDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
-            </div>
-            <div id="mobileExecSlot" class="p-3 space-y-3 drawer-scroll-content flex-1 text-xs">
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                        <p class="text-xs font-bold text-slate-500">เคสทำผิดรวม</p>
-                        <h3 id="mExecTotalOffenseCount" class="text-base font-extrabold text-slate-800">0 ครั้ง</h3>
-                    </div>
-                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                        <p class="text-xs font-bold text-slate-500">คะแนนเฉลี่ย รร.</p>
-                        <h3 id="mExecSchoolAvgScore" class="text-base font-extrabold text-emerald-600">100.0 / 100</h3>
-                    </div>
-                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                        <p class="text-xs font-bold text-slate-500">อัตราซ่อม/ความดี</p>
-                        <h3 id="mExecRepairRate" class="text-base font-extrabold text-sky-600">0%</h3>
-                    </div>
-                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                        <p class="text-xs font-bold text-slate-500">ขอออกนอก รร.</p>
-                        <h3 id="mExecGatepassTotal" class="text-base font-extrabold text-purple-600">0 ฉบับ</h3>
-                    </div>
-                </div>
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <h4 class="font-bold text-slate-700 mb-1.5">Top 3 ฐานความผิดสูงสุด</h4>
-                    <div id="mTop3OffensesList" class="text-slate-500">✨ ยังไม่มีประวัติการกระทำผิด</div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="window.exportReportExcel('exec')" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl cursor-pointer">
-                        <i class="fa-solid fa-file-excel mr-1"></i> ดาวน์โหลด Excel
-                    </button>
-                    <button type="button" onclick="window.openOfficialReportModal('exec')" class="bg-slate-800 text-white font-bold py-2.5 rounded-xl cursor-pointer">
-                        <i class="fa-solid fa-file-pdf mr-1"></i> รายงาน PDF ทางการ
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="reports12Drawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('reports12Drawer')">
-        <div class="bottom-sheet-card" onclick="event.stopPropagation()">
-            <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
-            <div class="px-4 py-2.5 border-b border-slate-100 flex justify-between items-center shrink-0">
-                <h3 class="text-sm font-extrabold text-slate-900">📑 ศูนย์รวมรายงานมาตรฐาน สพฐ. (12 รายการ)</h3>
-                <button type="button" onclick="closeAffairsSheet('reports12Drawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
-            </div>
-            <div id="mobileReports12List" class="p-3 space-y-2.5 drawer-scroll-content flex-1 text-xs"></div>
-        </div>
-    </div>
-
     <!-- OFF-CANVAS SLIDE-OVER DRAWER (รายละเอียดรายห้อง) -->
     <div id="roomDetailDrawer" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[10050] hidden transition-opacity" onclick="closeRoomDrawer()">
         <div class="fixed inset-y-0 right-0 max-w-full flex pl-6" onclick="event.stopPropagation()">
@@ -1110,10 +1149,42 @@
         let currentRoomStudentsCache = [];
         let execChartInstance = null;
         let inlineChartInstance = null;
+        let deferredInstallPrompt = null;
+
+        // ระบบรองรับการติดตั้งแอป (PWA Install Prompt)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.getElementById('pwaInstallBanner')?.classList.remove('hidden');
+            document.getElementById('btnInstallAppHeader')?.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            document.getElementById('pwaInstallBanner')?.classList.add('hidden');
+            document.getElementById('btnInstallAppHeader')?.classList.add('hidden');
+        });
+
+        window.triggerPwaInstall = async function() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    deferredInstallPrompt = null;
+                    document.getElementById('pwaInstallBanner')?.classList.add('hidden');
+                }
+                return;
+            }
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            if (isIOS) {
+                alert('วิธีติดตั้งแอปบน iPhone / iPad:\n1. แตะปุ่ม "แชร์" (รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่าง)\n2. เลื่อนลงแล้วเลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)');
+            } else {
+                alert('วิธีติดตั้งแอปลงหน้าจอหลัก:\n1. แตะปุ่มเมนูจุด 3 จุด (⋮) มุมขวาบนของเบราว์เซอร์\n2. เลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"');
+            }
+        };
 
         const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-        // ดึง UUID ของผู้ล็อกอินปัจจุบันอย่างปลอดภัย (ป้องกัน Error: invalid input syntax for type uuid)
         async function getSafeApproverUuid() {
             try {
                 if (db && db.auth) {
@@ -1192,11 +1263,9 @@
             return 'กำลังนอนพักรักษาตัว';
         }
 
-        // ฟังก์ชันอัปเดตสถานะคำขอออกนอกโรงเรียน (แก้ไข Bug UUID เรียบร้อย)
         window.updateGatepassStatus = async function(recordId, newStatus) {
             const approverUuid = await getSafeApproverUuid();
             const payload = { status: newStatus };
-            // ใส่ approved_by เฉพาะเมื่อมี UUID ที่ถูกต้อง ป้องกัน error invalid input syntax for type uuid
             if (approverUuid) {
                 payload.approved_by = approverUuid;
             }
@@ -1209,7 +1278,6 @@
                         .eq('id', recordId);
 
                     if (error) {
-                        // กรณีตารางไม่มีคอลัมน์ approved_by หรือติด constraint อื่น ให้ลองอัปเดตเฉพาะ status
                         const fallback = await db
                             .from('gate_pass_logs')
                             .update({ status: newStatus })
@@ -1354,8 +1422,8 @@
             Object.entries(btns).forEach(([key, btn]) => {
                 if (!btn) return;
                 btn.className = key === mode
-                    ? "py-1 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer text-center"
-                    : "py-1 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center";
+                    ? "py-1.5 px-2.5 rounded-lg bg-amber-600 text-white shadow-xs transition cursor-pointer text-center"
+                    : "py-1.5 px-2.5 rounded-lg text-slate-700 hover:text-slate-900 transition cursor-pointer text-center";
             });
 
             viewSummary.classList.add('hidden');
@@ -1653,7 +1721,7 @@
             const desktopGrid = document.getElementById('reports12GridSource');
             if (desktopGrid) {
                 desktopGrid.innerHTML = OBEC_12_REPORTS.map(r => `
-                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 hover:border-amber-400 transition flex flex-col justify-between space-y-3">
+                    <div class="bg-slate-50 p-3.5 md:p-4 rounded-2xl border border-slate-200 hover:border-amber-400 transition flex flex-col justify-between space-y-3">
                         <div>
                             <div class="flex items-center justify-between">
                                 <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">แบบรายงานที่ ${r.id}</span>
@@ -1668,27 +1736,6 @@
                             </button>
                             <button type="button" onclick="window.openOfficialReportModal(${r.id})" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2 px-2 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer">
                                 <i class="fa-solid fa-file-pdf"></i> PDF ทางการ
-                            </button>
-                        </div>
-                    </div>
-                `).join('');
-            }
-
-            const mobileList = document.getElementById('mobileReports12List');
-            if (mobileList) {
-                mobileList.innerHTML = OBEC_12_REPORTS.map(r => `
-                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-                        <div>
-                            <span class="bg-amber-100 text-amber-900 text-[11px] font-bold px-2 py-0.5 rounded">แบบรายงานที่ ${r.id}</span>
-                            <h4 class="font-bold text-xs text-slate-900 mt-1">${r.title}</h4>
-                            <p class="text-[11px] text-slate-500">${r.desc}</p>
-                        </div>
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <button type="button" onclick="window.exportReportExcel(${r.id})" class="bg-emerald-600 text-white text-xs font-bold py-1.5 rounded-lg cursor-pointer">
-                                <i class="fa-solid fa-file-excel mr-1"></i> Excel
-                            </button>
-                            <button type="button" onclick="window.openOfficialReportModal(${r.id})" class="bg-slate-800 text-white text-xs font-bold py-1.5 rounded-lg cursor-pointer">
-                                <i class="fa-solid fa-file-pdf mr-1"></i> PDF ทางการ
                             </button>
                         </div>
                     </div>
@@ -1831,6 +1878,7 @@
             if (tab === 'home') {
                 document.getElementById('navAffHome')?.classList.add('active');
                 window.switchCenterPanel('assembly');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             }
         };
 
@@ -2138,19 +2186,15 @@
 
             const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             setTxt('execTotalOffenseCount', `${offenses.length} ครั้ง`);
-            setTxt('mExecTotalOffenseCount', `${offenses.length} ครั้ง`);
 
             const totalScore = appData.students.reduce((sum, s) => sum + Number(s.behavior_score ?? 100), 0);
             const avgScore = appData.students.length > 0 ? (totalScore / appData.students.length).toFixed(1) : '100.0';
             setTxt('execSchoolAvgScore', `${avgScore} / 100`);
-            setTxt('mExecSchoolAvgScore', `${avgScore} / 100`);
 
             const repairPct = offenses.length > 0 ? Math.min(100, Math.round((repairs.length / offenses.length) * 100)) : 0;
             setTxt('execRepairRate', `${repairPct}%`);
-            setTxt('mExecRepairRate', `${repairPct}%`);
 
             setTxt('execGatepassTotal', `${appData.gatePassLogs.length} ฉบับ`);
-            setTxt('mExecGatepassTotal', `${appData.gatePassLogs.length} ฉบับ`);
 
             const countByReason = {};
             offenses.forEach(o => { countByReason[o.reason] = (countByReason[o.reason] || 0) + 1; });
@@ -2163,10 +2207,8 @@
                 </div>
             `).join('') : `<div class="text-slate-400">✨ ยังไม่มีประวัติการกระทำผิด</div>`;
 
-            ['top3OffensesList', 'mTop3OffensesList'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.innerHTML = top3Html;
-            });
+            const top3El = document.getElementById('top3OffensesList');
+            if (top3El) top3El.innerHTML = top3Html;
 
             const ctx = document.getElementById('execBehaviorTrendChart')?.getContext('2d');
             if (ctx && typeof Chart !== 'undefined') {
@@ -2204,7 +2246,7 @@
             if (!banner) {
                 banner = document.createElement('div');
                 banner.id = 'academicNoticeBanner';
-                banner.className = 'bg-indigo-900 text-white px-3 py-2 rounded-xl border border-indigo-400 shadow-sm flex items-center justify-between gap-2 text-xs sm:text-sm shrink-0';
+                banner.className = 'bg-indigo-900 text-white px-3 py-2 rounded-xl border border-indigo-400 shadow-sm flex items-center justify-between gap-2 text-xs sm:text-sm';
                 const kpiSection = document.getElementById('section-kpis');
                 if (kpiSection && kpiSection.parentNode) {
                     kpiSection.parentNode.insertBefore(banner, kpiSection);
@@ -2367,7 +2409,6 @@
                 }
             });
 
-            // บันทึกออกบัตรขออนุญาตออกนอกโรงเรียนเอง (ป้องกัน Error UUID)
             document.getElementById('gatepassForm')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 if (!selectedStudentForGatepass) return;
