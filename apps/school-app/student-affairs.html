@@ -313,8 +313,8 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <!-- ปุ่มแจ้งเตือนคำขอออกนอกโรงเรียน (แสดงตัวเลขคิวรออนุมัติ) -->
-                    <button type="button" onclick="window.openAffairsSheet('pendingGatepassDrawer')" title="รายการคำขอออกนอกโรงเรียนรออนุมัติ" class="relative w-9 h-9 md:w-10 md:h-10 bg-amber-900/80 hover:bg-amber-800 text-amber-200 border border-amber-500/50 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95 cursor-pointer">
+                    <!-- ปุ่มกระดิ่งแจ้งเตือนคำขอออกนอกโรงเรียน (เปิดป๊อปอัปเมื่อคลิก) -->
+                    <button type="button" onclick="window.openPendingGatepassModal()" title="รายการคำขอออกนอกโรงเรียนรออนุมัติ" class="relative w-9 h-9 md:w-10 md:h-10 bg-amber-900/80 hover:bg-amber-800 text-amber-200 border border-amber-500/50 rounded-xl font-bold transition shadow-sm flex items-center justify-center active:scale-95 cursor-pointer">
                         <i class="fa-solid fa-bell text-sm md:text-base"></i>
                         <span id="headerPendingGateBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold items-center justify-center shadow border border-white animate-bounce">0</span>
                     </button>
@@ -349,30 +349,6 @@
 
     <!-- 2. MAIN CONTENT AREA -->
     <main class="max-w-7xl mx-auto w-full flex-1 flex flex-col justify-between gap-2.5 my-2 min-h-0 no-print">
-
-        <!-- กล่องแจ้งเตือนด่วน: คำขอออกนอกบริเวณโรงเรียนรออนุมัติ (แสดงอัตโนมัติเมื่อมีคำขอใหม่จากนักเรียน) -->
-        <section id="pendingGatepassAlertBox" class="hidden bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-2 border-orange-400 rounded-2xl p-3 shadow-md shrink-0 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center text-base shrink-0 shadow-xs">
-                        <i class="fa-solid fa-bell fa-shake"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm sm:text-base font-extrabold text-orange-950">คำขออนุญาตออกนอกโรงเรียนรออนุมัติ</h3>
-                            <span id="pendingGatepassAlertCount" class="bg-rose-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full">0 รายการ</span>
-                        </div>
-                        <p class="text-xs text-orange-800">ตรวจสอบเหตุผลและกดอนุมัติเพื่อออกบัตรผ่านประตู QR Code ให้นักเรียน</p>
-                    </div>
-                </div>
-                <button type="button" onclick="window.openAffairsSheet('pendingGatepassDrawer')" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-xs cursor-pointer">
-                    เปิดดูทั้งหมด
-                </button>
-            </div>
-
-            <!-- รายการการ์ดคำขอรออนุมัติแบบด่วน -->
-            <div id="pendingGatepassQuickList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
-        </section>
 
         <!-- KPI CARDS 4 ช่อง -->
         <section id="section-kpis" class="affairs-card p-2.5 shrink-0">
@@ -422,7 +398,6 @@
                         </button>
                     </div>
 
-                    <!-- ปุ่มส่งออก Excel / PDF ประจำวัน -->
                     <div class="hidden sm:flex items-center gap-1">
                         <button type="button" onclick="window.exportReportExcel(4)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer shadow-xs">
                             <i class="fa-solid fa-file-excel"></i> Excel
@@ -791,18 +766,54 @@
             <div class="nav-icon-box"><i class="fa-solid fa-clipboard-user"></i></div>
             <span>ตัด/เพิ่มคะแนน</span>
         </button>
-        <button id="navAffGate" type="button" class="nav-item-btn highlight-gate relative" onclick="window.openAffairsSheet('pendingGatepassDrawer')">
+        <button id="navAffGate" type="button" class="nav-item-btn highlight-gate relative" onclick="window.openPendingGatepassModal()">
             <div class="nav-icon-box relative">
                 <i class="fa-solid fa-door-open"></i>
                 <span id="mobileNavPendingBadge" class="hidden absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold items-center justify-center shadow border border-white">0</span>
             </div>
-            <span class="font-bold text-amber-800">รออนุมัติ</span>
+            <span class="font-bold text-amber-800">ขอออกนอก รร.</span>
         </button>
         <button id="navAffExec" type="button" class="nav-item-btn" onclick="window.openAffairsSheet('execReportDrawer')">
             <div class="nav-icon-box"><i class="fa-solid fa-chart-pie"></i></div>
             <span>สถิติผู้บริหาร</span>
         </button>
     </nav>
+
+    <!-- ================= POPUP MODAL: คำขออนุญาตออกนอกโรงเรียน (เด้งขึ้นอัตโนมัติ & ปิดหายไปเมื่ออนุมัติครบ) ================= -->
+    <div id="pendingGatepassPopupModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-[10075] p-3 sm:p-5 no-print" onclick="window.closePendingGatepassModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border-2 border-orange-400 overflow-hidden flex flex-col max-h-[88vh]" onclick="event.stopPropagation()">
+            <!-- หัวป๊อปอัป -->
+            <div class="bg-gradient-to-r from-orange-600 via-amber-600 to-orange-600 text-white px-5 py-3.5 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-base">
+                        <i class="fa-solid fa-bell fa-shake"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-sm sm:text-base leading-tight">คำขอออกนอกโรงเรียน</h3>
+                        <p id="popupPendingSubtitle" class="text-xs text-orange-100">ตรวจสอบและกดอนุมัติเพื่อออกบัตรผ่าน QR Code</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.closePendingGatepassModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <!-- รายการคำขอรออนุมัติ -->
+            <div id="pendingGatepassPopupBody" class="p-4 overflow-y-auto space-y-3 flex-1 bg-slate-50">
+                <div class="p-6 text-center text-slate-500 font-medium bg-white rounded-2xl border border-slate-200">
+                    ✨ ขณะนี้ไม่มีคำขอออกนอกโรงเรียนที่รออนุมัติ
+                </div>
+            </div>
+
+            <!-- ท้ายป๊อปอัป -->
+            <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="window.closePendingGatepassModal(); window.openGatepassModalUI();" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">
+                    + ออกบัตรอนุญาตเอง
+                </button>
+                <button type="button" onclick="window.closePendingGatepassModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ================= MODAL พรีวิวและพิมพ์เอกสารราชการ PDF / EXCEL ================= -->
     <div id="officialReportPreviewModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs hidden items-center justify-center z-[10080] p-3 sm:p-6 no-print" onclick="window.closeOfficialReportModal()">
@@ -835,30 +846,6 @@
     <div id="officialPrintContainer"></div>
 
     <!-- ================= BOTTOM SHEET DRAWERS ================= -->
-
-    <!-- Drawer ใหม่: คิวคำขอออกนอกโรงเรียนรออนุมัติ (อนุมัติ / ไม่อนุมัติ ได้ทันทีทั้งมือถือและคอมพิวเตอร์) -->
-    <div id="pendingGatepassDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('pendingGatepassDrawer')">
-        <div class="bottom-sheet-card" onclick="event.stopPropagation()">
-            <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
-            <div class="px-4 py-2.5 border-b border-slate-100 flex justify-between items-center shrink-0">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 bg-orange-100 text-orange-700 rounded-xl flex items-center justify-center text-sm"><i class="fa-solid fa-door-open"></i></div>
-                    <div>
-                        <h3 class="text-sm font-extrabold text-slate-900">อนุมัติคำขอออกนอกโรงเรียน</h3>
-                        <p class="text-xs text-slate-600">รายการที่นักเรียนส่งคำขอเข้ามาวันนี้</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="closeAffairsSheet('pendingGatepassDrawer'); window.openGatepassModalUI();" class="bg-amber-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">+ ออกบัตรเอง</button>
-                    <button type="button" onclick="closeAffairsSheet('pendingGatepassDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
-                </div>
-            </div>
-            <div id="pendingGatepassDrawerList" class="p-3.5 drawer-scroll-content flex-1 space-y-2.5 text-sm">
-                <div class="p-6 text-center text-slate-500 font-medium">✨ ขณะนี้ไม่มีคำขอออกนอกโรงเรียนที่รออนุมัติ</div>
-            </div>
-        </div>
-    </div>
-
     <div id="behaviorFormDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('behaviorFormDrawer')">
         <div class="bottom-sheet-card" onclick="event.stopPropagation()">
             <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
@@ -1214,16 +1201,25 @@
             return 'กำลังนอนพักรักษาตัว';
         }
 
-        // ระบบอนุมัติ / ไม่อนุมัติ คำขอออกนอกโรงเรียนจากนักเรียน
+        // เปิด / ปิด ป๊อปอัปคำขอออกนอกโรงเรียน
+        window.openPendingGatepassModal = function() {
+            const modal = document.getElementById('pendingGatepassPopupModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closePendingGatepassModal = function() {
+            const modal = document.getElementById('pendingGatepassPopupModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        // ระบบอนุมัติ / ไม่อนุมัติ (กดแล้วหายไปทันที)
         window.processGatepassDecision = async function(passId, decision) {
             if (!passId) return;
             const isApprove = decision === 'approved';
-            const confirmMsg = isApprove
-                ? 'ยืนยันการอนุมัติให้นักเรียนออกนอกบริเวณโรงเรียนใช่หรือไม่?\n(ระบบจะสร้างบัตรผ่านประตู QR Code ให้นักเรียนทันที)'
-                : 'ยืนยันการไม่อนุมัติคำขอออกนอกโรงเรียนรายการนี้ใช่หรือไม่?';
-
-            if (!confirm(confirmMsg)) return;
-
             const newStatus = isApprove ? 'approved' : 'rejected';
             const approverName = 'ครูฝ่ายปกครอง / ครูเวรประจำวัน';
 
@@ -1244,6 +1240,12 @@
                 }
 
                 await window.reloadAffairsData();
+
+                // หากอนุมัติครบทุกรายการแล้ว ปิดป๊อปอัปหายไปทันที
+                if (window.BCW_APP_DATA.pendingGatePassLogs.length === 0) {
+                    window.closePendingGatepassModal();
+                }
+
                 if (isApprove) {
                     window.switchTableTab('gate');
                 }
@@ -1252,12 +1254,12 @@
             }
         };
 
-        // แสดงผลแถบแจ้งเตือนคิวคำขอรออนุมัติ (Pending)
-        function renderPendingGatepassNotifications() {
+        // อัปเดตเนื้อหาในป๊อปอัปและตัวเลขแจ้งเตือนบนกระดิ่ง
+        function renderPendingGatepassNotifications(shouldAutoOpenPopup = false) {
             const pendingList = window.BCW_APP_DATA.pendingGatePassLogs || [];
             const count = pendingList.length;
 
-            // อัปเดตตัวเลขแจ้งเตือนที่กระดิ่งหัวเว็บ และเมนูมือถือด้านล่าง
+            // อัปเดตตัวเลขสีแดงที่กระดิ่งหัวเว็บ และปุ่มเมนูมือถือ
             ['headerPendingGateBadge', 'mobileNavPendingBadge'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -1271,56 +1273,62 @@
                 }
             });
 
-            const alertBox = document.getElementById('pendingGatepassAlertBox');
-            const alertCountEl = document.getElementById('pendingGatepassAlertCount');
-            const quickListEl = document.getElementById('pendingGatepassQuickList');
-            const drawerListEl = document.getElementById('pendingGatepassDrawerList');
+            const subtitleEl = document.getElementById('popupPendingSubtitle');
+            const popupBodyEl = document.getElementById('pendingGatepassPopupBody');
 
             if (count === 0) {
-                if (alertBox) alertBox.classList.add('hidden');
-                if (drawerListEl) {
-                    drawerListEl.innerHTML = `<div class="p-6 text-center text-slate-500 font-medium bg-slate-50 rounded-2xl border border-slate-200">✨ ขณะนี้ไม่มีคำขอออกนอกโรงเรียนที่รออนุมัติ</div>`;
+                if (subtitleEl) subtitleEl.innerText = 'ไม่มีรายการรออนุมัติในขณะนี้';
+                if (popupBodyEl) {
+                    popupBodyEl.innerHTML = `<div class="p-6 text-center text-slate-500 font-medium bg-white rounded-2xl border border-slate-200">✨ ขณะนี้ไม่มีคำขอออกนอกโรงเรียนที่รออนุมัติ</div>`;
                 }
                 return;
             }
 
-            if (alertBox) alertBox.classList.remove('hidden');
-            if (alertCountEl) alertCountEl.innerText = `${count} รายการ`;
+            if (subtitleEl) subtitleEl.innerText = `มีคำขอรออนุมัติทั้งหมด ${count} รายการ`;
 
-            const cardsHtml = pendingList.map(gp => {
-                const st = window.BCW_APP_DATA.students.find(s => getStuCode(s) === String(gp.student_id));
-                const stName = gp.student_name || (st ? getStuFullName(st) : `รหัส ${gp.student_id}`);
-                const stRoom = gp.classroom || st?.classroom || '-';
-                const timeReq = gp.created_at
-                    ? new Date(gp.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + ' น.'
-                    : 'เมื่อสักครู่';
+            if (popupBodyEl) {
+                popupBodyEl.innerHTML = pendingList.map(gp => {
+                    const st = window.BCW_APP_DATA.students.find(s => getStuCode(s) === String(gp.student_id));
+                    const stName = gp.student_name || (st ? getStuFullName(st) : `รหัส ${gp.student_id}`);
+                    const stRoom = gp.classroom || st?.classroom || '-';
+                    const timeReq = gp.created_at
+                        ? new Date(gp.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + ' น.'
+                        : 'เมื่อสักครู่';
 
-                return `
-                    <div class="bg-white border border-orange-300 rounded-xl p-3 shadow-xs flex flex-col justify-between gap-2">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="font-extrabold text-sm text-slate-900 truncate">${stName} <span class="text-xs font-bold text-indigo-700">(${stRoom})</span></div>
-                                <div class="text-xs text-slate-700 mt-0.5 font-medium">เหตุผล: <strong class="text-slate-900">${gp.reason || '-'}</strong></div>
-                                <div class="text-xs text-amber-800 font-bold mt-0.5">
-                                    <i class="fa-regular fa-clock mr-1"></i>ออก ${gp.exit_time || '-'} - กลับ ${gp.return_time || 'ยังไม่ระบุ'}
+                    return `
+                        <div class="bg-white border-2 border-orange-300 rounded-2xl p-3.5 shadow-xs space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-extrabold text-base text-slate-900">${stName}</div>
+                                    <div class="text-xs font-bold text-indigo-700">รหัส ${gp.student_id} • ชั้น ${stRoom}</div>
+                                </div>
+                                <span class="text-[11px] bg-orange-100 text-orange-800 font-extrabold px-2.5 py-0.5 rounded-full shrink-0">ส่งเมื่อ ${timeReq}</span>
+                            </div>
+
+                            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 text-xs space-y-1">
+                                <div class="text-slate-700">เหตุผล: <strong class="text-slate-950 text-sm">${gp.reason || '-'}</strong></div>
+                                <div class="text-amber-900 font-bold">
+                                    <i class="fa-regular fa-clock mr-1"></i>เวลาออก ${gp.exit_time || '-'} น. — เวลากลับ ${gp.return_time || 'ยังไม่ระบุ'}
                                 </div>
                             </div>
-                            <span class="text-[11px] bg-orange-100 text-orange-800 font-bold px-2 py-0.5 rounded-md shrink-0">ส่ง ${timeReq}</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
-                            <button type="button" onclick="window.processGatepassDecision('${gp.id}', 'approved')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2 rounded-lg shadow-2xs transition cursor-pointer flex items-center justify-center gap-1">
-                                <i class="fa-solid fa-circle-check"></i> อนุมัติ
-                            </button>
-                            <button type="button" onclick="window.processGatepassDecision('${gp.id}', 'rejected')" class="bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-extrabold text-xs py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1">
-                                <i class="fa-solid fa-circle-xmark"></i> ไม่อนุมัติ
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
 
-            if (quickListEl) quickListEl.innerHTML = cardsHtml;
-            if (drawerListEl) drawerListEl.innerHTML = cardsHtml;
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <button type="button" onclick="window.processGatepassDecision('${gp.id}', 'approved')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-circle-check"></i> อนุมัติ
+                                </button>
+                                <button type="button" onclick="window.processGatepassDecision('${gp.id}', 'rejected')" class="bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-circle-xmark"></i> ไม่อนุมัติ
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // เด้งป๊อปอัปขึ้นมาอัตโนมัติเมื่อมีคำขอใหม่เข้า
+            if (shouldAutoOpenPopup) {
+                window.openPendingGatepassModal();
+            }
         }
 
         // 1. สลับแท็บตารางฝั่งขวา
@@ -2247,7 +2255,7 @@
             `;
         }
 
-        function updateAllUI() {
+        function updateAllUI(shouldAutoOpenPopup = false) {
             const appData = window.BCW_APP_DATA;
             const riskStudents = appData.students.filter(s => Number(s.behavior_score ?? 100) < 80);
             document.getElementById('kpiRiskCount').innerText = `${riskStudents.length} คน`;
@@ -2259,7 +2267,7 @@
             const truantCases = appData.attendanceLogs.filter(a => ['absent', 'truant'].includes(normalizeAttendanceStatus(a.status)));
             document.getElementById('kpiTruancyCount').innerText = `${truantCases.length} เคส`;
 
-            renderPendingGatepassNotifications();
+            renderPendingGatepassNotifications(shouldAutoOpenPopup);
             renderAcademicNoticeBanner();
             renderAssemblyReport();
             renderDisciplineTable();
@@ -2304,7 +2312,7 @@
             } catch (err) { console.warn('Sync discipline error:', err); }
 
             window.BCW_APP_DATA.behaviorLogs.unshift(logRecord);
-            updateAllUI();
+            updateAllUI(false);
             if (onSuccess) onSuccess();
             alert(`✅ บันทึกข้อมูลเรียบร้อย! คะแนนคงเหลือของ ${logRecord.student_name} คือ ${newScore} คะแนน`);
         }
@@ -2427,7 +2435,7 @@
         window.reloadAffairsData = async function() {
             if (!db) {
                 console.warn('Supabase client not found.');
-                updateAllUI();
+                updateAllUI(false);
                 return;
             }
             try {
@@ -2450,6 +2458,8 @@
                 window.BCW_APP_DATA.students = mergedStudents;
                 if (behRes.data) window.BCW_APP_DATA.behaviorLogs = behRes.data;
 
+                let shouldAutoOpenPopup = false;
+
                 if (gpRes.data) {
                     const todayGatePasses = gpRes.data.filter(g => {
                         if (!g.created_at) return true;
@@ -2461,11 +2471,13 @@
                     const pendingList = todayGatePasses.filter(g => String(g.status || '').toLowerCase() === 'pending');
                     const approvedList = todayGatePasses.filter(g => ['approved', 'out', 'อนุมัติแล้ว'].includes(String(g.status || '').toLowerCase()));
 
-                    // เล่นเสียงเตือนเมื่อมีคำขอใหม่เพิ่มเข้ามา
+                    // เด้งป๊อปอัปและส่งเสียงเตือนเมื่อมีคำขอใหม่เข้า (หรือเปิดเว็บครั้งแรกแล้วมีคำขอค้างอยู่)
                     const hasNewPending = pendingList.some(p => !lastKnownPendingIds.has(String(p.id)));
-                    if (!isInitialGatepassSync && hasNewPending) {
-                        playGatepassAlertSound();
+                    if (pendingList.length > 0 && (isInitialGatepassSync || hasNewPending)) {
+                        shouldAutoOpenPopup = true;
+                        if (!isInitialGatepassSync) playGatepassAlertSound();
                     }
+
                     lastKnownPendingIds = new Set(pendingList.map(p => String(p.id)));
                     isInitialGatepassSync = false;
 
@@ -2490,10 +2502,10 @@
                     window.BCW_APP_DATA.academicNotices = notifRes.data.filter(n => !n.is_read);
                 }
 
-                updateAllUI();
+                updateAllUI(shouldAutoOpenPopup);
             } catch (err) {
                 console.warn('Supabase sync notice:', err.message);
-                updateAllUI();
+                updateAllUI(false);
             }
         };
 
@@ -2524,7 +2536,7 @@
                     .subscribe();
             }
 
-            // ระบบซิงก์สำรองทุก 10 วินาที (ป้องกันกรณี Realtime ถูกบล็อกบนเครือข่ายมือถือ)
+            // ระบบซิงก์สำรองทุก 10 วินาที
             setInterval(() => {
                 window.reloadAffairsData();
             }, 10000);
