@@ -1077,7 +1077,7 @@
         if (activeBtn) activeBtn.classList.add('active');
     }
 
-    window.switchStudentTab = function(tab) {
+window.switchStudentTab = function(tab) {
         if (tab === 'home') {
             closeAllDrawers();
             setActiveBottomNav('navHome');
@@ -1085,6 +1085,9 @@
         } else if (tab === 'alert') {
             openDrawerById('notificationDrawerBackdrop');
             setActiveBottomNav('navAlert');
+            if (typeof window.markAllStudentAlertsAsRead === 'function') {
+                window.markAllStudentAlertsAsRead();
+            }
         } else if (tab === 'study') {
             openDrawerById('scheduleDrawerBackdrop');
             setActiveBottomNav('navStudy');
@@ -2232,22 +2235,143 @@ async function renderBehaviorScoreAndHistory(studentId) {
         } catch (e) {}
     }
 
-    async function renderAnnouncements(client) {
-        if (!client) return;
+let STUDENT_ANNOUNCEMENTS_CACHE = [];
+    let STUDENT_TODAY_BEHAVIOR_ALERTS = [];
+
+    function getStudentReadAlertKey() {
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+        return `bcw_student_read_alerts_${CURRENT_STUDENT_ID || 'guest'}_${todayStr}`;
+    }
+
+    function getStudentReadAlertSet() {
         try {
-            const { data: notis } = await client.from('announcements').select('*').order('created_at', { ascending: false }).limit(5);
-            const notiListEl = document.getElementById('notificationList');
-            if (notis && notis.length > 0 && notiListEl) {
+            const raw = localStorage.getItem(getStudentReadAlertKey());
+            return new Set(raw ? JSON.parse(raw) : []);
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    window.updateStudentHomeAppBadge = async function(unreadCount, latestTitle = '') {
+        const count = Math.max(0, Number(unreadCount) || 0);
+        const navBadge = document.getElementById('navAlertBadge');
+        if (navBadge) {
+            if (count > 0) {
+                navBadge.textContent = count > 99 ? '99+' : count;
+                navBadge.style.display = 'inline-flex';
+                navBadge.classList.remove('hidden');
+            } else {
+                navBadge.style.display = 'none';
+                navBadge.classList.add('hidden');
+            }
+        }
+
+        try {
+            if ('setAppBadge' in navigator) {
+                if (count > 0) await navigator.setAppBadge(count);
+                else await navigator.clearAppBadge();
+            }
+            if ('serviceWorker' in navigator) {
+                const reg = await navigator.serviceWorker.ready;
+                if (reg && reg.active) {
+                    reg.active.postMessage({
+                        type: 'SYNC_BADGE_AND_NOTIFY',
+                        count: count,
+                        title: latestTitle || `มีการแจ้งเตือนใหม่ ${count} รายการ`
+                    });
+                }
+            }
+        } catch (e) {}
+    };
+
+    window.syncStudentCombinedUnreadBadge = function() {
+        const readSet = getStudentReadAlertSet();
+        const combined = [
+            ...STUDENT_TODAY_BEHAVIOR_ALERTS,
+            ...STUDENT_ANNOUNCEMENTS_CACHE
+        ];
+
+        const unreadItems = combined.filter(item => !readSet.has(String(item.id)));
+        const latestTitle = unreadItems.length > 0 ? unreadItems[0].title : '';
+        window.updateStudentHomeAppBadge(unreadItems.length, latestTitle);
+
+        // อัปเดตรายการในหน้าต่าง "แจ้งเตือน" ให้แสดงทั้งแจ้งเตือนพฤติกรรมวันนี้และประกาศโรงเรียน
+        const notiListEl = document.getElementById('notificationList');
+        if (notiListEl) {
+            if (combined.length === 0) {
+                notiListEl.className = "p-4 bg-amber-50/70 border border-amber-200 rounded-2xl text-center text-slate-700";
+                notiListEl.innerHTML = "ยังไม่มีข้อความแจ้งเตือนใหม่ในวันนี้";
+            } else {
                 notiListEl.className = "space-y-2 text-left";
-                notiListEl.innerHTML = notis.map(n => `
-                    <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                        <div class="text-sm font-bold text-amber-950">${n.title || 'ประกาศจากโรงเรียน'}</div>
-                        <div class="text-xs text-slate-700 mt-0.5">${n.content || n.message || '-'}</div>
-                        <div class="text-xs text-slate-500 mt-1">${n.created_at ? new Date(n.created_at).toLocaleDateString('th-TH') : ''}</div>
+                notiListEl.innerHTML = combined.map(item => `
+                    <div class="p-3 ${item.bgClass || 'bg-amber-50 border-amber-200'} border rounded-xl">
+                        <div class="text-sm font-bold ${item.titleClass || 'text-amber-950'}">${item.title}</div>
+                        <div class="text-xs text-slate-700 mt-0.5">${item.message}</div>
+                        <div class="text-xs text-slate-500 mt-1">${item.dateText || ''}</div>
                     </div>
                 `).join('');
             }
+        }
+    };
+
+    window.markAllStudentAlertsAsRead = function() {
+        const readSet = getStudentReadAlertSet();
+        [...STUDENT_TODAY_BEHAVIOR_ALERTS, ...STUDENT_ANNOUNCEMENTS_CACHE].forEach(item => {
+            readSet.add(String(item.id));
+        });
+        try {
+            localStorage.setItem(getStudentReadAlertKey(), JSON.stringify(Array.from(readSet)));
         } catch (e) {}
+        window.updateStudentHomeAppBadge(0);
+    };
+
+    async function renderAnnouncements(client) {
+        if (!client) return;
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+
+        try {
+            // 1. ดึงประกาศจากโรงเรียน
+            const { data: notis } = await client.from('announcements').select('*').order('created_at', { ascending: false }).limit(5);
+            STUDENT_ANNOUNCEMENTS_CACHE = (notis || []).map((n, idx) => ({
+                id: `ann_${n.id || idx}`,
+                title: `📢 ${n.title || 'ประกาศจากโรงเรียน'}`,
+                message: n.content || n.message || '-',
+                dateText: n.created_at ? new Date(n.created_at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }) : '',
+                bgClass: 'bg-amber-50 border-amber-200',
+                titleClass: 'text-amber-950'
+            }));
+
+            // 2. ดึงรายการพฤติกรรมของวันนี้ (ตัด/เพิ่มคะแนน) มารวมเป็นแจ้งเตือนของนักเรียน
+            if (CURRENT_STUDENT_ID) {
+                const { data: behLogs } = await client.from('behavior_logs').select('*').eq('student_id', String(CURRENT_STUDENT_ID).trim());
+                const todayBehs = (behLogs || []).filter(l => {
+                    if (l.date && String(l.date).startsWith(todayStr)) return true;
+                    if (l.created_at) {
+                        return new Date(l.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) === todayStr;
+                    }
+                    return false;
+                });
+
+                STUDENT_TODAY_BEHAVIOR_ALERTS = todayBehs.map((item, idx) => {
+                    const rawPts = Number(item.points ?? item.score ?? 0);
+                    const isAdd = item.type === 'add' || item.type === 'merit' || rawPts > 0;
+                    const pts = Math.abs(rawPts);
+                    const reason = item.reason || item.behavior_name || item.action || item.note || 'บันทึกพฤติกรรม';
+                    return {
+                        id: `stu_beh_${item.id || idx}_${item.created_at || todayStr}`,
+                        title: `${isAdd ? '🌟 บันทึกความดี (+' + pts + ' คะแนน)' : '⚠️ แจ้งเตือนตัดคะแนนความประพฤติ (-' + pts + ' คะแนน)'}`,
+                        message: `${reason}${item.recorder_name ? ` (บันทึกโดย: ${item.recorder_name})` : ''}`,
+                        dateText: 'วันนี้',
+                        bgClass: isAdd ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200',
+                        titleClass: isAdd ? 'text-emerald-950' : 'text-rose-950'
+                    };
+                });
+            }
+
+            window.syncStudentCombinedUnreadBadge();
+        } catch (e) {
+            console.warn('Student alerts sync warning:', e);
+        }
     }
 
     function handleLogout() {
