@@ -38,28 +38,96 @@
             }
         };
 
-        (function setupDynamicManifest() {
-            try {
-                const baseUrl = new URL('../../', window.location.href).href;
-                const iconUrl = new URL('../../assets/images/logo_bcw.png', window.location.href).href;
-                const manifest = {
-                    name: "ระบบกิจการนักเรียน - โรงเรียนบัวเชดวิทยา (BCW)",
-                    short_name: "BCW กิจการฯ",
-                    start_url: window.location.href,
-                    scope: baseUrl,
-                    display: "standalone",
-                    orientation: "portrait",
-                    background_color: "#f1f5f9",
-                    theme_color: "#421a04",
-                    icons: [
-                        { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
-                        { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-                    ]
-                };
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                document.getElementById('pwaManifestLink')?.setAttribute('href', URL.createObjectURL(blob));
-            } catch (e) {}
+<script>
+        (function setupStandardBcwPwa() {
+            function createBcwStandardIcon(size) {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                // พื้นหลังสีขาวสะอาด (ป้องกันขอบดำบน Android Splash Screen)
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, size, size);
+
+                const cx = size / 2;
+                const cy = size * 0.46;
+                const radius = size * 0.36;
+
+                // วงแหวนสีทองมาตรฐานเดียวกับ BCW ผู้ปกครอง / นักเรียน / Smart Hub
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.lineWidth = size * 0.024;
+                ctx.strokeStyle = '#d97706';
+                ctx.stroke();
+
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => {
+                        const logoSize = size * 0.56;
+                        ctx.drawImage(img, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
+
+                        // ป้ายแถบ "กิจการนักเรียน" ด้านล่าง
+                        const pillW = size * 0.54;
+                        const pillH = size * 0.115;
+                        const pillX = cx - pillW / 2;
+                        const pillY = size * 0.77;
+                        const r = pillH / 2;
+
+                        ctx.fillStyle = '#b45309';
+                        ctx.beginPath();
+                        ctx.roundRect(pillX, pillY, pillW, pillH, r);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = `bold ${Math.round(size * 0.058)}px Prompt, Sarabun, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('กิจการนักเรียน', cx, pillY + pillH / 2 + 1);
+
+                        resolve(canvas.toDataURL('image/png'));
+                    };
+                    img.onerror = () => resolve(new URL('../../assets/images/logo_bcw.png', window.location.href).href);
+                    img.src = new URL('../../assets/images/logo_bcw.png', window.location.href).href;
+                });
+            }
+
+            async function initManifest() {
+                try {
+                    const baseUrl = new URL('../../', window.location.href).href;
+                    const icon192 = await createBcwStandardIcon(192);
+                    const icon512 = await createBcwStandardIcon(512);
+
+                    // อัปเดต Apple Touch Icon ให้เป็นแบบมาตรฐานด้วย
+                    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icon512);
+
+                    const manifest = {
+                        id: "bcw-student-affairs-app",
+                        name: "BCW กิจการนักเรียน - โรงเรียนบัวเชดวิทยา",
+                        short_name: "BCW กิจการฯ",
+                        description: "ระบบบริหารงานกิจการนักเรียนและฝ่ายปกครอง โรงเรียนบัวเชดวิทยา",
+                        start_url: window.location.href,
+                        scope: baseUrl,
+                        display: "standalone",
+                        orientation: "portrait",
+                        background_color: "#421a04",
+                        theme_color: "#421a04",
+                        icons: [
+                            { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+                            { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" },
+                            { src: icon512, sizes: "512x512", type: "image/png", purpose: "maskable" }
+                        ]
+                    };
+
+                    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    document.getElementById('pwaManifestLink')?.setAttribute('href', URL.createObjectURL(blob));
+                } catch (e) {}
+            }
+
+            initManifest();
         })();
+    </script>
 
         window.handleLogout = async function() {
             try {
@@ -360,7 +428,27 @@
     <script src="../../core/bcw-page-transition.js?v=1"></script>
 </head>
 <body class="affairs-app-body p-0 lg:px-5 lg:pb-6 relative">
+    <!-- SPLASH SCREEN มาตรฐานตอนเปิดแอปครั้งแรก -->
+    <div id="bcwAppSplashScreen" class="fixed inset-0 z-[99999] bg-gradient-to-b from-[#421a04] via-[#5c2406] to-[#2e1203] flex flex-col items-center justify-center text-white transition-opacity duration-500 no-print">
+        <div class="relative flex flex-col items-center text-center px-6">
+            <div class="w-28 h-28 rounded-full bg-white p-2 shadow-2xl border-4 border-amber-400 flex items-center justify-center mb-4">
+                <img src="../../assets/images/logo_bcw.png" alt="BCW Logo" class="w-20 h-20 object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png';">
+            </div>
+            <h1 class="text-2xl font-extrabold text-amber-400 tracking-wide">BCW SMART HUB</h1>
+            <span class="mt-1.5 px-3 py-0.5 rounded-full bg-amber-500/25 border border-amber-400 text-amber-200 text-xs font-semibold">
+                กลุ่มบริหารกิจการนักเรียนและฝ่ายปกครอง
+            </span>
+            <p class="mt-2 text-sm text-amber-100/90 font-medium">โรงเรียนบัวเชดวิทยา</p>
 
+            <div class="mt-8 flex items-center gap-2 text-xs text-amber-300/80">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-bounce"></span>
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-bounce" style="animation-delay: 0.15s"></span>
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-bounce" style="animation-delay: 0.3s"></span>
+                <span class="ml-1">กำลังเตรียมข้อมูลระบบ...</span>
+            </div>
+        </div>
+    </div>
+    
     <!-- 1. FIXED TOP BRAND HEADER (แสดงครบ 3 บรรทัดชัดเจน ไม่ซ่อนข้อความ) -->
     <div id="fixedHeaderWrapper" class="fixed-brand-header no-print">
         <header class="w-full bg-gradient-to-r from-[#421a04] via-[#5c2406] to-[#2e1203] text-white shadow-md px-3 lg:px-8 pb-2 pt-[max(8px,env(safe-area-inset-top))] lg:py-2.5 border-b-2 border-amber-400">
@@ -2865,9 +2953,18 @@
             });
         }
 
-        window.reloadAffairsData = async function(autoPopupOnLoad = false) {
+window.reloadAffairsData = async function(autoPopupOnLoad = false) {
+            const hideSplash = () => {
+                const splash = document.getElementById('bcwAppSplashScreen');
+                if (splash) {
+                    splash.style.opacity = '0';
+                    setTimeout(() => splash.remove(), 450);
+                }
+            };
+
             if (!db) {
                 updateAllUI(false);
+                hideSplash();
                 return;
             }
             try {
@@ -2899,6 +2996,32 @@
                         return dThai === todayStr;
                     });
                 }
+
+                if (attRes.data) {
+                    window.BCW_APP_DATA.attendanceLogs = attRes.data;
+                }
+
+                if (clinicRecRes.data) {
+                    window.BCW_APP_DATA.clinicRecords = clinicRecRes.data.filter(c => {
+                        if (isActiveClinicCase(c)) return true;
+                        if (!c.created_at) return true;
+                        const dThai = new Date(c.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+                        return dThai === todayStr;
+                    });
+                }
+
+                if (notifRes.data) {
+                    window.BCW_APP_DATA.academicNotices = notifRes.data.filter(n => !n.is_read);
+                }
+
+                updateAllUI(autoPopupOnLoad);
+            } catch (err) {
+                console.warn('Supabase sync notice:', err.message);
+                updateAllUI(false);
+            } finally {
+                hideSplash();
+            }
+        };
 
                 if (attRes.data) {
                     window.BCW_APP_DATA.attendanceLogs = attRes.data;
