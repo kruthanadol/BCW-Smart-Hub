@@ -38,7 +38,6 @@
             }
         };
 
-<script>
         (function setupStandardBcwPwa() {
             function createBcwStandardIcon(size) {
                 const canvas = document.createElement('canvas');
@@ -46,7 +45,6 @@
                 canvas.height = size;
                 const ctx = canvas.getContext('2d');
 
-                // พื้นหลังสีขาวสะอาด (ป้องกันขอบดำบน Android Splash Screen)
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, size, size);
 
@@ -54,7 +52,6 @@
                 const cy = size * 0.46;
                 const radius = size * 0.36;
 
-                // วงแหวนสีทองมาตรฐานเดียวกับ BCW ผู้ปกครอง / นักเรียน / Smart Hub
                 ctx.beginPath();
                 ctx.arc(cx, cy, radius, 0, Math.PI * 2);
                 ctx.lineWidth = size * 0.024;
@@ -68,7 +65,6 @@
                         const logoSize = size * 0.56;
                         ctx.drawImage(img, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
 
-                        // ป้ายแถบ "กิจการนักเรียน" ด้านล่าง
                         const pillW = size * 0.54;
                         const pillH = size * 0.115;
                         const pillX = cx - pillW / 2;
@@ -77,7 +73,11 @@
 
                         ctx.fillStyle = '#b45309';
                         ctx.beginPath();
-                        ctx.roundRect(pillX, pillY, pillW, pillH, r);
+                        if (ctx.roundRect) {
+                            ctx.roundRect(pillX, pillY, pillW, pillH, r);
+                        } else {
+                            ctx.rect(pillX, pillY, pillW, pillH);
+                        }
                         ctx.fill();
 
                         ctx.fillStyle = '#ffffff';
@@ -99,7 +99,6 @@
                     const icon192 = await createBcwStandardIcon(192);
                     const icon512 = await createBcwStandardIcon(512);
 
-                    // อัปเดต Apple Touch Icon ให้เป็นแบบมาตรฐานด้วย
                     document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icon512);
 
                     const manifest = {
@@ -127,7 +126,6 @@
 
             initManifest();
         })();
-    </script>
 
         window.handleLogout = async function() {
             try {
@@ -158,6 +156,13 @@
             color: #0f172a;
             -webkit-text-size-adjust: 100%;
             -webkit-tap-highlight-color: transparent;
+        }
+
+        /* ล็อกพื้นหลังไม่ให้เลื่อนทะลุเมื่อเปิด Bottom Sheet */
+        body.sheet-open {
+            overflow: hidden !important;
+            touch-action: none !important;
+            overscroll-behavior: none !important;
         }
 
         /* ล็อกเฉพาะกล่องหัวเว็บไซต์ด้านบนสุด */
@@ -265,13 +270,15 @@
         .bottom-sheet-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.55);
+            background: rgba(15, 23, 42, 0.58);
             backdrop-filter: blur(4px);
             -webkit-backdrop-filter: blur(4px);
             z-index: 10020;
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
+            touch-action: none;
+            overscroll-behavior: contain;
             transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
         }
         .bottom-sheet-backdrop.active {
@@ -290,15 +297,16 @@
             border-top-left-radius: 24px;
             border-top-right-radius: 24px;
             border: 1.5px solid #e2e8f0;
-            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.28);
             z-index: 10025;
             transform: translate3d(0, 105%, 0);
-            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
-            max-height: 85vh;
+            max-height: 86vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            overscroll-behavior: contain;
             padding-bottom: max(16px, env(safe-area-inset-bottom));
         }
         .bottom-sheet-backdrop.active .bottom-sheet-card {
@@ -320,20 +328,29 @@
                 transform: translate3d(-50%, -50%, 0) scale(1) !important;
             }
         }
-        .drawer-scroll-content { overflow-y: auto !important; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+        .drawer-scroll-content {
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            overscroll-behavior-y: contain;
+        }
+        .sheet-drag-zone {
+            touch-action: none !important;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grab;
+            flex-shrink: 0;
+        }
+        .sheet-drag-zone:active { cursor: grabbing; }
         .swipe-handle-area {
             width: 100%;
-            padding: 12px 0;
+            padding: 12px 0 8px 0;
             display: flex;
             justify-content: center;
             align-items: center;
-            cursor: grab;
-            flex-shrink: 0;
             background: #f8fafc;
-            border-bottom: 1px solid #f1f5f9;
-            touch-action: none;
         }
-        .swipe-handle { width: 48px; height: 5px; background-color: #cbd5e1; border-radius: 99px; }
+        .swipe-handle { width: 52px; height: 5px; background-color: #94a3b8; border-radius: 99px; }
 
         /* Floating Pill Bottom Navigation Bar */
         .native-bottom-nav {
@@ -428,6 +445,7 @@
     <script src="../../core/bcw-page-transition.js?v=1"></script>
 </head>
 <body class="affairs-app-body p-0 lg:px-5 lg:pb-6 relative">
+
     <!-- SPLASH SCREEN มาตรฐานตอนเปิดแอปครั้งแรก -->
     <div id="bcwAppSplashScreen" class="fixed inset-0 z-[99999] bg-gradient-to-b from-[#421a04] via-[#5c2406] to-[#2e1203] flex flex-col items-center justify-center text-white transition-opacity duration-500 no-print">
         <div class="relative flex flex-col items-center text-center px-6">
@@ -448,7 +466,7 @@
             </div>
         </div>
     </div>
-    
+
     <!-- 1. FIXED TOP BRAND HEADER (แสดงครบ 3 บรรทัดชัดเจน ไม่ซ่อนข้อความ) -->
     <div id="fixedHeaderWrapper" class="fixed-brand-header no-print">
         <header class="w-full bg-gradient-to-r from-[#421a04] via-[#5c2406] to-[#2e1203] text-white shadow-md px-3 lg:px-8 pb-2 pt-[max(8px,env(safe-area-inset-top))] lg:py-2.5 border-b-2 border-amber-400">
@@ -533,7 +551,6 @@
 
         <!-- รายงานสถิติเข้าแถว & มาเรียน (ระบบสายชั้น) -->
         <section id="section-grade-report" class="affairs-card p-3 md:p-4 flex flex-col gap-3">
-            <!-- Header & Controls (ปุ่ม Excel และ PDF แสดงเป็นไอคอนสวยงามพอดี 1 บรรทัด) -->
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                 <div>
                     <h2 class="text-sm sm:text-base md:text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -1070,19 +1087,21 @@
 
     <div id="officialPrintContainer"></div>
 
-    <!-- ================= BOTTOM SHEET DRAWERS (ปัดนิ้วสไลด์ลงเก็บได้จริง) ================= -->
+    <!-- ================= BOTTOM SHEET DRAWERS (ปัดนิ้วสไลด์ลงเก็บได้เต็มพื้นที่ด้านบน + ล็อกพื้นหลัง) ================= -->
     <div id="behaviorFormDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('behaviorFormDrawer')">
         <div id="behaviorFormDrawerCard" class="bottom-sheet-card" onclick="event.stopPropagation()">
-            <div class="swipe-handle-area" data-close-drawer="behaviorFormDrawer"><div class="swipe-handle"></div></div>
-            <div class="px-4 py-2 border-b border-slate-100 flex justify-between items-center shrink-0">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 bg-rose-100 text-rose-700 rounded-xl flex items-center justify-center text-sm"><i class="fa-solid fa-clipboard-user"></i></div>
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">บันทึกคะแนนความประพฤติ</h3>
-                        <p class="text-[11px] text-slate-500">ปัดแถบด้านบนลง หรือกด ✕ เพื่อพับเก็บ</p>
+            <div class="sheet-drag-zone border-b border-slate-100 bg-slate-50/70" data-close-drawer="behaviorFormDrawer">
+                <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
+                <div class="px-4 pb-2.5 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-rose-100 text-rose-700 rounded-xl flex items-center justify-center text-sm"><i class="fa-solid fa-clipboard-user"></i></div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">บันทึกคะแนนความประพฤติ</h3>
+                            <p class="text-[11px] text-slate-500">ปัดส่วนหัวลงล่าง หรือกด ✕ เพื่อพับเก็บ</p>
+                        </div>
                     </div>
+                    <button type="button" onclick="event.stopPropagation(); closeAffairsSheet('behaviorFormDrawer')" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
                 </div>
-                <button type="button" onclick="closeAffairsSheet('behaviorFormDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
             </div>
             <div class="p-3.5 drawer-scroll-content flex-1 text-sm space-y-2.5">
                 <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold gap-1">
@@ -1143,10 +1162,12 @@
 
     <div id="behaviorHistoryDrawer" class="bottom-sheet-backdrop" onclick="closeAffairsSheet('behaviorHistoryDrawer')">
         <div id="behaviorHistoryDrawerCard" class="bottom-sheet-card" onclick="event.stopPropagation()">
-            <div class="swipe-handle-area" data-close-drawer="behaviorHistoryDrawer"><div class="swipe-handle"></div></div>
-            <div class="px-4 py-2 border-b border-slate-100 flex justify-between items-center shrink-0">
-                <h3 class="text-sm font-bold text-slate-900">📋 ประวัติบันทึกคะแนนความประพฤติ</h3>
-                <button type="button" onclick="closeAffairsSheet('behaviorHistoryDrawer')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
+            <div class="sheet-drag-zone border-b border-slate-100 bg-slate-50/70" data-close-drawer="behaviorHistoryDrawer">
+                <div class="swipe-handle-area"><div class="swipe-handle"></div></div>
+                <div class="px-4 pb-2.5 flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-slate-900">📋 ประวัติบันทึกคะแนนความประพฤติ</h3>
+                    <button type="button" onclick="event.stopPropagation(); closeAffairsSheet('behaviorHistoryDrawer')" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
+                </div>
             </div>
             <div id="mobileHistorySlot" class="p-3 drawer-scroll-content flex-1 text-xs">
                 <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -1297,47 +1318,85 @@
         let knownPendingIds = new Set();
         let hasInitialPopupTriggered = false;
 
-        // ระบบปัดนิ้วสไลด์ลงเก็บ Bottom Sheet (Touch Swipe-to-Dismiss)
+        // ระบบปัดนิ้วสไลด์ลงเก็บ Bottom Sheet (รองรับทั้งปัดส่วนหัว และปัดเนื้อหาเมื่ออยู่บนสุด)
         function initBottomSheetSwipeDown() {
-            document.querySelectorAll('.swipe-handle-area').forEach(handle => {
-                const drawerId = handle.getAttribute('data-close-drawer');
-                const backdrop = document.getElementById(drawerId);
-                const card = backdrop?.querySelector('.bottom-sheet-card');
-                if (!backdrop || !card) return;
+            document.querySelectorAll('.bottom-sheet-backdrop').forEach(backdrop => {
+                const drawerId = backdrop.id;
+                const card = backdrop.querySelector('.bottom-sheet-card');
+                const dragZone = backdrop.querySelector('.sheet-drag-zone');
+                const scrollArea = backdrop.querySelector('.drawer-scroll-content');
+                if (!card) return;
 
                 let startY = 0;
-                let deltaY = 0;
+                let currentY = 0;
                 let isDragging = false;
+                let startTime = 0;
 
-                handle.addEventListener('touchstart', (e) => {
+                const onTouchStart = (e, fromContent = false) => {
+                    if (window.innerWidth >= 1024) return;
                     if (!e.touches || !e.touches[0]) return;
+                    if (fromContent && scrollArea && scrollArea.scrollTop > 2) return;
+
                     startY = e.touches[0].clientY;
-                    deltaY = 0;
+                    currentY = startY;
+                    startTime = Date.now();
                     isDragging = true;
                     card.style.transition = 'none';
-                }, { passive: true });
+                };
 
-                handle.addEventListener('touchmove', (e) => {
+                const onTouchMove = (e, fromContent = false) => {
                     if (!isDragging || !e.touches || !e.touches[0]) return;
-                    deltaY = e.touches[0].clientY - startY;
-                    if (deltaY > 0) {
-                        card.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-                    }
-                }, { passive: true });
+                    const touchY = e.touches[0].clientY;
+                    const deltaY = touchY - startY;
 
-                const endSwipe = () => {
-                    if (!isDragging) return;
-                    isDragging = false;
-                    card.style.transition = '';
-                    card.style.transform = '';
-                    if (deltaY > 75) {
-                        closeAffairsSheet(drawerId);
+                    if (fromContent && deltaY <= 0) {
+                        isDragging = false;
+                        card.style.transition = '';
+                        card.style.transform = '';
+                        return;
+                    }
+
+                    if (deltaY > 0) {
+                        if (e.cancelable) e.preventDefault();
+                        currentY = touchY;
+                        card.style.transform = `translate3d(0, ${deltaY}px, 0)`;
                     }
                 };
 
-                handle.addEventListener('touchend', endSwipe);
-                handle.addEventListener('touchcancel', endSwipe);
-                handle.addEventListener('click', () => closeAffairsSheet(drawerId));
+                const onTouchEnd = () => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    const deltaY = currentY - startY;
+                    const elapsed = Math.max(1, Date.now() - startTime);
+                    const velocity = deltaY / elapsed;
+
+                    card.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+
+                    if (deltaY > 75 || (deltaY > 35 && velocity > 0.45)) {
+                        card.style.transform = 'translate3d(0, 105%, 0)';
+                        setTimeout(() => {
+                            closeAffairsSheet(drawerId);
+                            card.style.transform = '';
+                        }, 220);
+                    } else {
+                        card.style.transform = 'translate3d(0, 0, 0)';
+                        setTimeout(() => { card.style.transform = ''; }, 280);
+                    }
+                };
+
+                if (dragZone) {
+                    dragZone.addEventListener('touchstart', (e) => onTouchStart(e, false), { passive: true });
+                    dragZone.addEventListener('touchmove', (e) => onTouchMove(e, false), { passive: false });
+                    dragZone.addEventListener('touchend', onTouchEnd);
+                    dragZone.addEventListener('touchcancel', onTouchEnd);
+                }
+
+                if (scrollArea) {
+                    scrollArea.addEventListener('touchstart', (e) => onTouchStart(e, true), { passive: true });
+                    scrollArea.addEventListener('touchmove', (e) => onTouchMove(e, true), { passive: false });
+                    scrollArea.addEventListener('touchend', onTouchEnd);
+                    scrollArea.addEventListener('touchcancel', onTouchEnd);
+                }
             });
         }
 
@@ -1744,7 +1803,6 @@
                 }
             }
 
-            // เด้ง Pop-up ทันทีตอนเปิดแอปหากมีคำขอรออนุมัติ หรือมีรายการขอออกนอกโรงเรียน
             if (autoPopupOnLoad && allLogs.length > 0 && (!hasInitialPopupTriggered || hasNewPending)) {
                 hasInitialPopupTriggered = true;
                 setTimeout(() => {
@@ -2527,17 +2585,27 @@
             document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => el.classList.remove('active'));
             const el = document.getElementById(id);
             if (el) {
+                document.body.classList.add('sheet-open');
                 requestAnimationFrame(() => el.classList.add('active'));
             }
         };
 
         window.closeAffairsSheet = function(id) {
             const el = document.getElementById(id);
-            if (el) el.classList.remove('active');
+            if (el) {
+                el.classList.remove('active');
+                const card = el.querySelector('.bottom-sheet-card');
+                if (card) card.style.transform = '';
+            }
+            const anyOpen = document.querySelector('.bottom-sheet-backdrop.active');
+            if (!anyOpen) {
+                document.body.classList.remove('sheet-open');
+            }
         };
 
         window.switchAffairsTab = function(tab) {
             document.querySelectorAll('.bottom-sheet-backdrop').forEach(el => el.classList.remove('active'));
+            document.body.classList.remove('sheet-open');
             document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.remove('active'));
             if (tab === 'home') {
                 document.getElementById('navAffHome')?.classList.add('active');
@@ -2953,7 +3021,7 @@
             });
         }
 
-window.reloadAffairsData = async function(autoPopupOnLoad = false) {
+        window.reloadAffairsData = async function(autoPopupOnLoad = false) {
             const hideSplash = () => {
                 const splash = document.getElementById('bcwAppSplashScreen');
                 if (splash) {
@@ -3020,30 +3088,6 @@ window.reloadAffairsData = async function(autoPopupOnLoad = false) {
                 updateAllUI(false);
             } finally {
                 hideSplash();
-            }
-        };
-
-                if (attRes.data) {
-                    window.BCW_APP_DATA.attendanceLogs = attRes.data;
-                }
-
-                if (clinicRecRes.data) {
-                    window.BCW_APP_DATA.clinicRecords = clinicRecRes.data.filter(c => {
-                        if (isActiveClinicCase(c)) return true;
-                        if (!c.created_at) return true;
-                        const dThai = new Date(c.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-                        return dThai === todayStr;
-                    });
-                }
-
-                if (notifRes.data) {
-                    window.BCW_APP_DATA.academicNotices = notifRes.data.filter(n => !n.is_read);
-                }
-
-                updateAllUI(autoPopupOnLoad);
-            } catch (err) {
-                console.warn('Supabase sync notice:', err.message);
-                updateAllUI(false);
             }
         };
 
