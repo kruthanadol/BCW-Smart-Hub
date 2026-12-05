@@ -17,12 +17,16 @@
     <!-- เรียกใช้สคริปต์เปลี่ยนหน้า + ระบบป้องกันหน้าจอค้าง -->
     <script src="../../core/bcw-page-transition.js?v=5"></script>
     <script>
-      setTimeout(() => {
+      window.forceDismissBcwLoader = function() {
         document.body.style.opacity = '1';
         document.body.style.visibility = 'visible';
-        const loader = document.querySelector('[id*="loader"], [id*="transition"], [class*="transition"]');
-        if (loader) loader.style.display = 'none';
-      }, 2000);
+        document.querySelectorAll('[id*="loader"], [id*="transition"], [class*="page-transition"], #bcwTransitionOverlay').forEach(el => {
+          el.style.display = 'none';
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        });
+      };
+      setTimeout(window.forceDismissBcwLoader, 1200);
     </script>
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -31,7 +35,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     
     <style>
-        /* เปิดให้เลื่อนผ่าน window และใช้ overflow-x: clip เพื่อให้ position: sticky ทำงานได้สมบูรณ์ */
         html, body, body.student-app-body {
             margin: 0 !important;
             padding: 0 !important;
@@ -57,7 +60,6 @@
             }
         }
 
-        /* เอาขอบซ้าย-ขวา-บน ออกทั้งหมด เพื่อให้ Header และแถบโปรไฟล์ขยายเต็ม 2 ข้างแนบสนิทไร้ช่องว่าง */
         #appScrollContainer {
             margin: 0 !important;
             padding: 0 0 calc(140px + env(safe-area-inset-bottom)) 0 !important;
@@ -74,7 +76,6 @@
             }
         }
 
-        /* แถบโปรไฟล์นักเรียนแบบเต็ม 2 ข้าง แนบสนิทต่อจากหัวเว็บ และล็อกชิดขอบบนเมื่อเลื่อนหน้าจอ */
         .sticky-student-bar {
             position: sticky;
             top: 0;
@@ -98,7 +99,6 @@
             overflow: hidden;
         }
 
-        /* ป๊อปอัปคาบเรียนถัดไป พร้อมเอฟเฟกต์จางหายอย่างสมูทเมื่อเลื่อนถึงกล่องครูที่ปรึกษา */
         .glass-next-class {
             position: fixed;
             top: 154px;
@@ -133,7 +133,6 @@
             }
         }
 
-        /* การ์ดปุ่มเมนูบริการหลัก 2x2 บนมือถือ */
         .mobile-app-card {
             background: #ffffff;
             border: 1.5px solid #e2e8f0;
@@ -176,16 +175,9 @@
             line-height: 1.25;
         }
 
-        /* แอนิเมชันสไลด์ขึ้นจากด้านล่าง และสไลด์เก็บแบบสมูทบนโทรศัพท์ */
         @keyframes slideUpFromBottom {
-            0% {
-                opacity: 0;
-                transform: translateY(36px);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            0% { opacity: 0; transform: translateY(36px); }
+            100% { opacity: 1; transform: translateY(0); }
         }
         .subject-bottom-reveal {
             animation: slideUpFromBottom 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -206,15 +198,9 @@
             opacity: 1;
             transform: translateY(0);
         }
-        .subject-accordion-inner {
-            overflow: hidden;
-        }
-        .subject-chevron-icon {
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .subject-chevron-icon.open {
-            transform: rotate(180deg);
-        }
+        .subject-accordion-inner { overflow: hidden; }
+        .subject-chevron-icon { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+        .subject-chevron-icon.open { transform: rotate(180deg); }
 
         .bottom-sheet-backdrop {
             position: fixed;
@@ -253,9 +239,7 @@
             padding-bottom: 8px;
         }
 
-        .bottom-sheet-card.dragging {
-            transition: none !important;
-        }
+        .bottom-sheet-card.dragging { transition: none !important; }
         @media (min-width: 1024px) {
             .bottom-sheet-card {
                 top: 50%;
@@ -272,9 +256,7 @@
                 transform: translate(-50%, -50%) scale(1) !important;
             }
         }
-        .bottom-sheet-backdrop.active .bottom-sheet-card {
-            transform: translate3d(0, 0, 0);
-        }
+        .bottom-sheet-backdrop.active .bottom-sheet-card { transform: translate3d(0, 0, 0); }
         .drawer-scroll-content {
             overflow-y: auto !important;
             -webkit-overflow-scrolling: touch;
@@ -299,7 +281,6 @@
             border-radius: 99px;
         }
 
-        /* แถบเมนูลอยด้านล่าง */
         .native-bottom-nav {
             position: fixed;
             bottom: max(10px, env(safe-area-inset-bottom));
@@ -371,13 +352,11 @@
 </head>
 <body class="student-app-body">
 
-    <!-- ครอบเนื้อหาหน้าหลักทั้งหมด -->
     <div id="appScrollContainer">
 
         <!-- 1. TOP APP HEADER -->
         <header class="m-0 w-full bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-950 text-white pt-[max(10px,env(safe-area-inset-top))] pb-4 px-3 sm:px-6">
             <div class="max-w-7xl mx-auto flex justify-between items-center gap-2">
-                <!-- ฝั่งซ้าย: โลโก้ + ชื่อระบบ + ชื่อโรงเรียน (แสดงเต็มไม่โดนตัด) -->
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <div class="bg-white p-1 rounded-xl shadow-sm shrink-0 border border-amber-300/70 flex items-center justify-center">
                         <img src="../../assets/images/logo_bcw.png" alt="BCW Logo" class="w-9 h-9 md:w-10 md:h-10 object-contain" onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/kruthanadol/BCW-Smart-Hub/main/assets/images/logo_bcw.png';">
@@ -393,21 +372,17 @@
                     </div>
                 </div>
 
-                <!-- ฝั่งขวา: ตัวนับถอยหลัง + ปุ่มติดตั้งแอป + ปุ่มออกจากระบบ -->
                 <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
-                    <!-- ตัวนับถอยหลังบัตรผ่านประตู (แสดงเมื่ออนุมัติ) -->
                     <div id="topGatepassTimerBadge" class="hidden bg-indigo-900/95 border border-amber-400/80 rounded-xl px-2 py-1 text-left flex items-center gap-1 shadow-xs">
                         <i class="fa-solid fa-clock-rotate-left text-amber-400 text-xs animate-spin" style="animation-duration: 4s;"></i>
                         <span id="topGatepassCountdown" class="text-xs font-bold text-amber-400 font-mono">00:00:00</span>
                     </div>
                     
-                    <!-- ปุ่มติดตั้งแอปนักเรียน (แสดงทันทีในเบราว์เซอร์ และซ่อนอัตโนมัติเมื่อเปิดผ่านแอป) -->
-                     <button id="btnInstallRoleApp" type="button" onclick="installCurrentRoleApp()" class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold text-xs px-2.5 md:px-3 py-1.5 rounded-full shadow-md transition active:scale-95 cursor-pointer shrink-0">
-                      <i class="fa-solid fa-download"></i>
-                      <span>ติดตั้งแอป<span class="hidden sm:inline">นักเรียน</span></span>
+                    <button id="btnInstallRoleApp" type="button" onclick="installCurrentRoleApp()" class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold text-xs px-2.5 md:px-3 py-1.5 rounded-full shadow-md transition active:scale-95 cursor-pointer shrink-0">
+                        <i class="fa-solid fa-download"></i>
+                        <span>ติดตั้งแอป<span class="hidden sm:inline">นักเรียน</span></span>
                     </button>
                     
-                    <!-- ปุ่มออกจากระบบ -->
                     <button id="btnLogout" type="button" onclick="handleLogout()" title="ออกจากระบบ" class="h-8 md:h-9 px-2.5 md:px-3.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-xl font-semibold transition shadow-sm flex items-center justify-center gap-1.5 border border-rose-400/50 cursor-pointer text-xs">
                         <i class="fa-solid fa-right-from-bracket text-xs"></i>
                         <span class="hidden sm:inline">ออกจากระบบ</span>
@@ -416,7 +391,7 @@
             </div>
         </header>
 
-        <!-- กล่องวันที่ (ตัวย่อ) + เวลา รวมเป็นกล่องเดียว อยู่กึ่งกลางระหว่างหัวเว็บกับกล่องโปรไฟล์ และเลื่อนหายไปเมื่อเลื่อนหน้าจอขึ้น -->
+        <!-- กล่องวันที่ + เวลา -->
         <div class="w-full flex justify-center items-center -mt-3.5 -mb-3.5 relative z-40 pointer-events-none px-3">
             <div class="pointer-events-auto inline-flex items-center gap-2 bg-slate-950/95 border border-amber-400/75 rounded-full px-3 py-1 shadow-md text-[11px] md:text-xs">
                 <span class="flex items-center gap-1 text-indigo-100 font-medium">
@@ -431,11 +406,11 @@
             </div>
         </div>
 
-        <!-- 2. STICKY STUDENT PROFILE BAR (แนบสนิทต่อจากหัวเว็บ • เต็ม 2 ข้าง • ล็อกติดขอบบนเมื่อเลื่อน) -->
+        <!-- 2. STICKY STUDENT PROFILE BAR -->
         <section id="section-profile" class="sticky-student-bar text-white px-3 sm:px-6 pt-4 pb-2">
             <div class="max-w-7xl mx-auto flex items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div onclick="openBcwProfileModal()" title="แตะเพื่อแก้ไขโปรไฟล์" class="relative w-9 h-9 md:w-10 md:h-10 shrink-0 cursor-pointer group active:scale-95 transition">
+                    <div onclick="if(typeof openBcwProfileModal==='function') openBcwProfileModal()" title="แตะเพื่อแก้ไขโปรไฟล์" class="relative w-9 h-9 md:w-10 md:h-10 shrink-0 cursor-pointer group active:scale-95 transition">
                         <img id="student-avatar" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Student Photo" class="w-full h-full rounded-full object-cover border-2 border-amber-400 shadow-xs" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'">
                         <span id="badge-status-dot" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-amber-400 text-indigo-950 border border-indigo-950 rounded-full flex items-center justify-center text-[7px]">
                             <i class="fa-solid fa-camera"></i>
@@ -453,7 +428,6 @@
                     </div>
                 </div>
 
-                <!-- ป้ายคะแนนความประพฤติ -->
                 <div onclick="openDrawerById('behaviorDrawerBackdrop')" class="bg-white/10 hover:bg-white/15 border border-amber-400/50 rounded-xl px-2.5 py-1 text-center shrink-0 cursor-pointer transition">
                     <span class="text-[9px] font-semibold text-amber-300 block leading-none">ความประพฤติ</span>
                     <div class="mt-0.5 leading-none">
@@ -480,7 +454,6 @@
 
             <!-- การ์ดรายละเอียดการเข้าเรียน ครูที่ปรึกษา และสถิติ 4 ช่อง -->
             <section id="advisorUnifiedCard" class="unified-student-card shrink-0">
-                <!-- แถบครูที่ปรึกษาประจำห้อง -->
                 <div onclick="openDrawerById('advisorDrawerBackdrop')" class="px-3 py-2 bg-indigo-50/60 border-b border-indigo-100/80 space-y-1.5 cursor-pointer hover:bg-indigo-50 transition">
                     <div class="flex items-center justify-between">
                         <span class="text-[11px] font-bold text-indigo-900 flex items-center gap-1">
@@ -495,7 +468,6 @@
                     </div>
                 </div>
 
-                <!-- สถานะการเข้าเรียนวันนี้ -->
                 <div id="section-gate" class="px-3 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div id="trafficIconBg" class="w-7 h-7 rounded-lg bg-slate-500 text-white flex items-center justify-center text-xs shrink-0">
@@ -512,7 +484,6 @@
                     </div>
                 </div>
 
-                <!-- การ์ดสรุปสถิติ 4 ช่อง -->
                 <div id="section-attendance-stats" class="px-2.5 pt-2 pb-2.5 bg-white">
                     <div class="flex justify-between items-center px-1 mb-1.5">
                         <span class="text-xs font-semibold text-slate-700">สถิติการมาเรียนของฉัน (ภาคเรียนนี้)</span>
@@ -707,7 +678,6 @@
         </footer>
 
     </div>
-    <!-- จบกล่อง #appScrollContainer -->
 
     <!-- ป๊อปอัปแก้วลอยตัว แสดงคาบเรียนถัดไป -->
     <div id="glassNextClassWidget" class="glass-next-class hidden">
@@ -725,7 +695,7 @@
         </div>
     </div>
 
-    <!-- 3. FLOATING BOTTOM NAVIGATION BAR (หน้าหลัก | แจ้งเตือน | ขอออก | ตารางเรียน) -->
+    <!-- 3. FLOATING BOTTOM NAVIGATION BAR -->
     <nav id="nativeBottomNav" class="native-bottom-nav">
         <button id="navHome" type="button" class="nav-item-btn active" onclick="switchStudentTab('home')">
             <div class="nav-icon-box"><i class="fa-solid fa-house"></i></div>
@@ -965,7 +935,7 @@
 
     <!-- ================= MODALS ================= -->
 
-    <!-- Modal 1: ยื่นขออนุญาตออกนอกบริเวณโรงเรียน -->
+    <!-- Modal 1: ยื่นขออนุญาตออกนอกบริเวณโรงเรียน (แก้ไม่ให้กระตุ้นหน้า Loading ค้าง) -->
     <div id="gatepass-modal" class="fixed inset-0 bg-slate-900/60 flex items-center justify-center hidden z-[10020] p-4" onclick="if(event.target.id==='gatepass-modal') closeGatepassModalDirect()">
         <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl border border-slate-100" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
@@ -981,24 +951,24 @@
                 <button type="button" onclick="closeGatepassModalDirect()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-sm cursor-pointer">✕</button>
             </div>
 
-            <form id="gatepassForm" class="space-y-3 text-xs sm:text-sm">
-            <div>
+            <div id="gatepassFormBox" class="space-y-3 text-xs sm:text-sm">
+                <div>
                     <label class="font-semibold text-slate-700 block mb-1.5">เหตุผลในการขอออกนอกโรงเรียน <span class="text-rose-500">*</span></label>
-                    <input type="hidden" id="requestReasonSelect" required value="">
+                    <input type="hidden" id="requestReasonSelect" value="">
                     <div id="reasonOptionCards" class="space-y-1.5">
-                        <button type="button" onclick="selectGatepassReason(this, 'ผู้ปกครองมารับกลับบ้าน/ทำธุระ')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                        <button type="button" onclick="selectGatepassReason(this, 'ผู้ปกครองมารับกลับบ้าน/ทำธุระ')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span>🏠 ผู้ปกครองมารับกลับบ้าน / ทำธุระครอบครัว</span>
                             <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
                         </button>
-                        <button type="button" onclick="selectGatepassReason(this, 'ไปพบแพทย์/โรงพยาบาล')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                        <button type="button" onclick="selectGatepassReason(this, 'ไปพบแพทย์/โรงพยาบาล')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span>🏥 ไปพบแพทย์ / ทำหัตถการโรงพยาบาล</span>
                             <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
                         </button>
-                        <button type="button" onclick="selectGatepassReason(this, 'เป็นตัวแทนโรงเรียนร่วมกิจกรรมภายนอก')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                        <button type="button" onclick="selectGatepassReason(this, 'เป็นตัวแทนโรงเรียนร่วมกิจกรรมภายนอก')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span>🏆 เป็นตัวแทนโรงเรียนร่วมกิจกรรมภายนอก</span>
                             <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
                         </button>
-                        <button type="button" onclick="selectGatepassReason(this, 'other')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition">
+                        <button type="button" onclick="selectGatepassReason(this, 'other')" class="reason-opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-xs font-medium text-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span>✏️ อื่นๆ (ระบุเพิ่มเติม)</span>
                             <i class="fa-regular fa-circle text-slate-400 check-icon"></i>
                         </button>
@@ -1006,14 +976,14 @@
                 </div>
 
                 <div id="customReasonBox" class="hidden">
-                    <label for="customReasonInput" class="font-semibold text-slate-700 block mb-1">ระบุเหตุผลเพิ่มเติม</label>
+                    <label for="customReasonInput" class="font-semibold text-slate-700 block mb-1">ระบุเหตุผลเพิ่มเติม <span class="text-rose-500">*</span></label>
                     <input type="text" id="customReasonInput" placeholder="กรอกรายละเอียดเหตุผล..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs sm:text-sm">
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label for="exitTimeInput" class="font-semibold text-slate-700 block mb-1">เวลาขอออก <span class="text-rose-500">*</span></label>
-                        <input type="time" id="exitTimeInput" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs sm:text-sm">
+                        <input type="time" id="exitTimeInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs sm:text-sm">
                     </div>
                     <div>
                         <label for="returnTimeInput" class="font-semibold text-slate-700 block mb-1">เวลากลับ (ประมาณ)</label>
@@ -1023,11 +993,11 @@
 
                 <div class="pt-1 flex justify-end gap-2">
                     <button type="button" onclick="closeGatepassModalDirect()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-semibold cursor-pointer">ยกเลิก</button>
-                    <button type="submit" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">
+                    <button type="button" id="btnSubmitStudentGatepass" onclick="submitStudentGatepassNow(event)" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">
                         <i class="fa-solid fa-paper-plane mr-1"></i> ส่งคำขออนุมัติ
                     </button>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 
@@ -1089,7 +1059,7 @@
         if (activeBtn) activeBtn.classList.add('active');
     }
 
-window.switchStudentTab = function(tab) {
+    window.switchStudentTab = function(tab) {
         if (tab === 'home') {
             closeAllDrawers();
             setActiveBottomNav('navHome');
@@ -1129,6 +1099,12 @@ window.switchStudentTab = function(tab) {
 
     function openGatepassModal() {
         closeAllDrawers();
+        // ตั้งค่าเวลาขอออกเริ่มต้นเป็นเวลาปัจจุบันให้สะดวกขึ้น
+        const exitInput = document.getElementById('exitTimeInput');
+        if (exitInput && !exitInput.value) {
+            const now = new Date();
+            exitInput.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
         const modal = document.getElementById('gatepass-modal');
         if (modal) modal.classList.remove('hidden');
     }
@@ -1136,6 +1112,25 @@ window.switchStudentTab = function(tab) {
     function closeGatepassModalDirect() {
         const modal = document.getElementById('gatepass-modal');
         if (modal) modal.classList.add('hidden');
+    }
+
+    function resetGatepassFormUI() {
+        const hiddenInput = document.getElementById('requestReasonSelect');
+        if (hiddenInput) hiddenInput.value = '';
+        const customBox = document.getElementById('customReasonBox');
+        const customInput = document.getElementById('customReasonInput');
+        if (customBox) customBox.classList.add('hidden');
+        if (customInput) customInput.value = '';
+        const exitInput = document.getElementById('exitTimeInput');
+        const returnInput = document.getElementById('returnTimeInput');
+        if (exitInput) exitInput.value = '';
+        if (returnInput) returnInput.value = '';
+        document.querySelectorAll('.reason-opt-btn').forEach(btn => {
+            btn.classList.remove('border-orange-500', 'bg-orange-50', 'text-orange-950', 'font-bold');
+            btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-800', 'font-medium');
+            const icon = btn.querySelector('.check-icon');
+            if (icon) icon.className = 'fa-regular fa-circle text-slate-400 check-icon';
+        });
     }
 
     function selectGatepassReason(btnEl, val) {
@@ -1158,10 +1153,9 @@ window.switchStudentTab = function(tab) {
         const customInput = document.getElementById('customReasonInput');
         if (val === 'other') {
             customBox?.classList.remove('hidden');
-            if (customInput) { customInput.required = true; customInput.focus(); }
+            if (customInput) customInput.focus();
         } else {
             customBox?.classList.add('hidden');
-            if (customInput) customInput.required = false;
         }
     }
     
@@ -1198,7 +1192,6 @@ window.switchStudentTab = function(tab) {
     setInterval(updateHeaderClock, 1000);
     updateHeaderClock();
 
-    /* จับการเลื่อนจาก window: ซ่อน/แสดงเมนูลอยล่าง และให้ป๊อปอัปตารางเรียนจางหายอย่างสมูทเมื่อเลื่อนถึงกล่องครูที่ปรึกษา */
     (function initSmartScrollHandlers() {
         let lastScrollY = window.scrollY || 0;
         let ticking = false;
@@ -1245,7 +1238,6 @@ window.switchStudentTab = function(tab) {
         }, { passive: true });
     })();
 
-    /* ระบบปัดสไลด์ Drawer แบบสมูท 60fps พร้อม Deadzone 12px ไม่รบกวนการเลื่อนเนื้อหา */
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.bottom-sheet-card').forEach(card => {
             const scrollArea = card.querySelector('.drawer-scroll-content');
@@ -1310,6 +1302,7 @@ window.switchStudentTab = function(tab) {
 <!-- Student Data & Logic Integration -->
 <script>
     let CURRENT_STUDENT_ID = '';
+    let CURRENT_STUDENT_NAME = '';
     let currentStudentClass = '';
     let SELECTED_SCHEDULE_DAY = 'Monday';
     let gatepassTimerInterval = null;
@@ -1369,7 +1362,91 @@ window.switchStudentTab = function(tab) {
         return String(str || '').replace(/\s+/g, '').replace(/^ห้อง/g, '').trim();
     }
 
+    // ฟังก์ชันส่งคำขอออกนอกโรงเรียนแบบปลอดภัย ไม่กระตุ้นหน้า Loading สีเขียวค้าง
+    window.submitStudentGatepassNow = async function(e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        }
+        if (window.forceDismissBcwLoader) window.forceDismissBcwLoader();
+
+        const btnSubmit = document.getElementById('btnSubmitStudentGatepass');
+        const selectVal = document.getElementById('requestReasonSelect')?.value || '';
+        const customVal = document.getElementById('customReasonInput')?.value.trim() || '';
+        const exitTime = document.getElementById('exitTimeInput')?.value || '';
+        const returnTime = document.getElementById('returnTimeInput')?.value || null;
+
+        if (!selectVal) {
+            alert('กรุณาแตะเลือกเหตุผลในการขอออกนอกโรงเรียนก่อนครับ');
+            return;
+        }
+        if (selectVal === 'other' && !customVal) {
+            alert('กรุณาระบุเหตุผลเพิ่มเติมในช่องข้อความครับ');
+            document.getElementById('customReasonInput')?.focus();
+            return;
+        }
+        if (!exitTime) {
+            alert('กรุณาระบุเวลาขอออกครับ');
+            document.getElementById('exitTimeInput')?.focus();
+            return;
+        }
+
+        const reasonText = selectVal === 'other' ? customVal : selectVal;
+
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังส่งคำขอ...`;
+        }
+
+        try {
+            const client = getSupabaseClientSafe();
+            if (!client) throw new Error("ไม่พบการเชื่อมต่อฐานข้อมูล");
+
+            const payload = {
+                student_id: CURRENT_STUDENT_ID,
+                student_name: CURRENT_STUDENT_NAME || document.getElementById('student-fullname')?.textContent || CURRENT_STUDENT_ID,
+                classroom: currentStudentClass || '-',
+                reason: reasonText,
+                exit_time: exitTime,
+                return_time: returnTime,
+                status: 'pending'
+            };
+
+            const { error } = await client.from('gate_pass_logs').insert([payload]);
+            if (error) {
+                // สำรองกรณีตารางไม่มีคอลัมน์ student_name หรือ classroom
+                const fallbackRes = await client.from('gate_pass_logs').insert([{
+                    student_id: CURRENT_STUDENT_ID,
+                    reason: reasonText,
+                    exit_time: exitTime,
+                    return_time: returnTime,
+                    status: 'pending'
+                }]);
+                if (fallbackRes.error) throw fallbackRes.error;
+            }
+
+            resetGatepassFormUI();
+            closeGatepassModalDirect();
+            if (window.forceDismissBcwLoader) window.forceDismissBcwLoader();
+
+            await renderActiveGatepass();
+            openDrawerById('gatepassDrawerBackdrop');
+            alert('🎉 ส่งคำขออนุมัติไปยังครู / ฝ่ายปกครองเรียบร้อยแล้ว!');
+        } catch (err) {
+            console.error('Submit Gatepass Error:', err);
+            alert('เกิดข้อผิดพลาดในการยื่นขออนุญาต: ' + (err.message || err));
+        } finally {
+            if (window.forceDismissBcwLoader) window.forceDismissBcwLoader();
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = `<i class="fa-solid fa-paper-plane mr-1"></i> ส่งคำขออนุมัติ`;
+            }
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', async () => {
+        if (window.forceDismissBcwLoader) window.forceDismissBcwLoader();
         try {
             let currentUser = window.AuthManager && typeof AuthManager.getCurrentUser === 'function'
                 ? AuthManager.getCurrentUser()
@@ -1385,20 +1462,15 @@ window.switchStudentTab = function(tab) {
                 }
             }
 
-            if (!currentUser) {
-                console.warn('[StudentPortal] ไม่พบข้อมูล Session ผู้ใช้');
-                return;
-            }
+            if (!currentUser) return;
 
             const client = await waitForSupabaseClient();
-            if (!client) {
-                console.error('[StudentPortal] เชื่อมต่อฐานข้อมูล Supabase ไม่สำเร็จ');
-                return;
-            }
+            if (!client) return;
 
             const rawId = String(currentUser.studentId || currentUser.student_id || currentUser.user_id || currentUser.id || '').trim();
             const email = String(currentUser.email || '').toLowerCase().trim();
             CURRENT_STUDENT_ID = rawId;
+            CURRENT_STUDENT_NAME = currentUser.name || '';
 
             if (currentUser.name && document.getElementById('student-fullname')) {
                 document.getElementById('student-fullname').textContent = currentUser.name;
@@ -1417,18 +1489,13 @@ window.switchStudentTab = function(tab) {
                     const { data: byEmail } = await client.from('students').select('*').eq('email', email).maybeSingle();
                     student = byEmail;
                 }
-                if (!student && rawId) {
-                    const { data: byPk } = await client.from('students').select('*').eq('id', rawId).maybeSingle();
-                    student = byPk;
-                }
-            } catch (e) {
-                console.warn('[StudentPortal] Fetch student notice:', e);
-            }
+            } catch (e) {}
 
             if (student) {
                 CURRENT_STUDENT_ID = String(student.student_id || rawId);
                 currentStudentClass = String(student.classroom || student.class_name || '').trim();
                 const fullName = `${student.prefix || ''}${student.first_name || ''} ${student.last_name || ''}`.trim();
+                CURRENT_STUDENT_NAME = fullName || CURRENT_STUDENT_NAME;
                 const studentNo = student.student_no || student.no || '-';
                 const avatarUrl = student.avatar_url || student.photo_url || currentUser.avatar || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
 
@@ -1473,22 +1540,51 @@ window.switchStudentTab = function(tab) {
             ]);
 
             setupEventListeners();
+
+            // ซิงก์สถานะคำขอออกนอกโรงเรียนแบบ Real-time ทันทีที่ครูกดอนุมัติ
+            if (client && client.channel && CURRENT_STUDENT_ID) {
+                client.channel('bcw-student-gatepass-sync')
+                    .on('postgres_changes', {
+                        event: '*',
+                        schema: 'public',
+                        table: 'gate_pass_logs',
+                        filter: `student_id=eq.${CURRENT_STUDENT_ID}`
+                    }, () => {
+                        renderActiveGatepass();
+                    })
+                    .on('postgres_changes', {
+                        event: '*',
+                        schema: 'public',
+                        table: 'behavior_logs',
+                        filter: `student_id=eq.${CURRENT_STUDENT_ID}`
+                    }, () => {
+                        renderBehaviorScoreAndHistory(CURRENT_STUDENT_ID);
+                        renderAnnouncements(client);
+                    })
+                    .subscribe();
+            }
         } catch (err) {
             console.error('[StudentPortal] Init Error:', err);
+        } finally {
+            if (window.forceDismissBcwLoader) window.forceDismissBcwLoader();
         }
     });
 
     async function buildMasterLookupMaps(client) {
         if (!client) return;
         try {
-            const [{ data: allUsers }, { data: allTeachers }, { data: allSubjects }] = await Promise.all([
+            const [usersRes, teachersRes, subjectsRes] = await Promise.allSettled([
                 client.from('users').select('*'),
                 client.from('teachers').select('*'),
                 client.from('subjects').select('*')
             ]);
 
+            const allUsers = usersRes.status === 'fulfilled' ? (usersRes.value.data || []) : [];
+            const allTeachers = teachersRes.status === 'fulfilled' ? (teachersRes.value.data || []) : [];
+            const allSubjects = subjectsRes.status === 'fulfilled' ? (subjectsRes.value.data || []) : [];
+
             SUBJECT_LOOKUP_MAP = {};
-            (allSubjects || []).forEach(sub => {
+            allSubjects.forEach(sub => {
                 const code = String(sub.course_code || sub.subject_code || '').trim().toUpperCase();
                 if (code && sub.subject_name) {
                     SUBJECT_LOOKUP_MAP[code] = String(sub.subject_name).trim();
@@ -1525,8 +1621,8 @@ window.switchStudentTab = function(tab) {
                 }
             };
 
-            (allUsers || []).forEach(u => registerTeacher(u, [u.teacher_id, u.ref_id, u.schedule_code, u.user_id, u.teacher_code, u.id]));
-            (allTeachers || []).forEach(t => registerTeacher(t, [t.teacher_id, t.code, t.teacher_code, t.id]));
+            allUsers.forEach(u => registerTeacher(u, [u.teacher_id, u.ref_id, u.schedule_code, u.user_id, u.teacher_code, u.id]));
+            allTeachers.forEach(t => registerTeacher(t, [t.teacher_id, t.code, t.teacher_code, t.id]));
         } catch (e) {}
     }
 
@@ -1751,7 +1847,7 @@ window.switchStudentTab = function(tab) {
         } catch (e) {}
     }
     
-async function renderBehaviorScoreAndHistory(studentId) {
+    async function renderBehaviorScoreAndHistory(studentId) {
         const container = document.getElementById('behaviorHistoryList');
         const desktopContainer = document.getElementById('desktopBehaviorLogsContainer');
         const scoreEl = document.getElementById('student-behavior-score');
@@ -1761,7 +1857,6 @@ async function renderBehaviorScoreAndHistory(studentId) {
         try {
             const cleanId = String(studentId).trim();
 
-            // 1. ดึงข้อมูลคะแนนจริงจากตาราง students และประวัติทั้งหมดจาก behavior_logs พร้อมกัน
             const [stuRes, logsRes] = await Promise.all([
                 client.from('students').select('behavior_score').or(`student_id.eq.${cleanId},student_code.eq.${cleanId}`).maybeSingle(),
                 client.from('behavior_logs').select('*').eq('student_id', cleanId)
@@ -1771,7 +1866,6 @@ async function renderBehaviorScoreAndHistory(studentId) {
                 new Date(b.created_at || b.date || 0) - new Date(a.created_at || a.date || 0)
             );
 
-            // 2. ใช้คะแนนจริงจาก students.behavior_score เป็นหลัก (หากไม่มีจึงคำนวณจากประวัติจากเก่าไปใหม่)
             let totalScore = stuRes.data && stuRes.data.behavior_score !== null && stuRes.data.behavior_score !== undefined
                 ? Number(stuRes.data.behavior_score)
                 : 100;
@@ -1792,7 +1886,6 @@ async function renderBehaviorScoreAndHistory(studentId) {
                 scoreEl.classList.toggle('text-rose-400', totalScore < 80);
             }
 
-            // 3. ตรวจสอบรายการพฤติกรรมของวันนี้ (แปลงเวลาเป็นโซนไทย Asia/Bangkok)
             const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
             const todayLogs = list.filter(l => {
                 if (l.date && String(l.date).startsWith(todayStr)) return true;
@@ -1834,7 +1927,6 @@ async function renderBehaviorScoreAndHistory(studentId) {
                 }
             }
 
-            // 4. แสดงรายการประวัติความประพฤติย้อนหลังทั้งหมด
             const html = list.length === 0
                 ? `<div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-center text-emerald-900 font-medium">✅ พฤติกรรมปกติ ยังไม่มีประวัติการหักคะแนน</div>`
                 : list.map(item => {
@@ -1861,9 +1953,7 @@ async function renderBehaviorScoreAndHistory(studentId) {
 
             if (container) container.innerHTML = html;
             if (desktopContainer) desktopContainer.innerHTML = html;
-        } catch (e) {
-            console.warn('Behavior load warning:', e);
-        }
+        } catch (e) {}
     }
 
     async function renderActiveGatepass() {
@@ -1921,6 +2011,19 @@ async function renderBehaviorScoreAndHistory(studentId) {
                         startCountDownTimer(pass.return_time);
                     }
                 }
+            } else if (pass && pass.status === 'rejected') {
+                if (activeCard) activeCard.classList.remove('hidden');
+                if (noPassNotice) noPassNotice.classList.add('hidden');
+                if (document.getElementById('passReason')) document.getElementById('passReason').innerText = `เหตุผล: ${pass.reason || '-'}`;
+                if (document.getElementById('passTimeRange')) document.getElementById('passTimeRange').innerText = `สถานะ: ไม่ผ่านการอนุมัติ`;
+                const statusBadge = document.getElementById('passStatusBadge');
+                if (statusBadge) {
+                    statusBadge.className = "bg-rose-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-md";
+                    statusBadge.innerText = "❌ ไม่อนุมัติคำขอ";
+                }
+                if (bannerText) bannerText.innerText = "❌ คำขอออกนอกโรงเรียนไม่ผ่านการอนุมัติ";
+                if (qrContainer) qrContainer.innerHTML = `<p class="text-xs text-rose-600 font-bold p-2 text-center">คำขอไม่ได้รับการอนุมัติ<br>กรุณาติดต่อครูฝ่ายปกครอง</p>`;
+                if (topTimerBadge) topTimerBadge.classList.add('hidden');
             } else {
                 if (activeCard) activeCard.classList.add('hidden');
                 if (noPassNotice) noPassNotice.classList.remove('hidden');
@@ -2256,11 +2359,6 @@ async function renderBehaviorScoreAndHistory(studentId) {
             const { data: list1 } = await client.from('clinic_records').select('*').eq('student_id', studentId);
             if (list1 && list1.length > 0) items = list1;
 
-            if (items.length === 0) {
-                const { data: list2 } = await client.from('clinic_logs').select('*').eq('student_id', studentId);
-                if (list2 && list2.length > 0) items = list2;
-            }
-
             if (items.length > 0) {
                 container.className = "space-y-2 text-left";
                 container.innerHTML = items.map(c => `
@@ -2274,7 +2372,7 @@ async function renderBehaviorScoreAndHistory(studentId) {
         } catch (e) {}
     }
 
-let STUDENT_ANNOUNCEMENTS_CACHE = [];
+    let STUDENT_ANNOUNCEMENTS_CACHE = [];
     let STUDENT_TODAY_BEHAVIOR_ALERTS = [];
 
     function getStudentReadAlertKey() {
@@ -2334,7 +2432,6 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
         const latestTitle = unreadItems.length > 0 ? unreadItems[0].title : '';
         window.updateStudentHomeAppBadge(unreadItems.length, latestTitle);
 
-        // อัปเดตรายการในหน้าต่าง "แจ้งเตือน" ให้แสดงทั้งแจ้งเตือนพฤติกรรมวันนี้และประกาศโรงเรียน
         const notiListEl = document.getElementById('notificationList');
         if (notiListEl) {
             if (combined.length === 0) {
@@ -2369,7 +2466,6 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
         const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
 
         try {
-            // 1. ดึงประกาศจากโรงเรียน
             const { data: notis } = await client.from('announcements').select('*').order('created_at', { ascending: false }).limit(5);
             STUDENT_ANNOUNCEMENTS_CACHE = (notis || []).map((n, idx) => ({
                 id: `ann_${n.id || idx}`,
@@ -2380,7 +2476,6 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
                 titleClass: 'text-amber-950'
             }));
 
-            // 2. ดึงรายการพฤติกรรมของวันนี้ (ตัด/เพิ่มคะแนน) มารวมเป็นแจ้งเตือนของนักเรียน
             if (CURRENT_STUDENT_ID) {
                 const { data: behLogs } = await client.from('behavior_logs').select('*').eq('student_id', String(CURRENT_STUDENT_ID).trim());
                 const todayBehs = (behLogs || []).filter(l => {
@@ -2408,9 +2503,7 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
             }
 
             window.syncStudentCombinedUnreadBadge();
-        } catch (e) {
-            console.warn('Student alerts sync warning:', e);
-        }
+        } catch (e) {}
     }
 
     function handleLogout() {
@@ -2431,49 +2524,6 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
             SELECTED_SCHEDULE_DAY = dayKey;
             renderStudentSchedule();
         };
-
-        document.getElementById('requestReasonSelect')?.addEventListener('change', (e) => {
-            const customBox = document.getElementById('customReasonBox');
-            const customInput = document.getElementById('customReasonInput');
-            if (e.target.value === 'other') {
-                customBox?.classList.remove('hidden');
-                if (customInput) customInput.required = true;
-            } else {
-                customBox?.classList.add('hidden');
-                if (customInput) customInput.required = false;
-            }
-        });
-
-        document.getElementById('gatepassForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                const client = getSupabaseClientSafe();
-                if (!client) throw new Error("ไม่พบการเชื่อมต่อ Supabase");
-
-                const selectVal = document.getElementById('requestReasonSelect').value;
-                const customVal = document.getElementById('customReasonInput').value;
-                const reasonText = selectVal === 'other' ? customVal : selectVal;
-
-                const { error } = await client.from('gate_pass_logs').insert([{
-                    student_id: CURRENT_STUDENT_ID,
-                    reason: reasonText,
-                    exit_time: document.getElementById('exitTimeInput').value,
-                    return_time: document.getElementById('returnTimeInput').value,
-                    status: 'pending'
-                }]);
-
-                if (error) throw error;
-
-                alert('🎉 ส่งคำขออนุมัติไปยังครู / ฝ่ายปกครองเรียบร้อยแล้ว!');
-                document.getElementById('gatepassForm').reset();
-                closeGatepassModalDirect();
-                await renderActiveGatepass();
-                openDrawerById('gatepassDrawerBackdrop');
-            } catch (err) {
-                console.error('Submit Gatepass Error:', err);
-                alert('เกิดข้อผิดพลาดในการยื่นขออนุญาต: ' + err.message);
-            }
-        });
     }
 </script>
 <script src="../../core/bcw-profile-modal.js?v=3"></script>
@@ -2484,7 +2534,6 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
     let deferredRolePrompt = null;
     const btnInstallRole = document.getElementById('btnInstallRoleApp');
 
-    // ตรวจสอบทุกโหมดการเปิดแอปแบบติดตั้งแล้ว (ทั้งมือถือและคอมพิวเตอร์)
     const isInstalledAppMode =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: minimal-ui)').matches ||
@@ -2499,7 +2548,6 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
       btnInstallRole.style.setProperty('display', 'none', 'important');
     }
 
-    // ซ่อนปุ่มทันทีเมื่อเปิดในหน้าต่างแอป
     if (isInstalledAppMode) {
       hideInstallRoleButton();
     }
@@ -2525,7 +2573,6 @@ let STUDENT_ANNOUNCEMENTS_CACHE = [];
       }
     };
 
-    // ซ่อนปุ่มทันทีหลังติดตั้งเสร็จสิ้น
     window.addEventListener('appinstalled', () => {
       hideInstallRoleButton();
       deferredRolePrompt = null;
