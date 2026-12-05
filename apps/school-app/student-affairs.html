@@ -1216,21 +1216,29 @@
             modal.classList.remove('flex');
         };
 
-        // ระบบอนุมัติ / ไม่อนุมัติ (กดแล้วหายไปทันที)
+// ระบบอนุมัติ / ไม่อนุมัติ (แก้ไขส่ง UUID ของครูที่ล็อกอินให้ตรงตามชนิดข้อมูลฐานข้อมูล)
         window.processGatepassDecision = async function(passId, decision) {
             if (!passId) return;
             const isApprove = decision === 'approved';
             const newStatus = isApprove ? 'approved' : 'rejected';
-            const approverName = 'ครูฝ่ายปกครอง / ครูเวรประจำวัน';
 
             try {
                 if (db) {
+                    // ดึง UUID ของครูที่กำลังล็อกอินอยู่ (ถ้าไม่มีให้ส่งเป็น null)
+                    let approverUuid = null;
+                    try {
+                        if (db.auth && db.auth.getUser) {
+                            const { data: authData } = await db.auth.getUser();
+                            if (authData?.user?.id) approverUuid = authData.user.id;
+                        }
+                    } catch (e) {}
+
+                    const updatePayload = { status: newStatus };
+                    if (approverUuid) updatePayload.approved_by = approverUuid;
+
                     const { error } = await db
                         .from('gate_pass_logs')
-                        .update({
-                            status: newStatus,
-                            approved_by: approverName
-                        })
+                        .update(updatePayload)
                         .eq('id', passId);
 
                     if (error) {
@@ -1253,7 +1261,7 @@
                 alert('ไม่สามารถอัปเดตสถานะได้: ' + err.message);
             }
         };
-
+        
         // อัปเดตเนื้อหาในป๊อปอัปและตัวเลขแจ้งเตือนบนกระดิ่ง
         function renderPendingGatepassNotifications(shouldAutoOpenPopup = false) {
             const pendingList = window.BCW_APP_DATA.pendingGatePassLogs || [];
@@ -2407,12 +2415,20 @@
                 e.preventDefault();
                 if (!selectedStudentForGatepass) return;
 
+                let approverUuid = null;
+                try {
+                    if (db?.auth?.getUser) {
+                        const { data: authData } = await db.auth.getUser();
+                        if (authData?.user?.id) approverUuid = authData.user.id;
+                    }
+                } catch (err) {}
+
                 const newRecord = {
                     student_id: getStuCode(selectedStudentForGatepass),
                     reason: document.getElementById('gateReason').value,
                     exit_time: document.getElementById('gateExitTime').value,
                     return_time: document.getElementById('gateReturnTime').value,
-                    approved_by: document.getElementById('gateApprovedBy').value,
+                    approved_by: approverUuid,
                     status: 'approved',
                     created_at: new Date().toISOString()
                 };
@@ -2429,8 +2445,7 @@
                 document.getElementById('gatepassForm').reset();
                 alert(`✅ บันทึกใบขออนุญาตออกนอกสถานศึกษาของ ${getStuFullName(selectedStudentForGatepass)} เรียบร้อยแล้ว`);
             });
-        }
-
+            
         // 12. ดึงข้อมูลครบทุกตาราง (แยกคิว pending ออกจากรายการที่อนุมัติแล้ว)
         window.reloadAffairsData = async function() {
             if (!db) {
