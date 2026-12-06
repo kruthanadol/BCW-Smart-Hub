@@ -415,7 +415,66 @@
             color: #ffffff !important;
             box-shadow: 0 2px 8px rgba(217, 119, 6, 0.4);
         }
-
+        /* Desktop Floating Quick-Action Dock (แสดงเฉพาะบนคอมพิวเตอร์ + ซ่อนเมื่อเลื่อนลง / แสดงเมื่อเลื่อนขึ้น) */
+        .desktop-quick-dock {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translate3d(-50%, 0, 0);
+            z-index: 9995;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1.5px solid #f59e0b;
+            border-radius: 999px;
+            padding: 6px 10px;
+            box-shadow: 0 12px 32px rgba(66, 26, 4, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+            will-change: transform, opacity;
+        }
+        .desktop-quick-dock.dock-hidden {
+            transform: translate3d(-50%, 140%, 0);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .desktop-dock-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            background: transparent;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .desktop-dock-btn:hover {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fcd34d;
+            transform: translateY(-1px);
+        }
+        .desktop-dock-btn.dock-active {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #f59e0b;
+            font-weight: 700;
+        }
+        .desktop-dock-btn.dock-highlight {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+        }
+        .desktop-dock-btn.dock-highlight:hover {
+            background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+            color: #ffffff;
+            border-color: #fbbf24;
+        }
         /* Official Print Mode */
         #officialPrintContainer { display: none; }
         @media print {
@@ -1026,6 +1085,29 @@
         </div>
     </footer>
     
+  <!-- DESKTOP FLOATING QUICK-ACTION DOCK (แสดงเฉพาะคอมพิวเตอร์ • เลื่อนลงซ่อน / เลื่อนขึ้นแสดง) -->
+    <div id="desktopQuickDock" class="hidden lg:flex desktop-quick-dock items-center gap-1.5 no-print" role="navigation" aria-label="เมนูลัดสำหรับคอมพิวเตอร์">
+        <button type="button" id="deskDockHome" onclick="window.handleDesktopDockAction('home')" class="desktop-dock-btn dock-active">
+            <i class="fa-solid fa-house text-amber-600"></i>
+            <span>หน้าหลัก</span>
+        </button>
+
+        <button type="button" id="deskDockGate" onclick="window.handleDesktopDockAction('gate')" class="desktop-dock-btn dock-highlight relative">
+            <i class="fa-solid fa-door-open"></i>
+            <span>ขอออกนอกบริเวณโรงเรียน</span>
+            <span id="desktopPendingGatepassBadge" class="hidden ml-0.5 min-w-[20px] h-[20px] px-1.5 bg-rose-600 text-white text-[11px] font-bold rounded-full inline-flex items-center justify-center border border-white shadow">0</span>
+        </button>
+
+        <button type="button" id="deskDockBehavior" onclick="window.handleDesktopDockAction('behavior')" class="desktop-dock-btn">
+            <i class="fa-solid fa-clipboard-user text-rose-600"></i>
+            <span>ตัด/เพิ่มคะแนนความดี</span>
+        </button>
+
+        <a id="deskDockScan" href="ai-gate.html" onclick="if(window.openSmartPage){openSmartPage('ai-gate.html'); return false;}" class="desktop-dock-btn">
+            <i class="fa-solid fa-camera-retro text-indigo-600"></i>
+            <span>กล้องสแกนหน้าออก/กลับจากข้างนอก</span>
+        </a>
+    </div>  
     <!-- 3. FLOATING PILL BOTTOM NAVIGATION BAR (Mobile) -->
     <nav class="native-bottom-nav no-print">
         <button id="navAffHome" type="button" class="nav-item-btn active" onclick="window.switchAffairsTab('home')">
@@ -1448,7 +1530,66 @@
                 }
             });
         }
+if (scrollArea) {
+                    scrollArea.addEventListener('touchstart', (e) => onTouchStart(e, true), { passive: true });
+                    scrollArea.addEventListener('touchmove', (e) => onTouchMove(e, true), { passive: false });
+                    scrollArea.addEventListener('touchend', onTouchEnd);
+                    scrollArea.addEventListener('touchcancel', onTouchEnd);
+                }
+            });
+        }
 
+        // 👉 [วางจุดที่ 3.1 ตรงนี้เลยครับ]
+        function initDesktopSmartScrollDock() {
+            const dock = document.getElementById('desktopQuickDock');
+            if (!dock) return;
+
+            let lastScrollY = window.scrollY || 0;
+            let ticking = false;
+
+            window.addEventListener('scroll', () => {
+                if (window.innerWidth < 1024) return;
+                if (!ticking) {
+                    window.requestAnimationFrame(() => {
+                        const currentY = window.scrollY || 0;
+                        const delta = currentY - lastScrollY;
+
+                        if (currentY <= 40) {
+                            dock.classList.remove('dock-hidden');
+                        } else if (delta > 8) {
+                            dock.classList.add('dock-hidden');
+                        } else if (delta < -6) {
+                            dock.classList.remove('dock-hidden');
+                        }
+
+                        lastScrollY = currentY;
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            }, { passive: true });
+        }
+
+        window.handleDesktopDockAction = function(action) {
+            document.querySelectorAll('.desktop-dock-btn').forEach(b => b.classList.remove('dock-active'));
+
+            if (action === 'home') {
+                document.getElementById('deskDockHome')?.classList.add('dock-active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (action === 'gate') {
+                document.getElementById('deskDockGate')?.classList.add('dock-active');
+                window.openPendingGatepassModal();
+            } else if (action === 'behavior') {
+                document.getElementById('deskDockBehavior')?.classList.add('dock-active');
+                const formSec = document.getElementById('section-form-behavior');
+                if (formSec) {
+                    formSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => document.getElementById('studentCodeInput')?.focus(), 450);
+                }
+            }
+        };
+
+        
         function syncFixedHeaderHeight() {
             const headerWrap = document.getElementById('fixedHeaderWrapper');
             if (headerWrap) {
@@ -1781,7 +1922,11 @@
                 headerBadgeEl.innerText = badgeCount;
                 headerBadgeEl.classList.toggle('hidden', badgeCount === 0);
             }
-
+            const desktopBadgeEl = document.getElementById('desktopPendingGatepassBadge');
+            if (desktopBadgeEl) {
+                desktopBadgeEl.innerText = badgeCount;
+                desktopBadgeEl.classList.toggle('hidden', badgeCount === 0);
+            }
             if (subEl) {
                 subEl.innerText = pendingList.length > 0
                     ? `มีคำขอรออนุมัติทั้งหมด ${pendingList.length} รายการ (รวมวันนี้ ${allLogs.length} รายการ)`
@@ -3153,6 +3298,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             syncFixedHeaderHeight();
             initBottomSheetSwipeDown();
+            initDesktopSmartScrollDock();
             startRealtimeClock();
             setInterval(startRealtimeClock, 1000);
             const sub = document.getElementById('gradeReportSubLabel');
