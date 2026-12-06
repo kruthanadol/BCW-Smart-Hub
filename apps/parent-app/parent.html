@@ -938,8 +938,7 @@
         </div>
     </div>
     
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../../core/bcw-shared-data.js"></script>
+
     
 <!-- UI & Drawer Controller -->
 <script>
@@ -1167,6 +1166,7 @@
 <!-- Supabase & Core Engine -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../core/supabase-client.js?v=400"></script>
+<script src="../../core/bcw-shared-data.js"></script>
 <script src="../../core/auth-service.js?v=400"></script>
 <script src="../../core/auth-manager.js?v=400"></script>
 <script src="../../core/guard-student-parent.js?v=400"></script>
@@ -1462,27 +1462,39 @@ window.TODAY_BEHAVIOR_ALERTS = [];
     });
 
     function setupRealtimeParentAlerts(client) {
-        if (!client || !client.channel) return;
-        client.channel('bcw-parent-live-alerts')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'clinic_records' }, (payload) => {
-                if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) {
-                    loadDashboardData(true);
-                }
-            })
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'attendance_logs' }, (payload) => {
-                if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) {
-                    loadDashboardData(true);
-                }
-            })
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'behavior_logs' }, (payload) => {
-                if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) {
-                    loadDashboardData(true);
-                }
-            })
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, () => {
-                loadDashboardData(true);
-            })
-            .subscribe();
+        if (window.BCWSharedData && typeof BCWSharedData.subscribeRealtime === 'function') {
+            BCWSharedData.subscribeRealtime({
+                clinic_records: (payload) => {
+                    const row = payload.new || payload.old;
+                    if (!row || String(row.student_id) === String(currentStudentId)) loadDashboardData(true);
+                },
+                attendance_logs: (payload) => {
+                    const row = payload.new || payload.old;
+                    if (!row || String(row.student_id) === String(currentStudentId)) loadDashboardData(true);
+                },
+                behavior_logs: (payload) => {
+                    const row = payload.new || payload.old;
+                    if (!row || String(row.student_id) === String(currentStudentId)) loadDashboardData(true);
+                },
+                gate_pass_logs: (payload) => {
+                    const row = payload.new || payload.old;
+                    if (!row || String(row.student_id) === String(currentStudentId)) loadDashboardData(true);
+                },
+                notifications: () => loadDashboardData(true)
+            }, client);
+        } else if (client && client.channel) {
+            client.channel('bcw-parent-live-alerts')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_records' }, (payload) => {
+                    if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) loadDashboardData(true);
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_logs' }, (payload) => {
+                    if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) loadDashboardData(true);
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'behavior_logs' }, (payload) => {
+                    if (!payload.new || String(payload.new.student_id) === String(currentStudentId)) loadDashboardData(true);
+                })
+                .subscribe();
+        }
 
         setInterval(() => {
             if (currentStudentId) loadDashboardData(true);
@@ -2203,12 +2215,11 @@ function renderBehaviorStatusAndLogs(logs) {
 
         try {
             let clinics = [];
-            const { data: cList1 } = await client.from('clinic_records').select('*').eq('student_id', studentId).order('created_at', { ascending: false });
-            if (cList1 && cList1.length > 0) clinics = cList1;
-
-            if (clinics.length === 0) {
-                const { data: cList2 } = await client.from('clinic_logs').select('*').eq('student_id', studentId).order('created_at', { ascending: false }).limit(10);
-                if (cList2 && cList2.length > 0) clinics = cList2;
+            if (window.BCWSharedData && typeof BCWSharedData.getStudentClinicHistory === 'function') {
+                clinics = await BCWSharedData.getStudentClinicHistory(studentId, 20, client);
+            } else {
+                const { data: cList1 } = await client.from('clinic_records').select('*').eq('student_id', studentId).order('created_at', { ascending: false });
+                if (cList1 && cList1.length > 0) clinics = cList1;
             }
 
             CACHED_CLINIC_LOGS = clinics;
@@ -2267,19 +2278,19 @@ function renderBehaviorStatusAndLogs(logs) {
                     renderChildSchedule(client, currentStudentId, classroom)
                 ]);
 
-                const { data: logs } = await client.from('behavior_logs').select('*').eq('student_id', currentStudentId).order('created_at', { ascending: false });
+                let logs = [];
                 let totalScore = 100;
-                (logs || []).forEach(item => {
-                    const rawPts = Number(item.points ?? item.score ?? 0);
-                    const isAdd = item.type === 'add' || item.type === 'merit' || (rawPts > 0 && item.action_type === 'add');
-                    if (isAdd) {
-                        totalScore = Math.min(100, totalScore + Math.abs(rawPts));
-                    } else {
-                        totalScore = Math.max(0, totalScore - Math.abs(rawPts));
-                    }
-                });
+                if (window.BCWSharedData && typeof BCWSharedData.getStudentBehaviorSummary === 'function') {
+                    const behSummary = await BCWSharedData.getStudentBehaviorSummary(currentStudentId, student, client);
+                    totalScore = behSummary.score;
+                    logs = behSummary.logs;
+                } else {
+                    const { data: rawLogs } = await client.from('behavior_logs').select('*').eq('student_id', currentStudentId).order('created_at', { ascending: false });
+                    logs = rawLogs || [];
+                    totalScore = student.behavior_score !== null && student.behavior_score !== undefined ? Number(student.behavior_score) : 100;
+                }
                 if (document.getElementById('student-behavior-score')) document.getElementById('student-behavior-score').textContent = totalScore;
-                renderBehaviorStatusAndLogs(logs || []);
+                renderBehaviorStatusAndLogs(logs);
 
                 await loadSmartParentAlerts(client, currentStudentId, triggerSoundOnNew);
             }
@@ -2460,17 +2471,42 @@ function renderBehaviorStatusAndLogs(logs) {
                 const startDate = document.getElementById('startDate').value;
                 const endDate = document.getElementById('endDate').value;
                 const reason = document.getElementById('leaveReason').value;
+                const activeChild = PARENT_CHILDREN_LIST.find(c => String(c.student_id) === String(currentStudentId)) || {};
+                const childName = `${activeChild.prefix || ''}${activeChild.first_name || ''} ${activeChild.last_name || ''}`.trim() || currentStudentId;
+                const childClass = activeChild.classroom || activeChild.class_name || '';
+                const leaveLabel = leaveType === 'sick' ? 'ลาป่วย' : 'ลากิจ';
 
-                const { error } = await client.from('attendance_logs').insert([{
-                    student_id: currentStudentId,
-                    status: 'leave',
-                    method: 'parent_leave_request',
-                    period_no: 1,
-                    recorded_at: new Date().toISOString(),
-                    subject_name: `แจ้งลา (${leaveType === 'sick' ? 'ลาป่วย' : 'ลากิจ'}): ${reason} [${startDate} ถึง ${endDate}]`
-                }]);
+                if (window.BCWSharedData && typeof BCWSharedData.submitParentLeaveRequest === 'function') {
+                    await BCWSharedData.submitParentLeaveRequest({
+                        student_id: currentStudentId,
+                        classroom: childClass,
+                        date: startDate || BCWSharedData.getBangkokDateStr(),
+                        leave_type: `แจ้งลา (${leaveLabel}): ${reason} [${startDate} ถึง ${endDate}]`,
+                        reason: reason,
+                        parent_name: 'ผู้ปกครอง',
+                        periods: [1]
+                    }, client);
 
-                if (error) throw error;
+                    await BCWSharedData.sendNotification({
+                        target_role: 'teacher',
+                        sender_role: 'parent',
+                        title: `📩 ใบลาออนไลน์: ${childName} (${leaveLabel})`,
+                        message: `วันที่ ${startDate} ถึง ${endDate} • เหตุผล: ${reason}`,
+                        classroom: childClass
+                    }, client).catch(() => {});
+                } else {
+                    const { error } = await client.from('attendance_logs').insert([{
+                        student_id: currentStudentId,
+                        classroom: childClass,
+                        date: startDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }),
+                        status: 'leave',
+                        method: 'parent_leave_request',
+                        period_no: 1,
+                        recorded_at: new Date().toISOString(),
+                        subject_name: `แจ้งลา (${leaveLabel}): ${reason} [${startDate} ถึง ${endDate}]`
+                    }]);
+                    if (error) throw error;
+                }
 
                 alert('🎉 ยื่นใบลาออนไลน์ส่งถึงครูเรียบร้อยแล้ว!');
                 document.getElementById('leaveForm').reset();
